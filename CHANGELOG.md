@@ -12,7 +12,10 @@ All notable changes to this project will be documented in this file.
   scoring what they could read. A scoped `--rebaseline` that would drop
   other baseline rows is refused, `--rebaseline` requires `--reason` once a
   baseline exists, and each baseline is written atomically together with its
-  audit line.
+  audit line. The ratchet baseline and audit files move from the repository
+  root to `.punt-labs/oo-ratchet/`, and `make design-gate` calls
+  `oo-ratchet design --base-ref BASE --enforce`, which replaces the removed
+  `--shadow-check` flag.
 
 - Updated the repository's audit, PII scanning, and release instructions to
   use the new Punt CLI command tree.

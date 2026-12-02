@@ -146,7 +146,7 @@ def test_design_gate_publishes_and_preserves_failure(
     )
     assert (result.returncode == 0) is passes, result.stdout + result.stderr
     assert argv_log.read_text().strip() == (
-        "run oo-ratchet design src/punt_zspec --shadow-check HEAD --json"
+        "run oo-ratchet design src/punt_zspec --base-ref HEAD --enforce --json"
     )
     report = summary.read_text()
     assert report.startswith("Earlier step\n### Design ratchet (gate)")
