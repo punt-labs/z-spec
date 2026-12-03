@@ -14,14 +14,15 @@ fully comply. The rule is: every commit must improve compliance, never regress.
 When you touch a file:
 
 1. Record the baseline: `make check-oo` scores touched files against the
-   committed `.oo-baseline.json`; `uv run oo-ratchet oo <file>` runs the
+   committed `.punt-labs/oo-ratchet/oo-baseline.json`; `uv run oo-ratchet oo <file>` runs the
    same scoring directly
 2. Make your change
 3. Re-run the scoring — no metric may worsen
 4. If you can improve a metric while making your change, do so
-5. After the code passes, `make update-oo` rewrites `.oo-baseline.json` and
-   appends to `.oo-audit.jsonl`; stage both in the same commit as the source
-   they measure
+5. After the code passes, `make update-oo` rewrites
+   `.punt-labs/oo-ratchet/oo-baseline.json` and appends to
+   `.punt-labs/oo-ratchet/oo-audit.jsonl`; stage both in the same commit as the
+   source they measure
 
 The baseline is never edited by hand and the ratchet is never suppressed. You
 are not required to fix an entire file in one pass. You are required to leave

@@ -6,6 +6,17 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- Upgrade the quality-gate dev dependency to `punt-oo-ratchet==0.9.1`, which requires openai 3.62 or newer. The
+  ratchet gates now exit 2 when they cannot read all of their input (an
+  unparseable or unreadable module, a directory they cannot list) instead of
+  scoring what they could read. A scoped `--rebaseline` that would drop
+  other baseline rows is refused, `--rebaseline` requires `--reason` once a
+  baseline exists, and each baseline is written atomically together with its
+  audit line. The ratchet baseline and audit files move from the repository
+  root to `.punt-labs/oo-ratchet/`, and `make design-gate` calls
+  `oo-ratchet design --base-ref BASE --enforce`, which replaces the removed
+  `--shadow-check` flag.
+
 - Updated the repository's audit, PII scanning, and release instructions to
   use the new Punt CLI command tree.
 

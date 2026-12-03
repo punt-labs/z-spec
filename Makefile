@@ -145,7 +145,7 @@ design-gate: ## Gate design changes against DESIGN_BASE
 	fi; \
 	report=$$(mktemp); trap 'rm -f "$$report"' EXIT HUP INT TERM; \
 	status=0; \
-	uv run oo-ratchet design src/punt_zspec --shadow-check "$(DESIGN_BASE)" --json > "$$report" || status=$$?; \
+	uv run oo-ratchet design src/punt_zspec --base-ref "$(DESIGN_BASE)" --enforce --json > "$$report" || status=$$?; \
 	cat "$$report"; \
 	if [ "$$status" -ne 0 ]; then exit "$$status"; fi; \
 	python3 -c 'import json, sys; verdict = json.load(sys.stdin)["verdict"]; sys.exit(0 if verdict in ("neutral", "good-deed", "good-deed: trade") else "Design gate rejected verdict: " + str(verdict))' < "$$report"
@@ -153,7 +153,7 @@ design-gate: ## Gate design changes against DESIGN_BASE
 check-oo: ## OO ratchet — must improve over baseline, never regress
 	uv run oo-ratchet oo src/punt_zspec/ --check $(OO_BASE)
 
-update-oo: ## Update OO baseline (stage .oo-baseline.json and .oo-audit.jsonl)
+update-oo: ## Update OO baseline (stage .punt-labs/oo-ratchet/oo-baseline.json and oo-audit.jsonl)
 	uv run oo-ratchet oo src/punt_zspec/ --update $(OO_BASE)
 
 check-coupling: ## Coupling ratchet — merge-base scoped, must not regress

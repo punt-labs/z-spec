@@ -229,7 +229,7 @@ exporter belong to `punt-observe`; switching to OTLP export is
 
 `../punt-kit/standards/python.md` states the OO/coupling/suppression ratchet's
 staging discipline: `make check-oo` passes only if no metric regressed on a
-touched file and at least one metric improved, and `.oo-baseline.json` is
+touched file and at least one metric improved, and `.punt-labs/oo-ratchet/oo-baseline.json` is
 never hand-edited except via `--rebaseline` for a structural refactor. This
 section adds the operational nuance the standard states tersely and this repo
 has needed spelled out in practice.
@@ -248,7 +248,7 @@ feature commit must leave at least one metric genuinely better.
 **Scoped rebaseline, not blanket rebaseline.** When a rebaseline is
 genuinely warranted (a structural refactor that must grow some metric to
 carry real feature substance), scope it: touch only the specific
-`file`+`metric` entries in `.oo-baseline.json` that must grow, each with a
+`file`+`metric` entries in `.punt-labs/oo-ratchet/oo-baseline.json` that must grow, each with a
 one-line comment justifying why the growth is unavoidable, and leave every
 metric that *did* improve at its old baseline value so it still registers as
 an improvement. A rebaseline that records all growth — improvements
