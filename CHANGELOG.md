@@ -6,7 +6,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
-- Upgrade the quality-gate dev dependency to `punt-oo-ratchet==0.9.0`. The
+- Upgrade the quality-gate dev dependency to `punt-oo-ratchet==0.9.1`, which requires openai 3.62 or newer. The
   ratchet gates now exit 2 when they cannot read all of their input (an
   unparseable or unreadable module, a directory they cannot list) instead of
   scoring what they could read. A scoped `--rebaseline` that would drop
