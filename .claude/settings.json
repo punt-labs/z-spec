@@ -35,9 +35,7 @@
       "Bash(uv:*)",
       "Bash(uvx:*)",
       "Bash(python3:*)",
-      "Bash(z-spec:*)",
       "Bash(vox:*)",
-      "mcp__plugin_z-spec_zspec__*",
       "Skill(beadle:mail)",
       "Skill(beadle:send)",
       "Skill(beadle:inbox)",
@@ -105,7 +103,10 @@
       "Skill(z-spec:setup)",
       "Skill(z-spec:doctor)",
       "Skill(z-spec:help)",
-      "Skill(z-spec:cleanup)"
+      "Skill(z-spec:cleanup)",
+      "Bash(z-spec:*)",
+      "mcp__plugin_z-spec_zspec__*",
+      "Skill(z-spec:*)"
     ],
     "deny": [
       "Bash(curl:*)",
@@ -127,6 +128,15 @@
       "Bash(wget:*)",
       "Edit(.env)",
       "Edit(.envrc)"
+    ],
+    "ask": [
+      "Bash(z-spec enable:*)",
+      "Bash(z-spec disable:*)",
+      "Bash(z-spec mcp:*)",
+      "mcp__plugin_z-spec_zspec__enablement",
+      "Skill(z-spec:enable)",
+      "Skill(z-spec:disable)",
+      "Skill(z-spec:setup)"
     ]
   }
 }
