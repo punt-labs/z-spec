@@ -22,7 +22,7 @@ from punt_zspec.commands.show import DisplayError
 if TYPE_CHECKING:
     from punt_zspec.commands.result import CommandError
     from punt_zspec.commands.show import Display
-    from punt_zspec.lux.entry import ZSpecMenuEntry
+    from punt_zspec.lux.menu_entry import MenuEntry
 
 __all__ = ["ZSpecClickRunner"]
 
@@ -42,7 +42,7 @@ class ZSpecClickRunner:
         self._display = display
         return self
 
-    async def run(self, entry: ZSpecMenuEntry) -> None:
+    async def run(self, entry: MenuEntry) -> None:
         """Render the entry off-loop and report a failure into its frame.
 
         luxd raises the entry's frame on click, so the render here is the whole
@@ -60,7 +60,7 @@ class ZSpecClickRunner:
             )
             await self._report(entry, error)
 
-    async def _report(self, entry: ZSpecMenuEntry, error: CommandError) -> None:
+    async def _report(self, entry: MenuEntry, error: CommandError) -> None:
         """Render the failure text into the entry's own frame (off-thread)."""
         try:
             await asyncio.to_thread(

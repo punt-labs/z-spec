@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, ClassVar, Self, final
 
 from punt_zspec.gate import EnablementGate
 from punt_zspec.lux import ZSpecLuxSession
+from punt_zspec.lux.entry import ZSpecMenuEntries
 from punt_zspec.lux.project import ProjectRoot
 
 if TYPE_CHECKING:
@@ -60,7 +61,9 @@ class ServerContext:
             self._gate = EnablementGate(self._project_root)
             # Lazily-connecting, so a down luxd never blocks import or the
             # check/test/animate surface; reads the same gate the tools do.
-            self._session = ZSpecLuxSession(self._gate.is_open, cwd=self._project_root)
+            self._session = ZSpecLuxSession(
+                self._gate.is_open, ZSpecMenuEntries.for_project(self._project_root)
+            )
         except Exception:
             # A failed construction must not brick the singleton guard —
             # otherwise every retry raises "already constructed" instead of

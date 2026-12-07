@@ -18,6 +18,7 @@ import punt_zspec.server as server
 from punt_zspec.commands.enablement import RepoEnablement
 from punt_zspec.gate import EnablementGate
 from punt_zspec.lux import ZSpecLuxSession
+from punt_zspec.lux.entry import ZSpecMenuEntries
 from punt_zspec.server import mcp
 
 
@@ -587,7 +588,9 @@ def test_the_menu_follows_the_project_marker_without_a_reconnect(
         MagicMock(side_effect=HubUnavailableError("luxd not running")),
     )
     project = _bare_repo(tmp_path / "project")
-    session = ZSpecLuxSession(EnablementGate(project).is_open, cwd=project)
+    session = ZSpecLuxSession(
+        EnablementGate(project).is_open, ZSpecMenuEntries.for_project(project)
+    )
 
     async def scenario() -> tuple[bool, bool]:
         await session.sync()

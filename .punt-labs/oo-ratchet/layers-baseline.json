@@ -14,15 +14,6 @@
     "punt_zspec.claude_md",
     "punt_zspec.claude_settings"
   ],
-  "punt_zspec.lux.click": [
-    "punt_zspec.lux.entry"
-  ],
-  "punt_zspec.lux.session": [
-    "punt_zspec.lux.entry"
-  ],
-  "punt_zspec.lux.subscription": [
-    "punt_zspec.lux.entry"
-  ],
   "punt_zspec.parser": [
     "pathlib"
   ],

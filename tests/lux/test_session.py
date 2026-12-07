@@ -11,6 +11,7 @@ from punt_lux import HubUnavailableError
 
 from punt_zspec.lux import session as session_mod
 from punt_zspec.lux.clients import ZSpecLuxClients
+from punt_zspec.lux.entry import ZSpecMenuEntries, ZSpecMenuEntry
 from punt_zspec.lux.identity import ZSpecLuxIdentity
 from punt_zspec.lux.session import ZSpecLuxSession
 from punt_zspec.lux.subscription import ZSpecSubscription
@@ -31,12 +32,17 @@ def _task_of(session: ZSpecLuxSession) -> asyncio.Task[None] | None:
     return session._task  # pyright: ignore[reportPrivateUsage]
 
 
+def _entries(tmp_path: Path) -> tuple[ZSpecMenuEntry, ...]:
+    return ZSpecMenuEntries.of(
+        tutorial_manifest=tmp_path / "manifest.toml", browse_root=tmp_path
+    )
+
+
 def _session(tmp_path: Path, *, enabled: bool = True) -> ZSpecLuxSession:
     return ZSpecLuxSession(
         lambda: enabled,
+        _entries(tmp_path),
         clients=ZSpecLuxClients(identity=ZSpecLuxIdentity(Path("/work/repo"))),
-        cwd=tmp_path,
-        tutorial_manifest=tmp_path / "manifest.toml",
     )
 
 
@@ -111,9 +117,8 @@ def test_sync_stops_the_leg_where_the_marker_is_absent(
         enabled = True
         session = ZSpecLuxSession(
             lambda: enabled,
+            _entries(tmp_path),
             clients=ZSpecLuxClients(identity=ZSpecLuxIdentity(Path("/work/repo"))),
-            cwd=tmp_path,
-            tutorial_manifest=tmp_path / "manifest.toml",
         )
         await session.sync()
         # `/z-spec:disable` removes the marker while the server runs. The next
@@ -173,35 +178,3 @@ def test_stop_drains_a_listener_that_died_on_its_own(
         await session.stop()
 
     asyncio.run(scenario())
-
-
-def test_default_manifest_prefers_plugin_root(
-    tmp_path: Path, monkeypatch: MonkeyPatch
-) -> None:
-    manifest = tmp_path / "tutorials" / "intro" / "manifest.toml"
-    manifest.parent.mkdir(parents=True)
-    manifest.write_text("", encoding="utf-8")
-    # plugin.json injects ZSPEC_PLUGIN_ROOT=${CLAUDE_PLUGIN_ROOT} for the installed
-    # server; the default manifest must resolve under it, not the source tree.
-    monkeypatch.setenv("ZSPEC_PLUGIN_ROOT", str(tmp_path))
-
-    resolved = ZSpecLuxSession._default_tutorial_manifest()  # pyright: ignore[reportPrivateUsage]
-
-    assert resolved == manifest
-
-
-def test_default_manifest_falls_back_to_dev_checkout(monkeypatch: MonkeyPatch) -> None:
-    monkeypatch.delenv("ZSPEC_PLUGIN_ROOT", raising=False)
-    # Dev src-layout: with no env var, resolve relative to the package — three
-    # parents up from src/punt_zspec/lux/session.py is the repo root, and the
-    # tutorials live inside the shippable plugin/ directory under it.
-    repo_root = Path(session_mod.__file__).resolve().parents[3]
-    expected = repo_root / "plugin" / "tutorials" / "intro" / "manifest.toml"
-
-    resolved = ZSpecLuxSession._default_tutorial_manifest()  # pyright: ignore[reportPrivateUsage]
-
-    assert resolved == expected
-    # The path is only worth resolving if it names the manifest this repo ships:
-    # an assertion that mirrors the implementation would survive a move of the
-    # tutorials and leave the Tutorial menu entry silently empty.
-    assert resolved.is_file()

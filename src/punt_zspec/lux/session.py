@@ -14,22 +14,19 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import logging
-import os
-from pathlib import Path
 from typing import TYPE_CHECKING, Self, final
 
 from punt_zspec.display import LuxDisplay
 from punt_zspec.lux.click import ZSpecClickRunner
 from punt_zspec.lux.clients import ZSpecLuxClients
-from punt_zspec.lux.entry import ZSpecMenuEntries
 from punt_zspec.lux.menu import ZSpecMenuRegistrar
-from punt_zspec.lux.project import ProjectRoot
 from punt_zspec.lux.subscription import ZSpecSubscription
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
     from punt_zspec.commands.show import Display
+    from punt_zspec.lux.menu_entry import MenuEntry
 
 __all__ = ["ZSpecLuxSession"]
 
@@ -49,39 +46,26 @@ class ZSpecLuxSession:
     def __new__(
         cls,
         is_enabled: Callable[[], bool],
+        entries: tuple[MenuEntry, ...],
         clients: ZSpecLuxClients | None = None,
-        cwd: Path | None = None,
-        tutorial_manifest: Path | None = None,
     ) -> Self:
-        # None defaults (PY-TS-14): the real per-session applet identity, the user's
-        # project root, and the shipped manifest; tests inject fixed ones. The
-        # Browse target is the project root, not ``Path.cwd()``: the plugin-launched
-        # server's cwd is the plugin checkout (pinned by ``--directory``), so cwd
-        # would browse z-spec's own specs instead of the user's.
-        """Assemble the session; ``None`` arguments take the production values.
+        # None default (PY-TS-14): the real per-session applet identity; tests
+        # inject a fixed one.
+        """Assemble the session around the menu entries the entry ring built.
 
         Args:
             is_enabled: Reports whether the repository's ``enabled`` marker is present.
+            entries: The menu entries to register and route clicks to.
             clients: The Hub clients; None builds them for this session's identity.
-            cwd: The directory Browse lists; None resolves the user's project root.
-            tutorial_manifest: The Tutorial manifest; None uses the shipped one.
         """
         lux = clients if clients is not None else ZSpecLuxClients()
-        directory = cwd if cwd is not None else ProjectRoot.resolve().path
-        manifest = (
-            tutorial_manifest
-            if tutorial_manifest is not None
-            else cls._default_tutorial_manifest()
-        )
         self = super().__new__(cls)
         # Every render path shares this applet-identity display, so pushes and the
         # listen stream resolve to one session — the callback-delivery precondition.
         self._display = LuxDisplay(connect=lux.lux_client)
         self._is_enabled = is_enabled
         self._subscription = ZSpecSubscription(
-            entries=ZSpecMenuEntries.of(
-                tutorial_manifest=manifest, browse_root=directory
-            ),
+            entries=entries,
             menu=ZSpecMenuRegistrar(lux.rest),
             listen=lux.listen,
             click=ZSpecClickRunner(self._display),
@@ -158,22 +142,3 @@ class ZSpecLuxSession:
         exc = task.exception()
         if exc is not None:
             logger.warning("the z-spec listener died: %r", exc)
-
-    @staticmethod
-    def _default_tutorial_manifest() -> Path:
-        """Return the shipped ``tutorials/intro/manifest.toml``.
-
-        The installed plugin runs the MCP server from site-packages, where the
-        source tree holds no tutorials at all. plugin.json injects
-        ``ZSPEC_PLUGIN_ROOT`` (= ``CLAUDE_PLUGIN_ROOT``, the plugin checkout that
-        ships the tutorials) into the server env; prefer it, and the tutorials sit
-        directly under it because the whole shippable surface — manifest, commands,
-        hooks, tutorials — lives in one ``plugin/`` directory. Fall back to that
-        same directory inside a dev checkout (``parents[3]`` is the repo root) when
-        the env var is unset. An absent manifest under either root is tolerated at
-        click time — the Tutorial command reports ``spec_not_found`` and renders an
-        error scene.
-        """
-        root = os.environ.get("ZSPEC_PLUGIN_ROOT")
-        base = Path(root) if root else Path(__file__).resolve().parents[3] / "plugin"
-        return base / "tutorials" / "intro" / "manifest.toml"
