@@ -2,9 +2,6 @@
   "punt_zspec.commands.browse": [
     "punt_zspec.manifest"
   ],
-  "punt_zspec.commands.enablement": [
-    "punt_zspec.claude_settings"
-  ],
   "punt_zspec.parser": [
     "pathlib"
   ],

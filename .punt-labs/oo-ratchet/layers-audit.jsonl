@@ -8,3 +8,4 @@
 {"ts":"2026-12-07T12:11:49Z","commit":"4485efe","source":null,"modules_scanned":67,"violations":7,"verdict":"pass","added":[],"removed":["punt_zspec.commands.doctor -> punt_zspec"]}
 {"ts":"2026-12-07T12:21:23Z","commit":"aa9cff8","source":null,"modules_scanned":69,"violations":6,"verdict":"pass","added":[],"removed":["punt_zspec.commands.enablement -> punt_zspec.atomic_file"]}
 {"ts":"2026-12-07T12:38:16Z","commit":"3f7dca8","source":null,"modules_scanned":70,"violations":5,"verdict":"pass","added":[],"removed":["punt_zspec.commands.enablement -> punt_zspec.claude_md"]}
+{"ts":"2026-12-07T12:48:38Z","commit":"5579d8c","source":null,"modules_scanned":71,"violations":4,"verdict":"pass","added":[],"removed":["punt_zspec.commands.enablement -> punt_zspec.claude_settings"]}

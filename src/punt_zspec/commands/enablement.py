@@ -28,9 +28,9 @@ from punt_zspec.types import EnablementAction, EnablementReport
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from punt_zspec.claude_settings import SettingsRules
     from punt_zspec.commands.guide_file import GuideFile
     from punt_zspec.commands.import_line import ImportLine
+    from punt_zspec.commands.permission_rules import PermissionRules
 
 __all__ = ["DepositedGuide", "EnabledMarker", "RepoEnablement"]
 
@@ -138,7 +138,7 @@ class RepoEnablement:
     _guide: DepositedGuide
     _marker: EnabledMarker
     _import: ImportLine
-    _settings: SettingsRules
+    _settings: PermissionRules
     __slots__ = ("_guide", "_import", "_marker", "_settings")
 
     def __new__(
@@ -147,7 +147,7 @@ class RepoEnablement:
         guide: DepositedGuide,
         marker: EnabledMarker,
         claude_md: ImportLine,
-        settings: SettingsRules,
+        settings: PermissionRules,
     ) -> Self:
         """Assemble the four artifacts that enablement writes and removes."""
         self = super().__new__(cls)
