@@ -2,12 +2,8 @@
   "punt_zspec.commands.browse": [
     "punt_zspec.manifest"
   ],
-  "punt_zspec.commands.check": [
-    "punt_zspec.fuzz"
-  ],
   "punt_zspec.commands.doctor": [
-    "punt_zspec",
-    "punt_zspec.fuzz"
+    "punt_zspec"
   ],
   "punt_zspec.commands.enablement": [
     "punt_zspec.atomic_file",

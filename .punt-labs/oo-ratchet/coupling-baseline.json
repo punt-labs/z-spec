@@ -98,7 +98,7 @@
     "avg_lcom": 0.0
   },
   "src/punt_zspec/commands/check.py": {
-    "efferent_coupling": 3.0,
+    "efferent_coupling": 2.0,
     "public_names": 4.0,
     "circular_imports": 0.0,
     "max_lcom": 1.0,
@@ -112,7 +112,7 @@
     "avg_lcom": 0.0
   },
   "src/punt_zspec/commands/doctor.py": {
-    "efferent_coupling": 2.0,
+    "efferent_coupling": 1.0,
     "public_names": 3.0,
     "circular_imports": 0.0,
     "max_lcom": 1.0,

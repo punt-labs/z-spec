@@ -1,7 +1,7 @@
 """Build each command with the real adapters it runs against.
 
 The commands live in the application ring, which may not import the report
-store or the probcli wrapper; this entry-ring module is where they are put
+store or the fuzz and probcli wrappers; this entry-ring module is where they are put
 together. Each builder
 imports lazily, as the CLI and MCP handlers that call it do, so one verb loads
 only the code it runs.
@@ -27,7 +27,7 @@ __all__ = ["CommandSet"]
 
 @final
 class CommandSet:
-    """Construct the commands that need the report store or probcli."""
+    """Construct the commands that need the report store, fuzz or probcli."""
 
     __slots__ = ()
 
@@ -35,9 +35,10 @@ class CommandSet:
     def check() -> CheckCommand:
         """Return the fuzz type-check command, persisting beside the spec."""
         from punt_zspec.commands.check import CheckCommand
+        from punt_zspec.fuzz import resolve_fuzz, run_fuzz
         from punt_zspec.report import save_fuzz
 
-        return CheckCommand(persist=save_fuzz)
+        return CheckCommand(persist=save_fuzz, resolve=resolve_fuzz, run=run_fuzz)
 
     @staticmethod
     def test() -> TestCommand:
@@ -76,9 +77,10 @@ class CommandSet:
     def doctor() -> DoctorCommand:
         """Return the toolchain health command, resolving the real probcli."""
         from punt_zspec.commands.doctor import DoctorCommand
+        from punt_zspec.fuzz import resolve_fuzz
         from punt_zspec.prob import resolve_probcli
 
-        return DoctorCommand(probcli=resolve_probcli)
+        return DoctorCommand(probcli=resolve_probcli, fuzz=resolve_fuzz)
 
     @staticmethod
     def report() -> ReportCommand:
