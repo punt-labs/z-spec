@@ -1,7 +1,8 @@
 """Build each command with the real adapters it runs against.
 
 The commands live in the application ring, which may not import the report
-store; this entry-ring module is where the two are put together. Each builder
+store or the probcli wrapper; this entry-ring module is where they are put
+together. Each builder
 imports lazily, as the CLI and MCP handlers that call it do, so one verb loads
 only the code it runs.
 """
@@ -14,6 +15,7 @@ if TYPE_CHECKING:
     from punt_zspec.commands.animate import AnimateCommand
     from punt_zspec.commands.audit import AuditCommand
     from punt_zspec.commands.check import CheckCommand
+    from punt_zspec.commands.doctor import DoctorCommand
     from punt_zspec.commands.model_check import ModelCheckCommand
     from punt_zspec.commands.partition import PartitionCommand
     from punt_zspec.commands.report import ReportCommand
@@ -25,7 +27,7 @@ __all__ = ["CommandSet"]
 
 @final
 class CommandSet:
-    """Construct the commands that read or write a spec's saved reports."""
+    """Construct the commands that need the report store or probcli."""
 
     __slots__ = ()
 
@@ -41,25 +43,42 @@ class CommandSet:
     def test() -> TestCommand:
         """Return the full ProB suite command, persisting beside the spec."""
         from punt_zspec.commands.test import TestCommand
+        from punt_zspec.prob import resolve_probcli, run_full_suite
         from punt_zspec.report import save_report
 
-        return TestCommand(persist=save_report)
+        return TestCommand(
+            persist=save_report, resolve=resolve_probcli, run=run_full_suite
+        )
 
     @staticmethod
     def animate() -> AnimateCommand:
         """Return the ProB animation command, persisting beside the spec."""
         from punt_zspec.commands.animate import AnimateCommand
+        from punt_zspec.prob import resolve_probcli, run_animate
         from punt_zspec.report import save_report
 
-        return AnimateCommand(persist=save_report)
+        return AnimateCommand(
+            persist=save_report, resolve=resolve_probcli, run=run_animate
+        )
 
     @staticmethod
     def model_check() -> ModelCheckCommand:
         """Return the ProB model-check command, persisting beside the spec."""
         from punt_zspec.commands.model_check import ModelCheckCommand
+        from punt_zspec.prob import resolve_probcli, run_model_check
         from punt_zspec.report import save_report
 
-        return ModelCheckCommand(persist=save_report)
+        return ModelCheckCommand(
+            persist=save_report, resolve=resolve_probcli, run=run_model_check
+        )
+
+    @staticmethod
+    def doctor() -> DoctorCommand:
+        """Return the toolchain health command, resolving the real probcli."""
+        from punt_zspec.commands.doctor import DoctorCommand
+        from punt_zspec.prob import resolve_probcli
+
+        return DoctorCommand(probcli=resolve_probcli)
 
     @staticmethod
     def report() -> ReportCommand:

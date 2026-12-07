@@ -9,7 +9,6 @@ from typing import Any, Protocol, Self, final
 from punt_zspec import __version__
 from punt_zspec.commands.result import CommandFailure, CommandResult
 from punt_zspec.fuzz import resolve_fuzz
-from punt_zspec.prob import resolve_probcli
 
 
 class BinaryResolver(Protocol):
@@ -55,10 +54,15 @@ class DoctorCommand:
 
     def __new__(
         cls,
+        *,
+        probcli: BinaryResolver,
         fuzz: BinaryResolver = resolve_fuzz,
-        probcli: BinaryResolver = resolve_probcli,
     ) -> Self:
-        """Inject the binary resolvers; the defaults search the real toolchain."""
+        """Inject the binary resolvers; the fuzz default searches the toolchain.
+
+        ``probcli`` has no default: its resolver is an adapter the application
+        ring may not import, so the caller supplies it.
+        """
         self = super().__new__(cls)
         self._resolve_fuzz = fuzz
         self._resolve_probcli = probcli

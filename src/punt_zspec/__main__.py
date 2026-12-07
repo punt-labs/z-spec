@@ -293,10 +293,8 @@ def pick(
 @app.command()
 def doctor() -> None:
     """Check Z specification environment health."""
-    from punt_zspec.commands.doctor import DoctorCommand
-
     with _USAGE.observe("doctor") as observed:
-        health = observed.result(DoctorCommand().run()).unwrap()
+        health = observed.result(CommandSet.doctor().run()).unwrap()
     typer.echo(f"z-spec {health.version}")
     fuzz_status = f"OK ({health.fuzz})" if health.fuzz else "NOT FOUND"
     prob_status = f"OK ({health.probcli})" if health.probcli else "NOT FOUND"

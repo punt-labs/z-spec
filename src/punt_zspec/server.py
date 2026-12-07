@@ -173,10 +173,8 @@ def doctor() -> str:
     Returns:
         JSON with version, resolved fuzz/probcli paths, and healthy (bool).
     """
-    from punt_zspec.commands.doctor import DoctorCommand
-
     with _USAGE.observe("doctor") as observed:
-        return observed.result(DoctorCommand().run()).to_json()
+        return observed.result(CommandSet.doctor().run()).to_json()
 
 
 @mcp.tool()

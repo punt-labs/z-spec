@@ -17,7 +17,7 @@
     "avg_params": 1.67,
     "max_complexity": 4.0,
     "avg_complexity": 1.9,
-    "module_size": 265.0,
+    "module_size": 264.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -102,10 +102,10 @@
   },
   "src/punt_zspec/command_set.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 0.25,
+    "avg_params": 0.22,
     "max_complexity": 1.0,
     "avg_complexity": 1.0,
-    "module_size": 55.0,
+    "module_size": 70.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -128,7 +128,7 @@
     "avg_params": 2.2,
     "max_complexity": 3.0,
     "avg_complexity": 1.4,
-    "module_size": 58.0,
+    "module_size": 57.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -180,14 +180,11 @@
     "future_annotations": 1.0
   },
   "src/punt_zspec/commands/doctor.py": {
-    "method_ratio": 1.0,
     "encapsulation_ratio": 1.0,
     "avg_params": 0.4,
     "max_complexity": 3.0,
     "avg_complexity": 1.8,
     "module_size": 50.0,
-    "classes_per_module": 1.0,
-    "class_to_func_ratio": 1.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -223,7 +220,7 @@
     "avg_params": 2.4,
     "max_complexity": 3.0,
     "avg_complexity": 1.4,
-    "module_size": 71.0,
+    "module_size": 70.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -315,7 +312,7 @@
     "avg_params": 2.4,
     "max_complexity": 3.0,
     "avg_complexity": 1.4,
-    "module_size": 72.0,
+    "module_size": 71.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -637,7 +634,7 @@
     "avg_params": 1.87,
     "max_complexity": 1.0,
     "avg_complexity": 1.0,
-    "module_size": 150.0,
+    "module_size": 149.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0

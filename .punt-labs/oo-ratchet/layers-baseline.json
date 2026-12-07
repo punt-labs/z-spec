@@ -1,7 +1,4 @@
 {
-  "punt_zspec.commands.animate": [
-    "punt_zspec.prob"
-  ],
   "punt_zspec.commands.browse": [
     "punt_zspec.manifest"
   ],
@@ -10,19 +7,12 @@
   ],
   "punt_zspec.commands.doctor": [
     "punt_zspec",
-    "punt_zspec.fuzz",
-    "punt_zspec.prob"
+    "punt_zspec.fuzz"
   ],
   "punt_zspec.commands.enablement": [
     "punt_zspec.atomic_file",
     "punt_zspec.claude_md",
     "punt_zspec.claude_settings"
-  ],
-  "punt_zspec.commands.model_check": [
-    "punt_zspec.prob"
-  ],
-  "punt_zspec.commands.test": [
-    "punt_zspec.prob"
   ],
   "punt_zspec.lux.click": [
     "punt_zspec.lux.entry"
