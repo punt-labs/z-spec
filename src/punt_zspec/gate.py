@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from functools import wraps
-from typing import TYPE_CHECKING, Self, final
+from typing import TYPE_CHECKING, Protocol, Self, final
 
 from punt_zspec.commands.result import CommandError, CommandFailure
 
@@ -12,9 +12,16 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
-    from punt_zspec.commands.enablement import RepoEnablement
-
 __all__ = ["EnablementGate"]
+
+
+class _MarkedRepo(Protocol):
+    """A repository whose ``enabled`` marker can be read."""
+
+    def is_enabled(self) -> bool:
+        """Return whether the repository's ``enabled`` marker is present."""
+        ...
+
 
 # The refusal every gated tool answers with. It names the enable command,
 # because the model reading the result is the one who must offer the fix. The
@@ -42,10 +49,10 @@ class EnablementGate:
     """
 
     _directory: Path
-    _wire: Callable[[Path], RepoEnablement]
+    _wire: Callable[[Path], _MarkedRepo]
     __slots__ = ("_directory", "_wire")
 
-    def __new__(cls, directory: Path, wire: Callable[[Path], RepoEnablement]) -> Self:
+    def __new__(cls, directory: Path, wire: Callable[[Path], _MarkedRepo]) -> Self:
         """Gate on the ``enabled`` marker of the repository at ``directory``.
 
         *wire* builds that repository's enablement; it raises ``ValueError``
