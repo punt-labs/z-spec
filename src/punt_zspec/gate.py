@@ -6,12 +6,13 @@ import json
 from functools import wraps
 from typing import TYPE_CHECKING, Self, final
 
-from punt_zspec.commands.enablement import RepoEnablement
 from punt_zspec.commands.result import CommandError, CommandFailure
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
+
+    from punt_zspec.commands.enablement import RepoEnablement
 
 __all__ = ["EnablementGate"]
 
@@ -41,12 +42,18 @@ class EnablementGate:
     """
 
     _directory: Path
-    __slots__ = ("_directory",)
+    _wire: Callable[[Path], RepoEnablement]
+    __slots__ = ("_directory", "_wire")
 
-    def __new__(cls, directory: Path) -> Self:
-        """Gate on the ``enabled`` marker of the repository at ``directory``."""
+    def __new__(cls, directory: Path, wire: Callable[[Path], RepoEnablement]) -> Self:
+        """Gate on the ``enabled`` marker of the repository at ``directory``.
+
+        *wire* builds that repository's enablement; it raises ``ValueError``
+        outside a git repository.
+        """
         self = super().__new__(cls)
         self._directory = directory
+        self._wire = wire
         return self
 
     def is_open(self) -> bool:
@@ -57,7 +64,7 @@ class EnablementGate:
         a trigger to self-enable.
         """
         try:
-            return RepoEnablement.for_directory(self._directory).is_enabled()
+            return self._wire(self._directory).is_enabled()
         except ValueError:
             return False
 

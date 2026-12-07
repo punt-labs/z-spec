@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from punt_zspec.claude_settings import ZSPEC_RULES, SettingsRefusedError, SettingsRules
-from punt_zspec.commands.enablement import RepoEnablement
+from punt_zspec.enablement_wiring import RepoWiring
 
 _COMMANDS_DIR = Path(__file__).resolve().parents[1] / "plugin" / "commands"
 
@@ -166,7 +166,7 @@ def test_the_home_directory_is_refused(
 def test_enable_then_disable_round_trips_the_rules(tmp_path: Path) -> None:
     (tmp_path / ".git").mkdir()
     _write(tmp_path, {"permissions": {"allow": ["Read"]}})
-    enablement = RepoEnablement.for_repo(tmp_path)
+    enablement = RepoWiring.for_repo(tmp_path)
 
     assert enablement.enable() == _ALL
     assert _allow(tmp_path) == ["Read", *_ALLOW]
@@ -188,7 +188,7 @@ def test_a_non_object_permissions_value_is_refused(
 
 def test_a_refused_disable_leaves_the_repo_enabled(tmp_path: Path) -> None:
     (tmp_path / ".git").mkdir()
-    repo = RepoEnablement.for_repo(tmp_path)
+    repo = RepoWiring.for_repo(tmp_path)
     repo.enable()
     claude_md = (tmp_path / "CLAUDE.md").read_text()
     _settings(tmp_path).write_text("{not json")
@@ -202,7 +202,7 @@ def test_a_refused_enable_leaves_the_repo_untouched(tmp_path: Path) -> None:
     (tmp_path / ".git").mkdir()
     _settings(tmp_path).parent.mkdir()
     _settings(tmp_path).write_text("{not json")
-    repo = RepoEnablement.for_repo(tmp_path)
+    repo = RepoWiring.for_repo(tmp_path)
 
     with pytest.raises(SettingsRefusedError):
         repo.enable()

@@ -20,13 +20,17 @@ from __future__ import annotations
 
 from importlib.resources import files
 from pathlib import Path
-from typing import Self, final
+from typing import TYPE_CHECKING, Self, final
 
-from punt_zspec.atomic_file import AtomicFile
-from punt_zspec.claude_md import ClaudeMdImport
-from punt_zspec.claude_settings import SettingsRules
 from punt_zspec.commands.result import CommandError, CommandFailure, CommandResult
 from punt_zspec.types import EnablementAction, EnablementReport
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from punt_zspec.claude_md import ClaudeMdImport
+    from punt_zspec.claude_settings import SettingsRules
+    from punt_zspec.commands.guide_file import GuideFile
 
 __all__ = ["DepositedGuide", "EnabledMarker", "RepoEnablement"]
 
@@ -34,7 +38,7 @@ __all__ = ["DepositedGuide", "EnabledMarker", "RepoEnablement"]
 # punt CLIs, what enable writes, what disable prunes, what punt repo audit greps.
 IMPORT_LINE = "@.punt-labs/z-spec/CLAUDE.md"
 
-_SUBTREE = (".punt-labs", "z-spec")
+SUBTREE = (".punt-labs", "z-spec")
 _GUIDE_ASSET = "assets/enablement-guide.md"
 
 
@@ -91,13 +95,13 @@ class DepositedGuide:
     version always produces the same file.
     """
 
-    _host: AtomicFile
+    _host: GuideFile
     __slots__ = ("_host",)
 
-    def __new__(cls, path: Path) -> Self:
-        """Bind the deposited guide at ``path``."""
+    def __new__(cls, host: GuideFile) -> Self:
+        """Bind the deposited guide to ``host``, the file it is written to."""
         self = super().__new__(cls)
-        self._host = AtomicFile(path)
+        self._host = host
         return self
 
     @property
@@ -153,27 +157,6 @@ class RepoEnablement:
         self._settings = settings
         return self
 
-    @classmethod
-    def for_repo(cls, root: Path) -> Self:
-        """Wire the real per-repo paths under *root*."""
-        subtree = root.joinpath(*_SUBTREE)
-        return cls(
-            guide=DepositedGuide(subtree / "CLAUDE.md"),
-            marker=EnabledMarker(subtree / "enabled"),
-            claude_md=ClaudeMdImport(root / "CLAUDE.md", IMPORT_LINE),
-            settings=SettingsRules(root),
-        )
-
-    @classmethod
-    def for_directory(cls, start: Path) -> Self:
-        """Wire the repository containing *start*.
-
-        Raises ``ValueError`` when *start* is not inside a git repository:
-        ``enable`` and ``disable`` are repo-scoped verbs (§2.3), so a non-repo
-        invocation is a clean boundary failure, never a silent no-op.
-        """
-        return cls.for_repo(cls.find_root(start))
-
     @staticmethod
     def find_root(start: Path) -> Path:
         """Return the git repository root at or above *start*, or raise.
@@ -206,19 +189,23 @@ class RepoEnablement:
     @property
     def root(self) -> Path:
         """Return the repository root this instance operates on."""
-        return self._marker.path.parents[len(_SUBTREE)]
+        return self._marker.path.parents[len(SUBTREE)]
 
-    @classmethod
+    @staticmethod
     def apply(
-        cls, action: EnablementAction, directory: Path
+        action: EnablementAction,
+        directory: Path,
+        wire: Callable[[Path], RepoEnablement],
     ) -> CommandResult[EnablementReport]:
         """Run *action* on the repository containing *directory*, and report.
 
         The one entry point both verb commands call, so a marker written by
         ``z-spec enable`` and one written by the MCP tool are identical (§2.14).
+        *wire* builds the repository's enablement from *directory*, raising
+        ``ValueError`` outside a git repository.
         """
         try:
-            enablement = cls.for_directory(directory)
+            enablement = wire(directory)
         except ValueError as exc:
             return CommandResult[EnablementReport].failed(
                 CommandError(

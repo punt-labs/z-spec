@@ -324,9 +324,10 @@ def enable(
 ) -> None:
     """Turn z-spec on in this repository."""
     from punt_zspec.commands.enable import EnableCommand
+    from punt_zspec.enablement_wiring import RepoWiring
 
     with _USAGE.observe("enable") as observed:
-        result = observed.result(EnableCommand().run(directory))
+        result = observed.result(EnableCommand(RepoWiring.for_directory).run(directory))
     _echo_enablement(result)
 
 
@@ -336,9 +337,12 @@ def disable(
 ) -> None:
     """Turn z-spec off in this repository, leaving its files dormant."""
     from punt_zspec.commands.disable import DisableCommand
+    from punt_zspec.enablement_wiring import RepoWiring
 
     with _USAGE.observe("disable") as observed:
-        result = observed.result(DisableCommand().run(directory))
+        result = observed.result(
+            DisableCommand(RepoWiring.for_directory).run(directory)
+        )
     _echo_enablement(result)
 
 

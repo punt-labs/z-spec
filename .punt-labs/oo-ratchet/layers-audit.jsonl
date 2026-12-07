@@ -6,3 +6,4 @@
 {"ts":"2026-12-07T11:58:43Z","commit":"c4a900b","source":null,"modules_scanned":67,"violations":8,"verdict":"pass","added":[],"removed":["punt_zspec.commands.check -> punt_zspec.fuzz","punt_zspec.commands.doctor -> punt_zspec.fuzz"]}
 {"ts":"2026-12-07T12:05:14Z","commit":"0f7e34a","source":null,"modules_scanned":67,"violations":8,"verdict":"pass","added":[],"removed":[]}
 {"ts":"2026-12-07T12:11:49Z","commit":"4485efe","source":null,"modules_scanned":67,"violations":7,"verdict":"pass","added":[],"removed":["punt_zspec.commands.doctor -> punt_zspec"]}
+{"ts":"2026-12-07T12:21:23Z","commit":"aa9cff8","source":null,"modules_scanned":69,"violations":6,"verdict":"pass","added":[],"removed":["punt_zspec.commands.enablement -> punt_zspec.atomic_file"]}

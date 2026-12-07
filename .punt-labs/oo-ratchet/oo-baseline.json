@@ -17,7 +17,7 @@
     "avg_params": 1.6,
     "max_complexity": 4.0,
     "avg_complexity": 1.95,
-    "module_size": 257.0,
+    "module_size": 261.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -171,14 +171,11 @@
     "future_annotations": 1.0
   },
   "src/punt_zspec/commands/disable.py": {
-    "method_ratio": 1.0,
     "encapsulation_ratio": 1.0,
     "avg_params": 1.0,
     "max_complexity": 1.0,
     "avg_complexity": 1.0,
-    "module_size": 13.0,
-    "classes_per_module": 1.0,
-    "class_to_func_ratio": 1.0,
+    "module_size": 19.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -194,27 +191,31 @@
     "future_annotations": 1.0
   },
   "src/punt_zspec/commands/enable.py": {
-    "method_ratio": 1.0,
     "encapsulation_ratio": 1.0,
     "avg_params": 1.0,
     "max_complexity": 1.0,
     "avg_complexity": 1.0,
-    "module_size": 13.0,
-    "classes_per_module": 1.0,
-    "class_to_func_ratio": 1.0,
+    "module_size": 19.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
   },
   "src/punt_zspec/commands/enablement.py": {
-    "method_ratio": 1.0,
     "encapsulation_ratio": 1.0,
     "avg_params": 0.55,
     "max_complexity": 3.0,
-    "avg_complexity": 1.27,
-    "module_size": 155.0,
-    "classes_per_module": 3.0,
-    "class_to_func_ratio": 1.0,
+    "avg_complexity": 1.3,
+    "module_size": 147.0,
+    "init_violations": 0.0,
+    "public_attr_violations": 0.0,
+    "future_annotations": 1.0
+  },
+  "src/punt_zspec/commands/guide_file.py": {
+    "encapsulation_ratio": 1.0,
+    "avg_params": 0.5,
+    "max_complexity": 1.0,
+    "avg_complexity": 1.0,
+    "module_size": 11.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -347,6 +348,16 @@
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
   },
+  "src/punt_zspec/enablement_wiring.py": {
+    "encapsulation_ratio": 1.0,
+    "avg_params": 1.0,
+    "max_complexity": 1.0,
+    "avg_complexity": 1.0,
+    "module_size": 30.0,
+    "init_violations": 0.0,
+    "public_attr_violations": 0.0,
+    "future_annotations": 1.0
+  },
   "src/punt_zspec/fuzz.py": {
     "method_ratio": 0.0,
     "encapsulation_ratio": 1.0,
@@ -361,14 +372,11 @@
     "future_annotations": 1.0
   },
   "src/punt_zspec/gate.py": {
-    "method_ratio": 1.0,
     "encapsulation_ratio": 1.0,
-    "avg_params": 0.4,
+    "avg_params": 0.6,
     "max_complexity": 2.0,
     "avg_complexity": 1.4,
-    "module_size": 35.0,
-    "classes_per_module": 1.0,
-    "class_to_func_ratio": 1.0,
+    "module_size": 37.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -643,7 +651,7 @@
     "avg_params": 1.79,
     "max_complexity": 1.0,
     "avg_complexity": 1.0,
-    "module_size": 140.0,
+    "module_size": 144.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -653,7 +661,7 @@
     "avg_params": 0.33,
     "max_complexity": 3.0,
     "avg_complexity": 1.33,
-    "module_size": 53.0,
+    "module_size": 54.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0

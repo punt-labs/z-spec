@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, final
+from typing import TYPE_CHECKING, Self, final
 
 from punt_zspec.commands.enablement import RepoEnablement
 from punt_zspec.types import EnablementAction
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from pathlib import Path
 
     from punt_zspec.commands.result import CommandResult
@@ -24,7 +25,14 @@ class EnableCommand:
     user commits in a PR.
     """
 
-    __slots__ = ()
+    _wire: Callable[[Path], RepoEnablement]
+    __slots__ = ("_wire",)
+
+    def __new__(cls, wire: Callable[[Path], RepoEnablement]) -> Self:
+        """Act on the repository *wire* builds from the given directory."""
+        self = super().__new__(cls)
+        self._wire = wire
+        return self
 
     def run(self, directory: Path) -> CommandResult[EnablementReport]:
         """Enable z-spec in the repository containing *directory*.
@@ -32,4 +40,4 @@ class EnableCommand:
         Fails only when *directory* is outside a git repository, since
         enablement is repo-scoped and has nowhere to write.
         """
-        return RepoEnablement.apply(EnablementAction.enable, directory)
+        return RepoEnablement.apply(EnablementAction.enable, directory, self._wire)

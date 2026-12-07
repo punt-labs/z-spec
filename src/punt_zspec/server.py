@@ -13,6 +13,7 @@ from mcp.server.fastmcp import FastMCP
 from punt_zspec import __version__
 from punt_zspec.command_set import CommandSet
 from punt_zspec.commands.enablement import RepoEnablement
+from punt_zspec.enablement_wiring import RepoWiring
 from punt_zspec.server_context import ServerContext
 from punt_zspec.types import EnablementAction
 from punt_zspec.usage import Usage
@@ -314,7 +315,10 @@ async def enablement(
     with _USAGE.observe(action) as observed:
         result = observed.result(
             await asyncio.to_thread(
-                RepoEnablement.apply, EnablementAction(action), Path(directory)
+                RepoEnablement.apply,
+                EnablementAction(action),
+                Path(directory),
+                RepoWiring.for_directory,
             )
         )
         await _ctx.sync()

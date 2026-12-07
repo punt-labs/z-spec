@@ -6,6 +6,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar, Self, final
 
+from punt_zspec.enablement_wiring import RepoWiring
 from punt_zspec.gate import EnablementGate
 from punt_zspec.lux import ZSpecLuxSession
 from punt_zspec.lux.entry import ZSpecMenuEntries
@@ -58,7 +59,7 @@ class ServerContext:
             self._project_root = ProjectRoot.resolve().path
             # §2.3: the marker is re-read on every call, so no state outlives
             # an ``enable`` run.
-            self._gate = EnablementGate(self._project_root)
+            self._gate = EnablementGate(self._project_root, RepoWiring.for_directory)
             # Lazily-connecting, so a down luxd never blocks import or the
             # check/test/animate surface; reads the same gate the tools do.
             self._session = ZSpecLuxSession(
