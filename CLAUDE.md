@@ -129,4 +129,6 @@ Escalate to punt-kit's tracker if an issue spans repos or needs a standards
 change.
 
 @.punt-labs/punt/CLAUDE.md
+@.punt-labs/ethos/CLAUDE.md
+@.punt-labs/beadle/CLAUDE.md
 @.punt-labs/z-spec/CLAUDE.md
