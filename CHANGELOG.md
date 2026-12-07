@@ -46,6 +46,15 @@ All notable changes to this project will be documented in this file.
 
 - The Lux subscription no longer starts listening if shutdown was requested
   while it was creating a listener.
+- `make check` passes in a checkout that uses the repository's `.envrc`. That
+  file points `TMPDIR` inside the checkout, a git repository, so the four
+  observability tests that need a directory outside any repository failed;
+  `test-py` now runs with `TMPDIR=/tmp`, as `test-push` already did.
+- `make lint` no longer lints the gitignored per-user `*.local.*` files, such
+  as `CLAUDE.local.md`, which CI never sees.
+- The in-process MCP tool tests check enablement against a scratch repository
+  they enable themselves, so they no longer pass or fail with the enabled
+  marker of the checkout that runs them.
 
 ## [0.21.0] - 2026-11-22
 

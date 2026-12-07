@@ -8,9 +8,10 @@ import os
 import subprocess
 import sys
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
+import pytest
 from punt_lux import HubUnavailableError
 
 import punt_zspec.server as server
@@ -19,8 +20,18 @@ from punt_zspec.gate import EnablementGate
 from punt_zspec.lux import ZSpecLuxSession
 from punt_zspec.server import mcp
 
-if TYPE_CHECKING:
-    import pytest
+
+@pytest.fixture(autouse=True)
+def _enabled_gate(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Open the in-process gate on a scratch repo, never on this checkout.
+
+    The server's gate is bound at import to the directory pytest started in, so
+    without this every in-process tool test passes or fails with the marker of
+    whatever checkout runs the suite.
+    """
+    project = _enabled_repo(tmp_path / "gate-project")
+    gate = server._ctx._gate  # pyright: ignore[reportPrivateUsage]
+    monkeypatch.setattr(gate, "_directory", project)
 
 
 def test_server_has_correct_name() -> None:

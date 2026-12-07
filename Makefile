@@ -71,6 +71,9 @@ type-z-%: examples/%.tex
 
 test: test-py $(addprefix test-z-,$(SPEC_NAMES)) ## Run Python tests and model-check Z specs
 
+# Tests create "not a repository" directories under TMPDIR; the repo's
+# .envrc points TMPDIR inside the checkout, which is a repository.
+test-py: export TMPDIR = /tmp
 test-py:
 	uv run pytest tests/ -v
 
@@ -92,7 +95,6 @@ hooks: ## Install the local test hooks without overwriting other hooks
 test-changed: ## Run default tests affected by staged changes
 	TMPDIR=/tmp uv run python tools/test_changed.py
 
-test-push: export TMPDIR = /tmp
 test-push: test-py ## Run the local push gate (default suite and its local process tests)
 
 test-subprocess: ## Run local installer and command-tool process contracts
