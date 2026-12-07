@@ -102,7 +102,7 @@ class BrowseCommand:
             collection = self._parse_manifest(manifest)
             specs: list[tuple[SpecModel, Path]] = []
             for lesson in collection.lessons:
-                tex = collection.base_path / lesson.spec_path
+                tex = Path(collection.base_path) / lesson.spec_path
                 if not tex.is_file():
                     return CommandResult[BrowseResult].failed(
                         CommandError(

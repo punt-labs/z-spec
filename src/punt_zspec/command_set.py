@@ -126,13 +126,13 @@ class CommandSet:
     def browse(build: BrowseSceneBuilder, display: Display) -> BrowseCommand:
         """Return the command that renders a manifest's lessons in the browser."""
         from punt_zspec.commands.browse import BrowseCommand
-        from punt_zspec.manifest import parse_manifest
+        from punt_zspec.manifest import ManifestFile
         from punt_zspec.spec_file import SpecFile
 
         return BrowseCommand(
             build=build,
             display=display,
-            parse_manifest=parse_manifest,
+            parse_manifest=ManifestFile.parse,
             parse_spec=SpecFile.parse,
         )
 

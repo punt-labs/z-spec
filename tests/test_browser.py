@@ -52,7 +52,7 @@ def _make_collection(base_path: Path) -> Collection:
                 order=2,
             ),
         ],
-        base_path=base_path,
+        base_path=str(base_path),
     )
 
 
@@ -143,7 +143,7 @@ def test_lesson_without_annotation() -> None:
                 order=0,
             ),
         ],
-        base_path=Path("/tmp"),
+        base_path="/tmp",
     )
     scene = build_browser_scene(coll, _make_specs(1))
 

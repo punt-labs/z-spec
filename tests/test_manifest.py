@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from punt_zspec.manifest import parse_manifest
+from punt_zspec.manifest import ManifestFile
 
 
 def _write_manifest(tmp_path: Path, content: str) -> Path:
@@ -37,11 +37,11 @@ highlights = ["State"]
 """,
     )
 
-    coll = parse_manifest(manifest)
+    coll = ManifestFile.parse(manifest)
     assert coll.title == "Intro to Z"
     assert coll.description == "A progressive tour"
     assert len(coll.lessons) == 2
-    assert coll.base_path == tmp_path
+    assert coll.base_path == str(tmp_path)
 
     lesson0 = coll.lessons[0]
     assert lesson0.title == "Basic Types"
@@ -68,7 +68,7 @@ spec = "01.tex"
 """,
     )
     with pytest.raises(ValueError, match=r"collection\.title"):
-        parse_manifest(manifest)
+        ManifestFile.parse(manifest)
 
 
 def test_parse_empty_lessons(tmp_path: Path) -> None:
@@ -80,7 +80,7 @@ title = "Empty"
 """,
     )
     with pytest.raises(ValueError, match="at least one"):
-        parse_manifest(manifest)
+        ManifestFile.parse(manifest)
 
 
 def test_parse_lesson_missing_spec(tmp_path: Path) -> None:
@@ -95,7 +95,7 @@ title = "No Spec"
 """,
     )
     with pytest.raises(ValueError, match="missing spec"):
-        parse_manifest(manifest)
+        ManifestFile.parse(manifest)
 
 
 def test_parse_lesson_missing_title(tmp_path: Path) -> None:
@@ -110,7 +110,7 @@ spec = "01.tex"
 """,
     )
     with pytest.raises(ValueError, match="missing title"):
-        parse_manifest(manifest)
+        ManifestFile.parse(manifest)
 
 
 def test_parse_optional_fields_default(tmp_path: Path) -> None:
@@ -125,7 +125,7 @@ title = "Lesson 1"
 spec = "01.tex"
 """,
     )
-    coll = parse_manifest(manifest)
+    coll = ManifestFile.parse(manifest)
     assert coll.description == ""
     assert coll.lessons[0].annotation == ""
     assert coll.lessons[0].highlights == []
@@ -133,4 +133,4 @@ spec = "01.tex"
 
 def test_parse_file_not_found(tmp_path: Path) -> None:
     with pytest.raises(FileNotFoundError):
-        parse_manifest(tmp_path / "nonexistent.toml")
+        ManifestFile.parse(tmp_path / "nonexistent.toml")

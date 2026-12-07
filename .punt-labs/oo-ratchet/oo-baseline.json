@@ -573,14 +573,11 @@
     "future_annotations": 1.0
   },
   "src/punt_zspec/manifest.py": {
-    "method_ratio": 0.0,
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.0,
-    "max_complexity": 6.0,
-    "avg_complexity": 6.0,
-    "module_size": 42.0,
-    "classes_per_module": 0.0,
-    "class_to_func_ratio": 0.0,
+    "avg_params": 1.5,
+    "max_complexity": 4.0,
+    "avg_complexity": 3.5,
+    "module_size": 47.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -802,14 +799,11 @@
     "future_annotations": 1.0
   },
   "src/punt_zspec/types/tutorial.py": {
-    "method_ratio": 1.0,
     "encapsulation_ratio": 1.0,
     "avg_params": 0.0,
     "max_complexity": 0.0,
     "avg_complexity": 0.0,
-    "module_size": 16.0,
-    "classes_per_module": 0.0,
-    "class_to_func_ratio": 1.0,
+    "module_size": 15.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0

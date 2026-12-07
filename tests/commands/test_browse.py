@@ -32,7 +32,7 @@ def _collection(base: Path, spec_path: str = "01.tex") -> Collection:
                 order=0,
             )
         ],
-        base_path=base,
+        base_path=str(base),
     )
 
 
