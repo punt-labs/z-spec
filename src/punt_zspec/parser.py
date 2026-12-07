@@ -105,29 +105,43 @@ def normalize_z_body(text: str) -> str:
 _BOX_WIDTH = 60
 
 
-def render_schema_box(block: ZBlock) -> str:
-    """Render a Z block as a Unicode open-right box."""
-    decl = normalize_z_body(block.declarations)
-    pred = normalize_z_body(block.predicates)
+@final
+class SchemaBox:
+    """A Z block drawn as a Unicode open-right box."""
 
-    if block.name:
-        top = f"┌─ {block.name} " + "─" * _BOX_WIDTH
-    else:
-        top = "┌" + "─" * (_BOX_WIDTH + 3)
+    _block: ZBlock
+    __slots__ = ("_block",)
 
-    lines = [top]
-    for line in decl.split("\n"):
-        if line:
-            lines.append(f"│ {line}")
+    def __new__(cls, block: ZBlock) -> Self:
+        """Draw ``block``."""
+        self = super().__new__(cls)
+        self._block = block
+        return self
 
-    if pred:
-        lines.append("├" + "─" * _BOX_WIDTH)
-        for line in pred.split("\n"):
+    def render(self) -> str:
+        """Return the box: name rule, declarations, predicate rule, predicates."""
+        block = self._block
+        decl = normalize_z_body(block.declarations)
+        pred = normalize_z_body(block.predicates)
+
+        if block.name:
+            top = f"┌─ {block.name} " + "─" * _BOX_WIDTH
+        else:
+            top = "┌" + "─" * (_BOX_WIDTH + 3)
+
+        lines = [top]
+        for line in decl.split("\n"):
             if line:
                 lines.append(f"│ {line}")
 
-    lines.append("└" + "─" * _BOX_WIDTH)
-    return "\n".join(lines)
+        if pred:
+            lines.append("├" + "─" * _BOX_WIDTH)
+            for line in pred.split("\n"):
+                if line:
+                    lines.append(f"│ {line}")
+
+        lines.append("└" + "─" * _BOX_WIDTH)
+        return "\n".join(lines)
 
 
 # ---------------------------------------------------------------------------

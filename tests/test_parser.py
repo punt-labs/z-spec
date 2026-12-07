@@ -7,10 +7,10 @@ from pathlib import Path
 import pytest
 
 from punt_zspec.parser import (
+    SchemaBox,
     SpecText,
     latex_to_unicode,
     normalize_z_body,
-    render_schema_box,
 )
 from punt_zspec.spec_file import SpecFile
 from punt_zspec.types import BlockKind, ZBlock
@@ -69,7 +69,7 @@ def test_render_schema_box_with_predicates() -> None:
         section="State",
         line_number=1,
     )
-    box = render_schema_box(block)
+    box = SchemaBox(block).render()
     assert "┌─ State" in box
     assert "│ x : ℕ" in box
     assert "├" in box
@@ -86,7 +86,7 @@ def test_render_schema_box_without_predicates() -> None:
         section="Types",
         line_number=1,
     )
-    box = render_schema_box(block)
+    box = SchemaBox(block).render()
     assert "┌" in box
     assert "├" not in box  # no predicates → no mid-rule
     assert "│ Color ::= red | green | blue" in box

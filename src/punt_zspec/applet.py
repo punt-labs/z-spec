@@ -19,7 +19,7 @@ from punt_lux.protocol.elements import Tab
 from punt_lux.protocol.elements.table_flags import TableFlags
 
 from punt_zspec.authored_tabs import AuthoredReportTabs
-from punt_zspec.parser import render_schema_box
+from punt_zspec.parser import SchemaBox
 from punt_zspec.report import is_stale
 from punt_zspec.types import (
     FuzzResult,
@@ -101,7 +101,7 @@ class _SpecSceneBuilder:
             children: list[Element] = [
                 TextElement(
                     id=f"{p}block-{block.line_number}",
-                    content=render_schema_box(block),
+                    content=SchemaBox(block).render(),
                     style="code",
                 )
                 for block in blocks
