@@ -21,7 +21,7 @@
     "avg_lcom": 0.0
   },
   "src/punt_zspec/applet.py": {
-    "efferent_coupling": 3.0,
+    "efferent_coupling": 4.0,
     "public_names": 1.0,
     "circular_imports": 0.0,
     "max_lcom": 0.0,
@@ -33,6 +33,13 @@
     "circular_imports": 0.0,
     "max_lcom": 0.267,
     "avg_lcom": 0.267
+  },
+  "src/punt_zspec/authored_tabs.py": {
+    "efferent_coupling": 1.0,
+    "public_names": 1.0,
+    "circular_imports": 0.0,
+    "max_lcom": 0.0,
+    "avg_lcom": 0.0
   },
   "src/punt_zspec/browser.py": {
     "efferent_coupling": 2.0,

@@ -178,6 +178,7 @@ entry = [
 adapters = [
     "punt_zspec.fuzz", "punt_zspec.prob", "punt_zspec.prob_output",
     "punt_zspec.browser", "punt_zspec.display", "punt_zspec.applet",
+    "punt_zspec.authored_tabs",
     "punt_zspec.picker_scene", "punt_zspec.atomic_file", "punt_zspec.claude_md",
     "punt_zspec.claude_settings", "punt_zspec.logging_config", "punt_zspec.report",
     "punt_zspec.manifest", "punt_zspec.usage", "punt_zspec.lux", "punt_zspec.lux.*",
@@ -194,14 +195,14 @@ allow = 10
 
 [tool.oo-ratchet.goal.design]
 mode = "advise"
-allow = 2
+allow = 1
 
 [tool.oo-ratchet.goal.design-advisory]
 allow = 15
 
 [tool.oo-ratchet.goal.oo]
 mode = "advise"
-allow = 2
+allow = 1
 
 [tool.oo-ratchet.goal.coupling]
 mode = "advise"
