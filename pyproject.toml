@@ -186,3 +186,26 @@ domain = [
     "punt_zspec.types", "punt_zspec.types.*", "punt_zspec.parser",
     "punt_zspec.markdown_fence", "punt_zspec.coverage",
 ]
+
+[tool.oo-ratchet.goal.layers]
+mode = "advise"
+allow = 25
+
+[tool.oo-ratchet.goal.design]
+mode = "advise"
+allow = 2
+
+[tool.oo-ratchet.goal.design-advisory]
+allow = 15
+
+[tool.oo-ratchet.goal.oo]
+mode = "advise"
+allow = 2
+
+[tool.oo-ratchet.goal.coupling]
+mode = "advise"
+allow = 26
+
+[tool.oo-ratchet.goal.suppressions]
+mode = "advise"
+allow = 4

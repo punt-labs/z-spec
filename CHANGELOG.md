@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- oo-ratchet goal tables in `pyproject.toml` for the layers, design,
+  design-advisory, oo, coupling and suppressions checks, all advisory, each
+  allowance set to its current gap count (74 in all), and the first layers
+  baseline (25 existing violations) in `.punt-labs/oo-ratchet/`.
+
 ### Changed
 
 - Upgrade the quality-gate dev dependency to `punt-oo-ratchet==0.10.0`, which requires openai 3.62 or newer. The
