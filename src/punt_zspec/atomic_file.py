@@ -43,8 +43,7 @@ class AtomicFile:
     """
 
     _path: Path
-    _lock_path: Path
-    __slots__ = ("_lock_path", "_path")
+    __slots__ = ("_path",)
 
     def __new__(cls, path: Path) -> Self:
         """Bind the file at ``path``; nothing is read or locked until used."""
@@ -53,7 +52,6 @@ class AtomicFile:
         # CLAUDE.md is one real file under two names, and a name-keyed lock
         # hands two tools reaching that one file two different locks.
         self._path = path.resolve()
-        self._lock_path = self._path.parent / f".{self._path.name}.punt-import.lock"
         return self
 
     @property
@@ -69,10 +67,11 @@ class AtomicFile:
         two parallel ``enable`` runs would each read the old bytes and the
         second would clobber the first. This serializes them.
         """
-        self._lock_path.parent.mkdir(parents=True, exist_ok=True)
+        lock_path = self._path.parent / f".{self._path.name}.punt-import.lock"
+        lock_path.parent.mkdir(parents=True, exist_ok=True)
         # O_NOFOLLOW and no O_TRUNC: a lock planted as a symlink in a checkout
         # must not redirect the open, let alone truncate the target.
-        fd = os.open(self._lock_path, os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW, 0o644)
+        fd = os.open(lock_path, os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW, 0o644)
         with os.fdopen(fd, "w", encoding="utf-8") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
             try:
