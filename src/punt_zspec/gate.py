@@ -75,7 +75,8 @@ class EnablementGate:
         except ValueError:
             return False
 
-    def decline(self) -> str:
+    @staticmethod
+    def decline() -> str:
         """Return the JSON refusal, naming the command that turns z-spec on."""
         return json.dumps(_DECLINED.to_dict())
 

@@ -61,3 +61,4 @@
 {"ts":"2026-12-07T23:10:41Z","commit":"9632311","source":null,"files_scored":72,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
 {"ts":"2026-12-07T23:23:35Z","commit":"d8eb87f","source":null,"files_scored":72,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
 {"ts":"2026-12-07T23:31:52Z","commit":"74d2d41","source":null,"files_scored":72,"files_improved":1,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{"src/punt_zspec/atomic_file.py":{"max_lcom":[0.267,0.0],"avg_lcom":[0.267,0.0]}}}
+{"ts":"2026-12-07T23:40:21Z","commit":"17ceee6","source":null,"files_scored":72,"files_improved":1,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{"src/punt_zspec/gate.py":{"max_lcom":[0.833,0.667],"avg_lcom":[0.833,0.667]}}}
