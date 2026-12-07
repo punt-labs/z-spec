@@ -4,7 +4,10 @@
   // nested virtualenv is third-party package documentation. Without them, the
   // `**/*.md` glob in `make lint` fails on dependency READMEs the moment anyone
   // creates a worktree, so the gate stops matching CI, where neither exists.
+  // "**/*.local.*" matches the gitignored per-user files (CLAUDE.local.md holds
+  // only @-imports, no heading); CI never has them either.
   "ignores": [
+    "**/*.local.*",
     ".claude/",
     ".venv/",
     "**/.venv/",

@@ -4,9 +4,16 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- oo-ratchet goal tables in `pyproject.toml` for the layers, design,
+  design-advisory, oo, coupling and suppressions checks, all advisory, each
+  allowance set to its current gap count (74 in all), and the first layers
+  baseline (25 existing violations) in `.punt-labs/oo-ratchet/`.
+
 ### Changed
 
-- Upgrade the quality-gate dev dependency to `punt-oo-ratchet==0.9.1`, which requires openai 3.62 or newer. The
+- Upgrade the quality-gate dev dependency to `punt-oo-ratchet==0.10.0`, which requires openai 3.62 or newer. The
   ratchet gates now exit 2 when they cannot read all of their input (an
   unparseable or unreadable module, a directory they cannot list) instead of
   scoring what they could read. A scoped `--rebaseline` that would drop
@@ -46,6 +53,15 @@ All notable changes to this project will be documented in this file.
 
 - The Lux subscription no longer starts listening if shutdown was requested
   while it was creating a listener.
+- `make check` passes in a checkout that uses the repository's `.envrc`. That
+  file points `TMPDIR` inside the checkout, a git repository, so the four
+  observability tests that need a directory outside any repository failed;
+  `test-py` now runs with `TMPDIR=/tmp`, as `test-push` already did.
+- `make lint` no longer lints the gitignored per-user `*.local.*` files, such
+  as `CLAUDE.local.md`, which CI never sees.
+- The in-process MCP tool tests check enablement against a scratch repository
+  they enable themselves, so they no longer pass or fail with the enabled
+  marker of the checkout that runs them.
 
 ## [0.21.0] - 2026-11-22
 
