@@ -11,6 +11,7 @@ from punt_zspec.commands.result import CommandFailure
 
 def test_doctor_reports_both_binaries_present() -> None:
     cmd = DoctorCommand(
+        version=__version__,
         fuzz=lambda: Path("/bin/fuzz"),
         probcli=lambda: Path("/bin/probcli"),
     )
@@ -24,7 +25,9 @@ def test_doctor_reports_both_binaries_present() -> None:
 
 
 def test_doctor_is_unhealthy_when_a_binary_is_absent() -> None:
-    cmd = DoctorCommand(fuzz=lambda: Path("/bin/fuzz"), probcli=lambda: None)
+    cmd = DoctorCommand(
+        version=__version__, fuzz=lambda: Path("/bin/fuzz"), probcli=lambda: None
+    )
 
     health = cmd.run().unwrap()
 
@@ -33,7 +36,7 @@ def test_doctor_is_unhealthy_when_a_binary_is_absent() -> None:
 
 
 def test_unhealthy_doctor_carries_a_report_and_failure_kind() -> None:
-    cmd = DoctorCommand(fuzz=lambda: None, probcli=lambda: None)
+    cmd = DoctorCommand(version=__version__, fuzz=lambda: None, probcli=lambda: None)
 
     result = cmd.run()
 

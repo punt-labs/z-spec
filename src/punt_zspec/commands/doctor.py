@@ -6,7 +6,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Protocol, Self, final
 
-from punt_zspec import __version__
 from punt_zspec.commands.result import CommandFailure, CommandResult
 
 
@@ -49,20 +48,24 @@ class DoctorCommand:
 
     _resolve_fuzz: BinaryResolver
     _resolve_probcli: BinaryResolver
-    __slots__ = ("_resolve_fuzz", "_resolve_probcli")
+    _version: str
+    __slots__ = ("_resolve_fuzz", "_resolve_probcli", "_version")
 
     def __new__(
         cls,
         *,
         probcli: BinaryResolver,
         fuzz: BinaryResolver,
+        version: str,
     ) -> Self:
-        """Inject the binary resolvers.
+        """Inject the binary resolvers and the version the report names.
 
-        Neither has a default: both resolvers are adapters the application ring
-        may not import, so the caller supplies them.
+        None has a default: both resolvers are adapters and the package version
+        lives in the entry ring, none of which the application ring may import,
+        so the caller supplies them.
         """
         self = super().__new__(cls)
+        self._version = version
         self._resolve_fuzz = fuzz
         self._resolve_probcli = probcli
         return self
@@ -70,7 +73,7 @@ class DoctorCommand:
     def run(self) -> CommandResult[DoctorReport]:
         """Return a health report even when a binary is missing."""
         report = DoctorReport(
-            version=__version__,
+            version=self._version,
             fuzz=self._resolve_fuzz(),
             probcli=self._resolve_probcli(),
         )

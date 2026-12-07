@@ -191,7 +191,7 @@ domain = [
 
 [tool.oo-ratchet.goal.layers]
 mode = "advise"
-allow = 8
+allow = 7
 
 [tool.oo-ratchet.goal.design]
 mode = "advise"
@@ -206,7 +206,7 @@ allow = 1
 
 [tool.oo-ratchet.goal.coupling]
 mode = "advise"
-allow = 26
+allow = 24
 
 [tool.oo-ratchet.goal.suppressions]
 mode = "advise"

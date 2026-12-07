@@ -76,11 +76,14 @@ class CommandSet:
     @staticmethod
     def doctor() -> DoctorCommand:
         """Return the toolchain health command, resolving the real probcli."""
+        from punt_zspec import __version__
         from punt_zspec.commands.doctor import DoctorCommand
         from punt_zspec.fuzz import resolve_fuzz
         from punt_zspec.prob import resolve_probcli
 
-        return DoctorCommand(probcli=resolve_probcli, fuzz=resolve_fuzz)
+        return DoctorCommand(
+            probcli=resolve_probcli, fuzz=resolve_fuzz, version=__version__
+        )
 
     @staticmethod
     def report() -> ReportCommand:

@@ -50,3 +50,4 @@
 {"ts":"2026-12-07T11:52:04Z","commit":"c9bd5f3","source":null,"files_scored":67,"files_improved":1,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{"src/punt_zspec/applet.py":{"efferent_coupling":[3.0,4.0]}},"backfilled":["src/punt_zspec/authored_tabs.py"]}
 {"ts":"2026-12-07T11:58:40Z","commit":"c4a900b","source":null,"files_scored":67,"files_improved":2,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{"src/punt_zspec/commands/check.py":{"efferent_coupling":[3.0,2.0]},"src/punt_zspec/commands/doctor.py":{"efferent_coupling":[2.0,1.0]}}}
 {"ts":"2026-12-07T12:05:11Z","commit":"0f7e34a","source":null,"files_scored":67,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
+{"ts":"2026-12-07T12:11:46Z","commit":"4485efe","source":null,"files_scored":67,"files_improved":1,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{"src/punt_zspec/commands/doctor.py":{"max_lcom":[1.0,0.0],"avg_lcom":[1.0,0.0]}}}
