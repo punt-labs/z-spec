@@ -10,3 +10,4 @@
 {"ts":"2026-12-07T12:38:16Z","commit":"3f7dca8","source":null,"modules_scanned":70,"violations":5,"verdict":"pass","added":[],"removed":["punt_zspec.commands.enablement -> punt_zspec.claude_md"]}
 {"ts":"2026-12-07T12:48:38Z","commit":"5579d8c","source":null,"modules_scanned":71,"violations":4,"verdict":"pass","added":[],"removed":["punt_zspec.commands.enablement -> punt_zspec.claude_settings"]}
 {"ts":"2026-12-07T15:58:42Z","commit":"707862b","source":null,"modules_scanned":71,"violations":3,"verdict":"pass","added":[],"removed":["punt_zspec.commands.browse -> punt_zspec.manifest"]}
+{"ts":"2026-12-07T16:16:21Z","commit":"b6971a6","source":null,"modules_scanned":72,"violations":2,"verdict":"pass","added":[],"removed":["punt_zspec.parser -> pathlib"]}

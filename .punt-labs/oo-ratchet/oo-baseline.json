@@ -17,7 +17,7 @@
     "avg_params": 1.6,
     "max_complexity": 4.0,
     "avg_complexity": 1.95,
-    "module_size": 258.0,
+    "module_size": 257.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -106,10 +106,10 @@
   },
   "src/punt_zspec/command_set.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 0.4,
+    "avg_params": 0.55,
     "max_complexity": 1.0,
     "avg_complexity": 1.0,
-    "module_size": 83.0,
+    "module_size": 96.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -152,7 +152,7 @@
     "avg_params": 2.0,
     "max_complexity": 7.0,
     "avg_complexity": 2.2,
-    "module_size": 84.0,
+    "module_size": 83.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -271,14 +271,11 @@
     "future_annotations": 1.0
   },
   "src/punt_zspec/commands/picker.py": {
-    "method_ratio": 1.0,
     "encapsulation_ratio": 1.0,
     "avg_params": 1.33,
     "max_complexity": 6.0,
     "avg_complexity": 2.22,
     "module_size": 106.0,
-    "classes_per_module": 2.0,
-    "class_to_func_ratio": 1.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -602,14 +599,11 @@
     "future_annotations": 1.0
   },
   "src/punt_zspec/parser.py": {
-    "method_ratio": 0.0,
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.29,
+    "avg_params": 1.11,
     "max_complexity": 9.0,
-    "avg_complexity": 4.14,
-    "module_size": 182.0,
-    "classes_per_module": 0.0,
-    "class_to_func_ratio": 0.0,
+    "avg_complexity": 3.67,
+    "module_size": 197.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -668,7 +662,7 @@
     "avg_params": 1.79,
     "max_complexity": 1.0,
     "avg_complexity": 1.0,
-    "module_size": 143.0,
+    "module_size": 142.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -679,6 +673,16 @@
     "max_complexity": 3.0,
     "avg_complexity": 1.33,
     "module_size": 54.0,
+    "init_violations": 0.0,
+    "public_attr_violations": 0.0,
+    "future_annotations": 1.0
+  },
+  "src/punt_zspec/spec_file.py": {
+    "encapsulation_ratio": 1.0,
+    "avg_params": 1.0,
+    "max_complexity": 1.0,
+    "avg_complexity": 1.0,
+    "module_size": 14.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0

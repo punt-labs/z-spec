@@ -19,6 +19,7 @@ if TYPE_CHECKING:
     from punt_zspec.commands.doctor import DoctorCommand
     from punt_zspec.commands.model_check import ModelCheckCommand
     from punt_zspec.commands.partition import PartitionCommand
+    from punt_zspec.commands.picker import PickerCommand, PickerSceneBuilder
     from punt_zspec.commands.report import ReportCommand
     from punt_zspec.commands.show import Display, ShowCommand, SpecSceneBuilder
     from punt_zspec.commands.test import TestCommand
@@ -115,15 +116,30 @@ class CommandSet:
         """Return the command that renders a spec and its saved reports."""
         from punt_zspec.commands.show import ShowCommand
         from punt_zspec.report import load_all_reports
+        from punt_zspec.spec_file import SpecFile
 
-        return ShowCommand(build=build, display=display, load=load_all_reports)
+        return ShowCommand(
+            build=build, display=display, load=load_all_reports, parse=SpecFile.parse
+        )
 
     @staticmethod
     def browse(build: BrowseSceneBuilder, display: Display) -> BrowseCommand:
         """Return the command that renders a manifest's lessons in the browser."""
         from punt_zspec.commands.browse import BrowseCommand
         from punt_zspec.manifest import parse_manifest
+        from punt_zspec.spec_file import SpecFile
 
         return BrowseCommand(
-            build=build, display=display, parse_manifest=parse_manifest
+            build=build,
+            display=display,
+            parse_manifest=parse_manifest,
+            parse_spec=SpecFile.parse,
         )
+
+    @staticmethod
+    def picker(build: PickerSceneBuilder, display: Display) -> PickerCommand:
+        """Return the command that lists a directory's specs in the picker."""
+        from punt_zspec.commands.picker import PickerCommand
+        from punt_zspec.spec_file import SpecFile
+
+        return PickerCommand(build=build, display=display, parse=SpecFile.parse)

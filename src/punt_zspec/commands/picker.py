@@ -9,7 +9,6 @@ from typing import Any, ClassVar, Protocol, Self, final
 
 from punt_zspec.commands.result import CommandError, CommandFailure, CommandResult
 from punt_zspec.commands.show import Display, DisplayError, SpecParser
-from punt_zspec.parser import parse_spec
 from punt_zspec.types import SpecModel
 
 __all__ = ["PickerCommand", "PickerResult", "PickerSceneBuilder", "SpecDirectory"]
@@ -128,9 +127,10 @@ class PickerCommand:
         cls,
         build: PickerSceneBuilder,
         display: Display,
-        parse: SpecParser = parse_spec,
+        *,
+        parse: SpecParser,
     ) -> Self:
-        """Inject the collaborators; the defaults render on the lux Hub."""
+        """Inject the scene builder, the display and the spec parser."""
         self = super().__new__(cls)
         self._build = build
         self._display = display

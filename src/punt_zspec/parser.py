@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from pathlib import Path
+from typing import Self, final
 
 from punt_zspec.types import BlockKind, SpecModel, ZBlock
 
@@ -189,66 +189,93 @@ def _current_section(pos: int, section_positions: list[tuple[int, str]]) -> str:
     return current
 
 
-def parse_spec(path: Path) -> SpecModel:
-    """Parse a .tex Z specification into a SpecModel."""
-    text = path.read_text(encoding="utf-8")
+_SEPARATOR = re.compile(r"[\\/]")
 
-    # Extract title
-    title_match = _TITLE_RE.search(text)
-    title = title_match.group(1) if title_match else path.stem
 
-    # Extract sections with positions
-    section_positions: list[tuple[int, str]] = []
-    sections: list[str] = []
-    for m in _SECTION_RE.finditer(text):
-        name = m.group(1)
-        section_positions.append((m.start(), name))
-        sections.append(name)
+@final
+class SpecText:
+    """A Z specification's LaTeX text and the path it was read from."""
 
-    # Extract blocks
-    blocks: list[ZBlock] = []
+    _text: str
+    _path: str
+    __slots__ = ("_path", "_text")
 
-    for kind, pattern in _BLOCK_PATTERNS:
-        for m in pattern.finditer(text):
-            line_num = _line_number_at(text, m.start())
-            section = _current_section(m.start(), section_positions)
+    def __new__(cls, text: str, path: str) -> Self:
+        """Hold ``text`` and the ``path`` it came from."""
+        self = super().__new__(cls)
+        self._text = text
+        self._path = path
+        return self
 
-            if kind == BlockKind.schema:
-                name = m.group(1)
-                body = m.group(2)
-                decls, preds = _split_where(body)
-            elif kind == BlockKind.gendef:
-                # gendef may have optional type params in []
-                name = m.group(1) or ""
-                body = m.group(2)
-                decls, preds = _split_where(body)
-            elif kind == BlockKind.zed:
-                name = ""
-                body = m.group(1)
-                decls = body.strip()
-                preds = ""
-            else:  # axdef
-                name = ""
-                body = m.group(1)
-                decls, preds = _split_where(body)
+    def stem(self) -> str:
+        """Return the file name of the path without its last suffix."""
+        name = _SEPARATOR.split(self._path)[-1]
+        head, dot, _ = name.rpartition(".")
+        return head if dot and head else name
 
-            blocks.append(
-                ZBlock(
-                    kind=kind,
-                    name=name,
-                    declarations=decls,
-                    predicates=preds,
-                    section=section,
-                    line_number=line_num,
+    def model(self) -> SpecModel:
+        """Parse the text into a SpecModel.
+
+        The path is recorded on the model, and its file stem is the title when
+        the text sets none.
+        """
+        text = self._text
+        # Extract title
+        title_match = _TITLE_RE.search(text)
+        title = title_match.group(1) if title_match else self.stem()
+
+        # Extract sections with positions
+        section_positions: list[tuple[int, str]] = []
+        sections: list[str] = []
+        for m in _SECTION_RE.finditer(text):
+            name = m.group(1)
+            section_positions.append((m.start(), name))
+            sections.append(name)
+
+        # Extract blocks
+        blocks: list[ZBlock] = []
+
+        for kind, pattern in _BLOCK_PATTERNS:
+            for m in pattern.finditer(text):
+                line_num = _line_number_at(text, m.start())
+                section = _current_section(m.start(), section_positions)
+
+                if kind == BlockKind.schema:
+                    name = m.group(1)
+                    body = m.group(2)
+                    decls, preds = _split_where(body)
+                elif kind == BlockKind.gendef:
+                    # gendef may have optional type params in []
+                    name = m.group(1) or ""
+                    body = m.group(2)
+                    decls, preds = _split_where(body)
+                elif kind == BlockKind.zed:
+                    name = ""
+                    body = m.group(1)
+                    decls = body.strip()
+                    preds = ""
+                else:  # axdef
+                    name = ""
+                    body = m.group(1)
+                    decls, preds = _split_where(body)
+
+                blocks.append(
+                    ZBlock(
+                        kind=kind,
+                        name=name,
+                        declarations=decls,
+                        predicates=preds,
+                        section=section,
+                        line_number=line_num,
+                    )
                 )
-            )
 
-    # Sort blocks by line number
-    blocks.sort(key=lambda b: b.line_number)
+        # Sort blocks by line number
+        blocks.sort(key=lambda b: b.line_number)
 
-    return SpecModel(
-        title=title,
-        sections=sections,
-        blocks=blocks,
-        source_path=str(path),
-    )
+        return SpecModel(
+            title=title,
+            sections=sections,
+            blocks=blocks,
+            source_path=self._path,
+        )

@@ -266,14 +266,13 @@ def pick(
     ] = Path(),
 ) -> None:
     """Discover a directory's Z specs and display them in a picker."""
-    from punt_zspec.commands.picker import PickerCommand
     from punt_zspec.display import LuxDisplay
     from punt_zspec.picker_scene import build_spec_picker
 
     # build_spec_picker satisfies PickerSceneBuilder structurally — pass it directly.
     with _USAGE.observe("pick") as observed:
         result = observed.result(
-            PickerCommand(build=build_spec_picker, display=LuxDisplay()).run(directory)
+            CommandSet.picker(build_spec_picker, LuxDisplay()).run(directory)
         )
     _payload(result)
     typer.echo(result.to_json())

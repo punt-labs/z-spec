@@ -8,7 +8,6 @@ from pathlib import Path
 from typing import Any, Protocol, Self, final
 
 from punt_zspec.commands.result import CommandError, CommandFailure, CommandResult
-from punt_zspec.parser import parse_spec
 from punt_zspec.types import SpecModel, SpecReports
 
 
@@ -85,10 +84,11 @@ class ShowCommand:
         cls,
         build: SpecSceneBuilder,
         display: Display,
+        *,
         load: SpecReportsLoader,
-        parse: SpecParser = parse_spec,
+        parse: SpecParser,
     ) -> Self:
-        """Inject the collaborators; the default parser reads the .tex spec."""
+        """Inject the scene builder, the display, the report loader and the parser."""
         self = super().__new__(cls)
         self._build = build
         self._display = display

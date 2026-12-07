@@ -275,11 +275,10 @@ def pick(directory: str = _ctx.project_dir) -> str:
     Returns:
         JSON with ok (bool), total specs, and scene_id on success, or error.
     """
-    from punt_zspec.commands.picker import PickerCommand
     from punt_zspec.picker_scene import build_spec_picker
 
     # build_spec_picker satisfies PickerSceneBuilder structurally — pass it directly.
-    command = PickerCommand(build=build_spec_picker, display=_ctx.display)
+    command = CommandSet.picker(build_spec_picker, _ctx.display)
     with _USAGE.observe("pick") as observed:
         return observed.result(command.run(Path(directory))).to_json()
 

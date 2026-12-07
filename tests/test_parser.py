@@ -4,12 +4,15 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from punt_zspec.parser import (
+    SpecText,
     latex_to_unicode,
     normalize_z_body,
-    parse_spec,
     render_schema_box,
 )
+from punt_zspec.spec_file import SpecFile
 from punt_zspec.types import BlockKind, ZBlock
 
 
@@ -124,7 +127,7 @@ def test_parse_spec_extracts_blocks(tmp_path: Path) -> None:
     spec_file = tmp_path / "test.tex"
     spec_file.write_text(tex)
 
-    spec = parse_spec(spec_file)
+    spec = SpecFile.parse(spec_file)
     assert spec.title == "Test Spec"
     assert "Types" in spec.sections
     assert "State" in spec.sections
@@ -181,7 +184,7 @@ def test_parse_spec_blocks_by_section(tmp_path: Path) -> None:
     spec_file = tmp_path / "group.tex"
     spec_file.write_text(tex)
 
-    spec = parse_spec(spec_file)
+    spec = SpecFile.parse(spec_file)
     by_section = spec.blocks_by_section()
     assert len(by_section["Types"]) == 2
     assert len(by_section["State"]) == 1
@@ -193,8 +196,47 @@ def test_parse_real_spec() -> None:
     if not path.exists():
         return  # skip in CI where examples aren't present
 
-    spec = parse_spec(path)
+    spec = SpecFile.parse(path)
     assert spec.title == "Claude Code: A Z Specification"
     assert len(spec.blocks) > 10
     assert any(b.kind == BlockKind.schema for b in spec.blocks)
     assert any(b.kind == BlockKind.zed for b in spec.blocks)
+
+
+@pytest.mark.parametrize(
+    ("path", "stem"),
+    [
+        ("a/b/spec.tex", "spec"),
+        ("spec.tex", "spec"),
+        ("a/x.y.tex", "x.y"),
+        ("a/.hidden", ".hidden"),
+        ("noext", "noext"),
+        ("a\\b\\w.tex", "w"),
+    ],
+)
+def test_spec_text_stem_drops_directory_and_last_suffix(path: str, stem: str) -> None:
+    assert SpecText("", path).stem() == stem
+
+
+def test_spec_text_model_titles_untitled_text_by_stem() -> None:
+    model = SpecText("\\begin{zed} x \\end{zed}", "specs/orders.tex").model()
+
+    assert model.title == "orders"
+    assert model.source_path == "specs/orders.tex"
+
+
+def test_spec_text_model_prefers_the_authored_title() -> None:
+    model = SpecText("\\title{Orders}", "specs/orders.tex").model()
+
+    assert model.title == "Orders"
+
+
+def test_spec_file_reads_the_file_and_records_its_path(tmp_path: Path) -> None:
+    spec = tmp_path / "ledger.tex"
+    spec.write_text("\\section{Types}", encoding="utf-8")
+
+    model = SpecFile.parse(spec)
+
+    assert model.title == "ledger"
+    assert model.sections == ["Types"]
+    assert model.source_path == str(spec)

@@ -8,7 +8,6 @@ from typing import Any, Protocol, Self, final
 
 from punt_zspec.commands.result import CommandError, CommandFailure, CommandResult
 from punt_zspec.commands.show import Display, DisplayError, SpecParser
-from punt_zspec.parser import parse_spec
 from punt_zspec.types import Collection, SpecModel
 
 
@@ -65,9 +64,9 @@ class BrowseCommand:
         display: Display,
         *,
         parse_manifest: ManifestParser,
-        parse_spec: SpecParser = parse_spec,
+        parse_spec: SpecParser,
     ) -> Self:
-        """Inject the scene builder, the display and the manifest parser."""
+        """Inject the scene builder, the display and both parsers."""
         self = super().__new__(cls)
         self._build = build
         self._display = display

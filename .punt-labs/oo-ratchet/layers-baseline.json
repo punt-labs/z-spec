@@ -1,7 +1,4 @@
 {
-  "punt_zspec.parser": [
-    "pathlib"
-  ],
   "punt_zspec.types.enablement": [
     "pathlib"
   ],

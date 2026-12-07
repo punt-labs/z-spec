@@ -126,4 +126,4 @@ class ZSpecMenuEntries:
     @staticmethod
     def _picker(display: Display) -> ClickCommand:
         """Build the Browse command: the picker over the user's project."""
-        return PickerCommand(build=build_spec_picker, display=display)
+        return CommandSet.picker(build_spec_picker, display)
