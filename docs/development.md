@@ -136,7 +136,7 @@ server's environment, set to `${CLAUDE_PLUGIN_ROOT}` — the plugin checkout
 that ships the tutorials, reference docs, and templates. Two call sites read
 it:
 
-- `lux/session.py`'s `_default_tutorial_manifest` resolves the shipped
+- `lux/tutorial.py`'s `ShippedTutorial.manifest` resolves the shipped
   `tutorials/intro/manifest.toml` through it, falling back to
   `plugin/tutorials/intro/manifest.toml` inside a dev checkout when the env
   var is unset (the installed server runs from site-packages, where the
@@ -163,10 +163,13 @@ primary Claude Code plugin journey.
 | `server.py` | FastMCP server (key: `zspec`) — the tool surface; owns the lux session lifespan |
 | `logging_config.py` | `DiagnosticLog.configure` — the one place entry points configure diagnostics, through `punt-observe` |
 | `usage.py` | `Usage` — the typed usage-event schemas and the per-call recorder both surfaces share |
-| `server_context.py` | Shared per-request context both surfaces build commands from |
+| `server_context.py` | `ServerContext` — the MCP server's one per-process state: project root, enablement gate, lux session |
+| `command_set.py` | `CommandSet` — builds each fuzz-, probcli- or report-backed command with its real adapters (entry ring) |
+| `enablement_wiring.py` | `RepoWiring` — builds `RepoEnablement` with its real files for a repository (entry ring) |
 | `commands/registry.py` | The canonical capability list (`CAPABILITIES`) and each capability's name on each surface |
 | `commands/*.py` | One command per capability: `check`, `test`, `animate`, `model_check`, `report`, `doctor`, `partition`, `audit`, `show`, `browse`, `picker`, `enable`, `disable` |
-| `commands/enablement.py` | The one MCP tool `enable`/`disable` both route through, per punt-kit `tool-enable-disable.md` §2.14 |
+| `commands/enablement.py` | `RepoEnablement` — the one definition of `enable`/`disable` both surfaces route through, per punt-kit `tool-enable-disable.md` §2.14 |
+| `commands/guide_file.py`, `commands/import_line.py`, `commands/permission_rules.py` | The Protocols `RepoEnablement` writes through: the guide file, the `CLAUDE.md` import line, the settings rules |
 | `commands/result.py` | `CommandResult` — the envelope every command returns |
 | `commands/options.py` | Parameter bundles for the probcli-backed commands |
 | `fuzz.py` | Wrapper for the `fuzz` type-checker |
@@ -176,17 +179,21 @@ primary Claude Code plugin journey.
 | `report.py` | Report I/O — `<stem>.<type>.json` beside the `.tex` |
 | `atomic_file.py` | Crash-safe file writes used by report and audit persistence |
 | `coverage.py` | Spec coverage accounting |
-| `gate.py` | Quality-gate composition helpers |
-| `claude_md.py` | CLAUDE.md/AGENTS.md-facing helpers (enablement doc rewriting) |
+| `gate.py` | `EnablementGate` — declines every gated MCP tool where the repo's `enabled` marker is absent |
+| `claude_md.py` | `ClaudeMdImport` — adds and prunes the `@`-import line in a repository's `CLAUDE.md` |
+| `claude_settings.py` | `SettingsRules` — adds and prunes z-spec's permission rules in `.claude/settings.json` |
 | `manifest.py` | Tutorial collection manifests (`manifest.toml`) |
 | `display.py` | `LuxDisplay` — the one module that publishes scenes to the lux Hub |
-| `applet.py` | Builds a single spec's tabbed lux scene |
-| `browser.py` | Builds a collection's tabbed scene and the spec picker |
+| `applet.py` | Builds a single spec's tabbed lux scene: Spec, Fuzz, ProB and Counter-Example tabs |
+| `authored_tabs.py` | `AuthoredReportTabs` — the Partition and Audit tabs of that scene |
+| `browser.py` | Builds a tutorial collection's tabbed scene |
 | `picker_scene.py` | The spec-picker scene the Browse menu entry raises |
 | `lux/session.py` | `ZSpecLuxSession` — the per-process menu session the lifespan owns |
-| `lux/identity.py` | Per-session app identity and its menu labels (**name must be ASCII**) |
+| `lux/identity.py` | Per-session app identity: the name feeds the connection hash, the menu label comes from the repo |
 | `lux/clients.py` | REST and hub-listener clients built from one identity |
-| `lux/entry.py` | `ZSpecMenuEntry`/`ZSpecMenuEntries` — the Tutorial and Browse menu entries |
+| `lux/entry.py` | `ZSpecMenuEntry`/`ZSpecMenuEntries` — the Tutorial and Browse menu entries, built for the project root (entry ring) |
+| `lux/menu_entry.py` | `MenuEntry` — the Protocol the session, subscription and click runner read a menu entry through |
+| `lux/tutorial.py` | `ShippedTutorial` — where the shipped tutorial manifest is, honouring `ZSPEC_PLUGIN_ROOT` |
 | `lux/menu.py`, `lux/subscription.py`, `lux/command_ports.py`, `lux/ports.py` | Menu registration, the receive leg, and its transport protocols |
 | `lux/click.py` | Click-to-command dispatch shared by both menu entries |
 | `lux/project.py` | `ProjectRoot` — the user's open project for a plugin-launched server |

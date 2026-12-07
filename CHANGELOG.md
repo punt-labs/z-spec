@@ -13,9 +13,10 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
-- Inner modules no longer import outer ones. The commands receive the fuzz
-  and probcli wrappers, the report store and the package version from
-  `CommandSet` and `RepoWiring`, two new entry-ring classes. The lux menu
+- Layer violations (an inner module importing an outer one) drop from 25 to
+  4. The commands receive the fuzz and probcli wrappers, the report store
+  and the package version from `CommandSet` and `RepoWiring`, two new
+  entry-ring classes. The lux menu
   session receives its menu entries the same way. Enablement types its guide
   file, `CLAUDE.md` editor and settings editor against Protocols.
   `applet.py` is split: the Partition and Audit tabs live in
