@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, final
 if TYPE_CHECKING:
     from punt_zspec.commands.animate import AnimateCommand
     from punt_zspec.commands.audit import AuditCommand
+    from punt_zspec.commands.browse import BrowseCommand, BrowseSceneBuilder
     from punt_zspec.commands.check import CheckCommand
     from punt_zspec.commands.doctor import DoctorCommand
     from punt_zspec.commands.model_check import ModelCheckCommand
@@ -116,3 +117,13 @@ class CommandSet:
         from punt_zspec.report import load_all_reports
 
         return ShowCommand(build=build, display=display, load=load_all_reports)
+
+    @staticmethod
+    def browse(build: BrowseSceneBuilder, display: Display) -> BrowseCommand:
+        """Return the command that renders a manifest's lessons in the browser."""
+        from punt_zspec.commands.browse import BrowseCommand
+        from punt_zspec.manifest import parse_manifest
+
+        return BrowseCommand(
+            build=build, display=display, parse_manifest=parse_manifest
+        )

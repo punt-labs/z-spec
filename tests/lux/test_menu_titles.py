@@ -25,6 +25,7 @@ import pytest
 from punt_zspec.browser import build_browser_scene
 from punt_zspec.commands.browse import BrowseCommand
 from punt_zspec.lux.entry import ZSpecMenuEntries
+from punt_zspec.manifest import parse_manifest
 
 if TYPE_CHECKING:
     from punt_zspec.commands.show import Display
@@ -81,7 +82,9 @@ def test_browsing_the_shipped_collection_still_shows_its_own_title() -> None:
     titles: list[str] = []
 
     result = BrowseCommand(
-        build=build_browser_scene, display=_recording_display(titles)
+        build=build_browser_scene,
+        display=_recording_display(titles),
+        parse_manifest=parse_manifest,
     ).run(_MANIFEST)
 
     assert result.unwrap().title == "Introduction to Z Notation"

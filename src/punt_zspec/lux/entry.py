@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING, final
 from punt_lux.protocol import TextElement
 
 from punt_zspec.browser import build_browser_scene
-from punt_zspec.commands.browse import BrowseCommand
+from punt_zspec.command_set import CommandSet
 from punt_zspec.commands.picker import PickerCommand
 from punt_zspec.lux.tutorial import ShippedTutorial
 from punt_zspec.picker_scene import build_spec_picker
@@ -121,7 +121,7 @@ class ZSpecMenuEntries:
     @staticmethod
     def _tutorial(display: Display) -> ClickCommand:
         """Build the Tutorial command: the browser over the shipped manifest."""
-        return BrowseCommand(build=build_browser_scene, display=display)
+        return CommandSet.browse(build_browser_scene, display)
 
     @staticmethod
     def _picker(display: Display) -> ClickCommand:

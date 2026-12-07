@@ -250,12 +250,11 @@ def browse(manifest: str) -> str:
         JSON with ok (bool), total lessons, and collection title.
     """
     from punt_zspec.browser import build_browser_scene
-    from punt_zspec.commands.browse import BrowseCommand
 
     def build(collection: Collection, specs: list[tuple[SpecModel, Path]]) -> object:
         return build_browser_scene(collection, specs)
 
-    command = BrowseCommand(build=build, display=_ctx.display)
+    command = CommandSet.browse(build, _ctx.display)
     with _USAGE.observe("browse") as observed:
         return observed.result(command.run(Path(manifest))).to_json()
 

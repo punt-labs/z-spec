@@ -242,16 +242,13 @@ def browse(
 ) -> None:
     """Open a Z spec collection in the tutorial browser."""
     from punt_zspec.browser import build_browser_scene
-    from punt_zspec.commands.browse import BrowseCommand
     from punt_zspec.display import LuxDisplay
 
     def build(collection: Collection, specs: list[tuple[SpecModel, Path]]) -> object:
         return build_browser_scene(collection, specs)
 
     with _USAGE.observe("browse") as observed:
-        result = observed.result(
-            BrowseCommand(build=build, display=LuxDisplay()).run(manifest)
-        )
+        result = observed.result(CommandSet.browse(build, LuxDisplay()).run(manifest))
     _payload(result)
     typer.echo(result.to_json())
 

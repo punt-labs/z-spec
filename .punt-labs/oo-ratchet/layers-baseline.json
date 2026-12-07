@@ -1,7 +1,4 @@
 {
-  "punt_zspec.commands.browse": [
-    "punt_zspec.manifest"
-  ],
   "punt_zspec.parser": [
     "pathlib"
   ],
