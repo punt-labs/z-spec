@@ -11,9 +11,9 @@ def _report(action: EnablementAction, *, enabled: bool) -> EnablementReport:
     root = Path("/repo")
     return EnablementReport(
         action=action,
-        root=root,
-        marker=root / ".punt-labs" / "z-spec" / "enabled",
-        guide=root / ".punt-labs" / "z-spec" / "CLAUDE.md",
+        root=str(root),
+        marker=str(root / ".punt-labs" / "z-spec" / "enabled"),
+        guide=str(root / ".punt-labs" / "z-spec" / "CLAUDE.md"),
         import_line="@.punt-labs/z-spec/CLAUDE.md",
         enabled=enabled,
     )
@@ -76,9 +76,9 @@ def test_render_asks_for_the_removal_to_be_committed_when_off() -> None:
 def test_render_lists_the_permission_rules_changed() -> None:
     report = EnablementReport(
         action=EnablementAction.enable,
-        root=Path("/repo"),
-        marker=Path("/repo/m"),
-        guide=Path("/repo/g"),
+        root="/repo",
+        marker="/repo/m",
+        guide="/repo/g",
         import_line="@.punt-labs/z-spec/CLAUDE.md",
         enabled=True,
         permissions=("Bash(z-spec:*)",),

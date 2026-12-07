@@ -25,7 +25,7 @@ def test_disable_reports_the_repo_as_disabled(tmp_path: Path) -> None:
     report = DisableCommand(RepoWiring.for_directory).run(root).unwrap()
 
     assert not report.enabled
-    assert not report.marker.exists()
+    assert not Path(report.marker).exists()
     assert IMPORT_LINE not in (root / "CLAUDE.md").read_text()
 
 
@@ -34,7 +34,7 @@ def test_disable_leaves_the_subtree_dormant(tmp_path: Path) -> None:
 
     report = DisableCommand(RepoWiring.for_directory).run(root).unwrap()
 
-    assert report.guide.is_file()
+    assert Path(report.guide).is_file()
 
 
 def test_disable_on_a_never_enabled_repo_is_a_no_op(tmp_path: Path) -> None:

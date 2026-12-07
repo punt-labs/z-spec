@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import StrEnum
-from pathlib import Path
 from typing import Any, final
 
 __all__ = ["EnablementAction", "EnablementReport"]
@@ -28,9 +27,9 @@ class EnablementReport:
     """The repo's enablement state after the verb ran, for either surface."""
 
     action: EnablementAction
-    root: Path
-    marker: Path
-    guide: Path
+    root: str
+    marker: str
+    guide: str
     import_line: str
     enabled: bool
     permissions: tuple[str, ...] = ()
@@ -41,9 +40,9 @@ class EnablementReport:
             "ok": True,
             "action": str(self.action),
             "enabled": self.enabled,
-            "root": str(self.root),
-            "marker": str(self.marker),
-            "guide": str(self.guide),
+            "root": self.root,
+            "marker": self.marker,
+            "guide": self.guide,
             "import_line": self.import_line,
             "permissions": list(self.permissions),
         }

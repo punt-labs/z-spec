@@ -238,9 +238,9 @@ class RepoEnablement:
             permissions = self.disable()
         return EnablementReport(
             action=action,
-            root=self.root,
-            marker=self.marker_path,
-            guide=self.guide_path,
+            root=str(self.root),
+            marker=str(self.marker_path),
+            guide=str(self.guide_path),
             import_line=self.import_line,
             enabled=self.is_enabled(),
             permissions=permissions,

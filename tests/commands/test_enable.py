@@ -23,8 +23,8 @@ def test_enable_reports_the_repo_as_enabled(tmp_path: Path) -> None:
     report = EnableCommand(RepoWiring.for_directory).run(root).unwrap()
 
     assert report.enabled
-    assert report.root == root.resolve()
-    assert report.marker == root / ".punt-labs" / "z-spec" / "enabled"
+    assert report.root == str(root.resolve())
+    assert report.marker == str(root / ".punt-labs" / "z-spec" / "enabled")
     assert report.import_line == IMPORT_LINE
 
 
@@ -33,8 +33,8 @@ def test_enable_writes_all_three_artifacts(tmp_path: Path) -> None:
 
     report = EnableCommand(RepoWiring.for_directory).run(root).unwrap()
 
-    assert report.marker.is_file()
-    assert report.guide.is_file()
+    assert Path(report.marker).is_file()
+    assert Path(report.guide).is_file()
     assert IMPORT_LINE in (root / "CLAUDE.md").read_text()
 
 
@@ -54,7 +54,7 @@ def test_enable_works_from_a_subdirectory(tmp_path: Path) -> None:
 
     report = EnableCommand(RepoWiring.for_directory).run(nested).unwrap()
 
-    assert report.root == root.resolve()
+    assert report.root == str(root.resolve())
 
 
 def test_enable_outside_a_repository_fails_cleanly(tmp_path: Path) -> None:

@@ -1,7 +1,4 @@
 {
-  "punt_zspec.types.enablement": [
-    "pathlib"
-  ],
   "punt_zspec.types.tutorial": [
     "pathlib"
   ]
