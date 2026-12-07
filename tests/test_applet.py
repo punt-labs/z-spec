@@ -32,9 +32,21 @@ from punt_zspec.types import (
     PartitionStatus,
     ProbReport,
     SpecModel,
+    SpecReports,
     TraceStep,
     ZBlock,
 )
+
+
+def _reports(
+    *,
+    report: ProbReport | None = None,
+    fuzz: FuzzResult | None = None,
+    partition: PartitionReport | None = None,
+    audit: AuditReport | None = None,
+) -> SpecReports:
+    """Bundle the reports a test hands the scene; absent ones stay None."""
+    return SpecReports(report=report, fuzz=fuzz, partition=partition, audit=audit)
 
 
 def _make_spec() -> SpecModel:
@@ -204,7 +216,7 @@ def _make_audit() -> AuditReport:
 
 def test_build_spec_only_scene() -> None:
     spec = _make_spec()
-    scene = build_z_spec_scene(Path("test.tex"), spec)
+    scene = build_z_spec_scene(Path("test.tex"), spec, _reports())
 
     assert isinstance(scene, TabBarElement)
     assert scene.id == "z-spec-tabs"
@@ -216,7 +228,7 @@ def test_build_spec_only_scene() -> None:
 
 def test_spec_tab_has_collapsing_headers() -> None:
     spec = _make_spec()
-    scene = build_z_spec_scene(Path("test.tex"), spec)
+    scene = build_z_spec_scene(Path("test.tex"), spec, _reports())
 
     spec_children = scene.tabs[0].children
     headers = [e for e in spec_children if isinstance(e, CollapsingHeaderElement)]
@@ -232,7 +244,7 @@ def test_spec_tab_has_collapsing_headers() -> None:
 
 def test_spec_tab_renders_schema_boxes() -> None:
     spec = _make_spec()
-    scene = build_z_spec_scene(Path("test.tex"), spec)
+    scene = build_z_spec_scene(Path("test.tex"), spec, _reports())
 
     spec_children = scene.tabs[0].children
     state_header = next(
@@ -255,7 +267,7 @@ def test_spec_tab_renders_schema_boxes() -> None:
 
 def test_fuzz_tab_pass() -> None:
     spec = _make_spec()
-    scene = build_z_spec_scene(Path("test.tex"), spec, fuzz=_make_fuzz_ok())
+    scene = build_z_spec_scene(Path("test.tex"), spec, _reports(fuzz=_make_fuzz_ok()))
 
     tab_labels = [t.label for t in scene.tabs]
     assert "Fuzz" in tab_labels
@@ -267,7 +279,9 @@ def test_fuzz_tab_pass() -> None:
 
 def test_fuzz_tab_errors() -> None:
     spec = _make_spec()
-    scene = build_z_spec_scene(Path("test.tex"), spec, fuzz=_make_fuzz_errors())
+    scene = build_z_spec_scene(
+        Path("test.tex"), spec, _reports(fuzz=_make_fuzz_errors())
+    )
 
     fuzz_children = scene.tabs[1].children
     result_text = next(e for e in fuzz_children if isinstance(e, TextElement))
@@ -286,7 +300,7 @@ def test_fuzz_tab_errors() -> None:
 def test_build_scene_with_report() -> None:
     spec = _make_spec()
     report = _make_report()
-    scene = build_z_spec_scene(Path("test.tex"), spec, report)
+    scene = build_z_spec_scene(Path("test.tex"), spec, _reports(report=report))
 
     assert isinstance(scene, TabBarElement)
     tab_labels = [t.label for t in scene.tabs]
@@ -315,7 +329,7 @@ def test_build_scene_with_counter_example() -> None:
         states_analysed=5,
         transitions_fired=8,
     )
-    scene = build_z_spec_scene(Path("test.tex"), spec, report)
+    scene = build_z_spec_scene(Path("test.tex"), spec, _reports(report=report))
 
     tab_labels = [t.label for t in scene.tabs]
     assert tab_labels == ["Spec", "ProB", "Counter-Example"]
@@ -329,7 +343,7 @@ def test_build_scene_with_counter_example() -> None:
 def test_prob_tab_has_metrics_and_checks() -> None:
     spec = _make_spec()
     report = _make_report()
-    scene = build_z_spec_scene(Path("test.tex"), spec, report)
+    scene = build_z_spec_scene(Path("test.tex"), spec, _reports(report=report))
 
     prob_children = scene.tabs[1].children
     assert scene.tabs[1].label == "ProB"
@@ -367,7 +381,7 @@ def test_counter_example_tab_has_violation_markdown() -> None:
         states_analysed=5,
         transitions_fired=8,
     )
-    scene = build_z_spec_scene(Path("test.tex"), spec, report)
+    scene = build_z_spec_scene(Path("test.tex"), spec, _reports(report=report))
 
     ce_children = scene.tabs[2].children
     violation = next(
@@ -385,7 +399,9 @@ def test_counter_example_tab_has_violation_markdown() -> None:
 
 def test_partition_tab_present() -> None:
     spec = _make_spec()
-    scene = build_z_spec_scene(Path("test.tex"), spec, partition=_make_partition())
+    scene = build_z_spec_scene(
+        Path("test.tex"), spec, _reports(partition=_make_partition())
+    )
 
     tab_labels = [t.label for t in scene.tabs]
     assert "Partition" in tab_labels
@@ -393,7 +409,9 @@ def test_partition_tab_present() -> None:
 
 def test_partition_tab_has_metrics() -> None:
     spec = _make_spec()
-    scene = build_z_spec_scene(Path("test.tex"), spec, partition=_make_partition())
+    scene = build_z_spec_scene(
+        Path("test.tex"), spec, _reports(partition=_make_partition())
+    )
 
     part_tab = next(t for t in scene.tabs if t.label == "Partition")
     metrics = next(e for e in part_tab.children if isinstance(e, GroupElement))
@@ -404,7 +422,9 @@ def test_partition_tab_has_metrics() -> None:
 
 def test_partition_tab_has_operation_table() -> None:
     spec = _make_spec()
-    scene = build_z_spec_scene(Path("test.tex"), spec, partition=_make_partition())
+    scene = build_z_spec_scene(
+        Path("test.tex"), spec, _reports(partition=_make_partition())
+    )
 
     part_tab = next(t for t in scene.tabs if t.label == "Partition")
     header = next(
@@ -427,7 +447,7 @@ def test_partition_tab_has_operation_table() -> None:
 
 def test_audit_tab_present() -> None:
     spec = _make_spec()
-    scene = build_z_spec_scene(Path("test.tex"), spec, audit=_make_audit())
+    scene = build_z_spec_scene(Path("test.tex"), spec, _reports(audit=_make_audit()))
 
     tab_labels = [t.label for t in scene.tabs]
     assert "Audit" in tab_labels
@@ -435,7 +455,7 @@ def test_audit_tab_present() -> None:
 
 def test_audit_tab_has_coverage_metrics() -> None:
     spec = _make_spec()
-    scene = build_z_spec_scene(Path("test.tex"), spec, audit=_make_audit())
+    scene = build_z_spec_scene(Path("test.tex"), spec, _reports(audit=_make_audit()))
 
     audit_tab = next(t for t in scene.tabs if t.label == "Audit")
     metrics = next(e for e in audit_tab.children if isinstance(e, GroupElement))
@@ -446,7 +466,7 @@ def test_audit_tab_has_coverage_metrics() -> None:
 
 def test_audit_tab_has_uncovered_section() -> None:
     spec = _make_spec()
-    scene = build_z_spec_scene(Path("test.tex"), spec, audit=_make_audit())
+    scene = build_z_spec_scene(Path("test.tex"), spec, _reports(audit=_make_audit()))
 
     audit_tab = next(t for t in scene.tabs if t.label == "Audit")
     uncovered_header = next(
@@ -471,10 +491,12 @@ def test_all_tabs_present() -> None:
     scene = build_z_spec_scene(
         Path("test.tex"),
         spec,
-        report=_make_report(),
-        fuzz=_make_fuzz_ok(),
-        partition=_make_partition(),
-        audit=_make_audit(),
+        _reports(
+            report=_make_report(),
+            fuzz=_make_fuzz_ok(),
+            partition=_make_partition(),
+            audit=_make_audit(),
+        ),
     )
 
     tab_labels = [t.label for t in scene.tabs]

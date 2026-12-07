@@ -22,9 +22,7 @@ from punt_zspec.authored_tabs import AuthoredReportTabs
 from punt_zspec.parser import render_schema_box
 from punt_zspec.report import is_stale
 from punt_zspec.types import (
-    AuditReport,
     FuzzResult,
-    PartitionReport,
     ProbReport,
     SpecModel,
     SpecReports,
@@ -287,13 +285,7 @@ class _SpecSceneBuilder:
 
 
 def build_z_spec_scene(
-    tex_path: Path,
-    spec: SpecModel,
-    report: ProbReport | None = None,
-    fuzz: FuzzResult | None = None,
-    partition: PartitionReport | None = None,
-    audit: AuditReport | None = None,
-    id_prefix: str = "",
+    tex_path: Path, spec: SpecModel, reports: SpecReports, id_prefix: str = ""
 ) -> TabBarElement:
     """Construct the full lux scene as a typed TabBarElement.
 
@@ -301,5 +293,4 @@ def build_z_spec_scene(
     scenes in one scene (the browser) keeps ids unique — the 0.21 Hub rejects a
     tree with a repeated element id.
     """
-    reports = SpecReports(report=report, fuzz=fuzz, partition=partition, audit=audit)
     return _SpecSceneBuilder(tex_path, spec, reports, id_prefix).build()

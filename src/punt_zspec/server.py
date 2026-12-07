@@ -20,7 +20,7 @@ from punt_zspec.usage import Usage
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator
 
-    from punt_zspec.types import Collection, SpecModel, SpecReports
+    from punt_zspec.types import Collection, SpecModel
 
 # The module's one public name: every tool is reached through the server, and
 # the lifespan is FastMCP's to call (PL-CU-3).
@@ -193,19 +193,9 @@ def show(file: str) -> str:
     """
     from punt_zspec.applet import build_z_spec_scene
 
-    def build(spec: Path, model: SpecModel, reports: SpecReports) -> object:
-        return build_z_spec_scene(
-            spec,
-            model,
-            report=reports.report,
-            fuzz=reports.fuzz,
-            partition=reports.partition,
-            audit=reports.audit,
-        )
-
     with _USAGE.observe("show") as observed:
         return observed.result(
-            CommandSet.show(build, _ctx.display).run(Path(file))
+            CommandSet.show(build_z_spec_scene, _ctx.display).run(Path(file))
         ).to_json()
 
 

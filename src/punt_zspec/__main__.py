@@ -16,7 +16,7 @@ from punt_zspec.usage import Usage
 
 if TYPE_CHECKING:
     from punt_zspec.commands.result import CommandResult, JsonObject
-    from punt_zspec.types import Collection, EnablementReport, SpecModel, SpecReports
+    from punt_zspec.types import Collection, EnablementReport, SpecModel
     from punt_zspec.usage import Observation
 
 app = typer.Typer(
@@ -228,18 +228,10 @@ def show(
     from punt_zspec.applet import build_z_spec_scene
     from punt_zspec.display import LuxDisplay
 
-    def build(spec: Path, model: SpecModel, reports: SpecReports) -> object:
-        return build_z_spec_scene(
-            spec,
-            model,
-            report=reports.report,
-            fuzz=reports.fuzz,
-            partition=reports.partition,
-            audit=reports.audit,
-        )
-
     with _USAGE.observe("show") as observed:
-        result = observed.result(CommandSet.show(build, LuxDisplay()).run(file))
+        result = observed.result(
+            CommandSet.show(build_z_spec_scene, LuxDisplay()).run(file)
+        )
     _payload(result)
     typer.echo(result.to_json())
 

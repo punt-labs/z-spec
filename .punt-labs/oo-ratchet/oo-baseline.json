@@ -14,10 +14,10 @@
   },
   "src/punt_zspec/__main__.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.67,
+    "avg_params": 1.6,
     "max_complexity": 4.0,
-    "avg_complexity": 1.9,
-    "module_size": 264.0,
+    "avg_complexity": 1.95,
+    "module_size": 257.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -37,10 +37,10 @@
   },
   "src/punt_zspec/applet.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.78,
+    "avg_params": 1.44,
     "max_complexity": 6.0,
     "avg_complexity": 3.89,
-    "module_size": 242.0,
+    "module_size": 233.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -69,14 +69,11 @@
     "future_annotations": 1.0
   },
   "src/punt_zspec/browser.py": {
-    "method_ratio": 0.0,
     "encapsulation_ratio": 1.0,
     "avg_params": 2.0,
     "max_complexity": 5.0,
     "avg_complexity": 3.0,
-    "module_size": 84.0,
-    "classes_per_module": 0.0,
-    "class_to_func_ratio": 0.0,
+    "module_size": 81.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -593,14 +590,11 @@
     "future_annotations": 1.0
   },
   "src/punt_zspec/picker_scene.py": {
-    "method_ratio": 1.0,
     "encapsulation_ratio": 1.0,
     "avg_params": 1.25,
     "max_complexity": 2.0,
     "avg_complexity": 1.5,
-    "module_size": 44.0,
-    "classes_per_module": 1.0,
-    "class_to_func_ratio": 1.0,
+    "module_size": 41.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -646,10 +640,10 @@
   },
   "src/punt_zspec/server.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.87,
+    "avg_params": 1.79,
     "max_complexity": 1.0,
     "avg_complexity": 1.0,
-    "module_size": 149.0,
+    "module_size": 140.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
