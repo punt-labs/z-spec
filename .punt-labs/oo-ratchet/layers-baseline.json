@@ -3,7 +3,6 @@
     "punt_zspec.manifest"
   ],
   "punt_zspec.commands.enablement": [
-    "punt_zspec.claude_md",
     "punt_zspec.claude_settings"
   ],
   "punt_zspec.parser": [
