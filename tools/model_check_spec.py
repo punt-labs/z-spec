@@ -11,7 +11,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from punt_zspec.commands.model_check import ModelCheckCommand
+from punt_zspec.command_set import CommandSet
 from punt_zspec.commands.options import ProbOptions
 from punt_zspec.types import ProbReport
 
@@ -55,7 +55,7 @@ def _print_summary(report: ProbReport) -> None:
 def main(argv: list[str] | None = None) -> int:
     """Model-check the spec; return 0 when the report is ok, 1 when it is not."""
     args = _parse_args(argv)
-    result = ModelCheckCommand().run(
+    result = CommandSet.model_check().run(
         args.spec,
         ProbOptions(
             setsize=args.setsize, max_ops=args.max_ops, timeout_ms=args.timeout

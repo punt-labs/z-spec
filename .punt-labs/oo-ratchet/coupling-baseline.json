@@ -7,7 +7,7 @@
     "avg_lcom": 0.0
   },
   "src/punt_zspec/__main__.py": {
-    "efferent_coupling": 2.0,
+    "efferent_coupling": 3.0,
     "public_names": 16.0,
     "circular_imports": 0.0,
     "max_lcom": 0.0,
@@ -21,7 +21,7 @@
     "avg_lcom": 0.0
   },
   "src/punt_zspec/applet.py": {
-    "efferent_coupling": 3.0,
+    "efferent_coupling": 4.0,
     "public_names": 1.0,
     "circular_imports": 0.0,
     "max_lcom": 0.0,
@@ -33,6 +33,13 @@
     "circular_imports": 0.0,
     "max_lcom": 0.267,
     "avg_lcom": 0.267
+  },
+  "src/punt_zspec/authored_tabs.py": {
+    "efferent_coupling": 1.0,
+    "public_names": 1.0,
+    "circular_imports": 0.0,
+    "max_lcom": 0.0,
+    "avg_lcom": 0.0
   },
   "src/punt_zspec/browser.py": {
     "efferent_coupling": 2.0,
@@ -55,6 +62,13 @@
     "max_lcom": 0.464,
     "avg_lcom": 0.464
   },
+  "src/punt_zspec/command_set.py": {
+    "efferent_coupling": 0.0,
+    "public_names": 1.0,
+    "circular_imports": 0.0,
+    "max_lcom": 0.0,
+    "avg_lcom": 0.0
+  },
   "src/punt_zspec/commands/__init__.py": {
     "efferent_coupling": 12.0,
     "public_names": 15.0,
@@ -63,14 +77,14 @@
     "avg_lcom": 0.0
   },
   "src/punt_zspec/commands/animate.py": {
-    "efferent_coupling": 5.0,
+    "efferent_coupling": 3.0,
     "public_names": 4.0,
     "circular_imports": 0.0,
     "max_lcom": 1.0,
     "avg_lcom": 1.0
   },
   "src/punt_zspec/commands/audit.py": {
-    "efferent_coupling": 4.0,
+    "efferent_coupling": 3.0,
     "public_names": 3.0,
     "circular_imports": 0.0,
     "max_lcom": 1.0,
@@ -84,7 +98,7 @@
     "avg_lcom": 0.0
   },
   "src/punt_zspec/commands/check.py": {
-    "efferent_coupling": 4.0,
+    "efferent_coupling": 2.0,
     "public_names": 4.0,
     "circular_imports": 0.0,
     "max_lcom": 1.0,
@@ -98,11 +112,11 @@
     "avg_lcom": 0.0
   },
   "src/punt_zspec/commands/doctor.py": {
-    "efferent_coupling": 3.0,
+    "efferent_coupling": 1.0,
     "public_names": 3.0,
     "circular_imports": 0.0,
-    "max_lcom": 1.0,
-    "avg_lcom": 1.0
+    "max_lcom": 0.0,
+    "avg_lcom": 0.0
   },
   "src/punt_zspec/commands/enable.py": {
     "efferent_coupling": 2.0,
@@ -112,14 +126,28 @@
     "avg_lcom": 0.0
   },
   "src/punt_zspec/commands/enablement.py": {
-    "efferent_coupling": 5.0,
+    "efferent_coupling": 2.0,
     "public_names": 3.0,
     "circular_imports": 0.0,
     "max_lcom": 0.444,
     "avg_lcom": 0.148
   },
+  "src/punt_zspec/commands/guide_file.py": {
+    "efferent_coupling": 0.0,
+    "public_names": 1.0,
+    "circular_imports": 0.0,
+    "max_lcom": 0.0,
+    "avg_lcom": 0.0
+  },
+  "src/punt_zspec/commands/import_line.py": {
+    "efferent_coupling": 0.0,
+    "public_names": 1.0,
+    "circular_imports": 0.0,
+    "max_lcom": 0.0,
+    "avg_lcom": 0.0
+  },
   "src/punt_zspec/commands/model_check.py": {
-    "efferent_coupling": 5.0,
+    "efferent_coupling": 3.0,
     "public_names": 4.0,
     "circular_imports": 0.0,
     "max_lcom": 1.0,
@@ -133,11 +161,18 @@
     "avg_lcom": 0.0
   },
   "src/punt_zspec/commands/partition.py": {
-    "efferent_coupling": 3.0,
+    "efferent_coupling": 2.0,
     "public_names": 4.0,
     "circular_imports": 0.0,
     "max_lcom": 1.0,
     "avg_lcom": 1.0
+  },
+  "src/punt_zspec/commands/permission_rules.py": {
+    "efferent_coupling": 0.0,
+    "public_names": 1.0,
+    "circular_imports": 0.0,
+    "max_lcom": 0.0,
+    "avg_lcom": 0.0
   },
   "src/punt_zspec/commands/picker.py": {
     "efferent_coupling": 4.0,
@@ -154,7 +189,7 @@
     "avg_lcom": 0.0
   },
   "src/punt_zspec/commands/report.py": {
-    "efferent_coupling": 3.0,
+    "efferent_coupling": 2.0,
     "public_names": 2.0,
     "circular_imports": 0.0,
     "max_lcom": 1.0,
@@ -168,14 +203,14 @@
     "avg_lcom": 0.4
   },
   "src/punt_zspec/commands/show.py": {
-    "efferent_coupling": 4.0,
+    "efferent_coupling": 3.0,
     "public_names": 7.0,
     "circular_imports": 0.0,
     "max_lcom": 0.0,
     "avg_lcom": 0.0
   },
   "src/punt_zspec/commands/test.py": {
-    "efferent_coupling": 5.0,
+    "efferent_coupling": 3.0,
     "public_names": 4.0,
     "circular_imports": 0.0,
     "max_lcom": 1.0,
@@ -195,6 +230,13 @@
     "max_lcom": 1.0,
     "avg_lcom": 1.0
   },
+  "src/punt_zspec/enablement_wiring.py": {
+    "efferent_coupling": 4.0,
+    "public_names": 1.0,
+    "circular_imports": 0.0,
+    "max_lcom": 0.0,
+    "avg_lcom": 0.0
+  },
   "src/punt_zspec/fuzz.py": {
     "efferent_coupling": 1.0,
     "public_names": 2.0,
@@ -203,7 +245,7 @@
     "avg_lcom": 0.0
   },
   "src/punt_zspec/gate.py": {
-    "efferent_coupling": 2.0,
+    "efferent_coupling": 1.0,
     "public_names": 1.0,
     "circular_imports": 0.0,
     "max_lcom": 0.833,
@@ -225,7 +267,7 @@
   },
   "src/punt_zspec/lux/click.py": {
     "efferent_coupling": 1.0,
-    "public_names": 2.0,
+    "public_names": 1.0,
     "circular_imports": 0.0,
     "max_lcom": 0.0,
     "avg_lcom": 0.0
@@ -245,7 +287,7 @@
     "avg_lcom": 0.0
   },
   "src/punt_zspec/lux/entry.py": {
-    "efferent_coupling": 4.0,
+    "efferent_coupling": 5.0,
     "public_names": 2.0,
     "circular_imports": 0.0,
     "max_lcom": 0.0,
@@ -259,6 +301,13 @@
     "avg_lcom": 0.0
   },
   "src/punt_zspec/lux/menu.py": {
+    "efferent_coupling": 0.0,
+    "public_names": 1.0,
+    "circular_imports": 0.0,
+    "max_lcom": 0.0,
+    "avg_lcom": 0.0
+  },
+  "src/punt_zspec/lux/menu_entry.py": {
     "efferent_coupling": 0.0,
     "public_names": 1.0,
     "circular_imports": 0.0,
@@ -287,7 +336,7 @@
     "avg_lcom": 0.0
   },
   "src/punt_zspec/lux/session.py": {
-    "efferent_coupling": 7.0,
+    "efferent_coupling": 5.0,
     "public_names": 1.0,
     "circular_imports": 0.0,
     "max_lcom": 0.6,
@@ -299,6 +348,13 @@
     "circular_imports": 0.0,
     "max_lcom": 0.622,
     "avg_lcom": 0.622
+  },
+  "src/punt_zspec/lux/tutorial.py": {
+    "efferent_coupling": 0.0,
+    "public_names": 1.0,
+    "circular_imports": 0.0,
+    "max_lcom": 0.0,
+    "avg_lcom": 0.0
   },
   "src/punt_zspec/manifest.py": {
     "efferent_coupling": 1.0,
@@ -350,14 +406,14 @@
     "avg_lcom": 0.0
   },
   "src/punt_zspec/server.py": {
-    "efferent_coupling": 4.0,
+    "efferent_coupling": 6.0,
     "public_names": 2.0,
     "circular_imports": 0.0,
     "max_lcom": 0.0,
     "avg_lcom": 0.0
   },
   "src/punt_zspec/server_context.py": {
-    "efferent_coupling": 3.0,
+    "efferent_coupling": 5.0,
     "public_names": 1.0,
     "circular_imports": 0.0,
     "max_lcom": 0.467,

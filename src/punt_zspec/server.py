@@ -11,7 +11,9 @@ from typing import TYPE_CHECKING, Literal
 from mcp.server.fastmcp import FastMCP
 
 from punt_zspec import __version__
+from punt_zspec.command_set import CommandSet
 from punt_zspec.commands.enablement import RepoEnablement
+from punt_zspec.enablement_wiring import RepoWiring
 from punt_zspec.server_context import ServerContext
 from punt_zspec.types import EnablementAction
 from punt_zspec.usage import Usage
@@ -19,7 +21,7 @@ from punt_zspec.usage import Usage
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator
 
-    from punt_zspec.types import Collection, SpecModel, SpecReports
+    from punt_zspec.types import Collection, SpecModel
 
 # The module's one public name: every tool is reached through the server, and
 # the lifespan is FastMCP's to call (PL-CU-3).
@@ -86,10 +88,8 @@ def check(file: str) -> str:
         JSON: on success {ok: true, errors: [...]}, on failure
         {ok: false, error: <str>}.
     """
-    from punt_zspec.commands.check import CheckCommand
-
     with _USAGE.observe("check") as observed:
-        return observed.result(CheckCommand().run(Path(file))).to_json()
+        return observed.result(CommandSet.check().run(Path(file))).to_json()
 
 
 @mcp.tool()
@@ -112,11 +112,10 @@ def test(
         JSON report with all check results.
     """
     from punt_zspec.commands.options import ProbOptions
-    from punt_zspec.commands.test import TestCommand
 
     options = ProbOptions(setsize=setsize, max_ops=max_ops, timeout_ms=timeout)
     with _USAGE.observe("test") as observed:
-        return observed.result(TestCommand().run(Path(file), options)).to_json()
+        return observed.result(CommandSet.test().run(Path(file), options)).to_json()
 
 
 @mcp.tool()
@@ -132,12 +131,11 @@ def animate(file: str, steps: int = 20, setsize: int = 2) -> str:
     Returns:
         JSON report with animation results.
     """
-    from punt_zspec.commands.animate import AnimateCommand
     from punt_zspec.commands.options import AnimateOptions
 
     options = AnimateOptions(steps=steps, setsize=setsize)
     with _USAGE.observe("animate") as observed:
-        return observed.result(AnimateCommand().run(Path(file), options)).to_json()
+        return observed.result(CommandSet.animate().run(Path(file), options)).to_json()
 
 
 @mcp.tool()
@@ -159,12 +157,13 @@ def model_check(
     Returns:
         JSON report with model checking results.
     """
-    from punt_zspec.commands.model_check import ModelCheckCommand
     from punt_zspec.commands.options import ProbOptions
 
     options = ProbOptions(setsize=setsize, max_ops=max_ops, timeout_ms=timeout)
     with _USAGE.observe("model-check") as observed:
-        return observed.result(ModelCheckCommand().run(Path(file), options)).to_json()
+        return observed.result(
+            CommandSet.model_check().run(Path(file), options)
+        ).to_json()
 
 
 @mcp.tool()
@@ -175,10 +174,8 @@ def doctor() -> str:
     Returns:
         JSON with version, resolved fuzz/probcli paths, and healthy (bool).
     """
-    from punt_zspec.commands.doctor import DoctorCommand
-
     with _USAGE.observe("doctor") as observed:
-        return observed.result(DoctorCommand().run()).to_json()
+        return observed.result(CommandSet.doctor().run()).to_json()
 
 
 @mcp.tool()
@@ -196,21 +193,10 @@ def show(file: str) -> str:
         JSON with ok (bool) and scene_id on success, or error.
     """
     from punt_zspec.applet import build_z_spec_scene
-    from punt_zspec.commands.show import ShowCommand
-
-    def build(spec: Path, model: SpecModel, reports: SpecReports) -> object:
-        return build_z_spec_scene(
-            spec,
-            model,
-            report=reports.report,
-            fuzz=reports.fuzz,
-            partition=reports.partition,
-            audit=reports.audit,
-        )
 
     with _USAGE.observe("show") as observed:
         return observed.result(
-            ShowCommand(build=build, display=_ctx.display).run(Path(file))
+            CommandSet.show(build_z_spec_scene, _ctx.display).run(Path(file))
         ).to_json()
 
 
@@ -225,10 +211,8 @@ def report(file: str) -> str:
     Returns:
         JSON report or error if no report exists.
     """
-    from punt_zspec.commands.report import ReportCommand
-
     with _USAGE.observe("report") as observed:
-        return observed.result(ReportCommand().run(Path(file))).to_json()
+        return observed.result(CommandSet.report().run(Path(file))).to_json()
 
 
 @mcp.tool()
@@ -245,11 +229,9 @@ def partition(file: str, report_json: str) -> str:
     Returns:
         JSON with ok (bool) and path to saved report.
     """
-    from punt_zspec.commands.partition import PartitionCommand
-
     with _USAGE.observe("partition") as observed:
         return observed.result(
-            PartitionCommand().run(Path(file), report_json)
+            CommandSet.partition().run(Path(file), report_json)
         ).to_json()
 
 
@@ -333,7 +315,10 @@ async def enablement(
     with _USAGE.observe(action) as observed:
         result = observed.result(
             await asyncio.to_thread(
-                RepoEnablement.apply, EnablementAction(action), Path(directory)
+                RepoEnablement.apply,
+                EnablementAction(action),
+                Path(directory),
+                RepoWiring.for_directory,
             )
         )
         await _ctx.sync()
@@ -354,7 +339,7 @@ def audit(file: str, report_json: str) -> str:
     Returns:
         JSON with ok (bool) and path to saved report.
     """
-    from punt_zspec.commands.audit import AuditCommand
-
     with _USAGE.observe("audit") as observed:
-        return observed.result(AuditCommand().run(Path(file), report_json)).to_json()
+        return observed.result(
+            CommandSet.audit().run(Path(file), report_json)
+        ).to_json()

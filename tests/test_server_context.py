@@ -69,13 +69,13 @@ def test_gate_is_constructed_before_session_and_wired_to_it(
     order: list[str] = []
     gate_instance = MagicMock(name="gate_instance")
 
-    def _fake_gate(directory: Path) -> MagicMock:
-        del directory
+    def _fake_gate(directory: Path, wire: object) -> MagicMock:
+        del directory, wire
         order.append("gate")
         return gate_instance
 
-    def _fake_session(is_open: object, cwd: Path | None = None) -> MagicMock:
-        del is_open, cwd
+    def _fake_session(is_open: object, entries: object) -> MagicMock:
+        del is_open, entries
         order.append("session")
         return MagicMock(name="session_instance")
 

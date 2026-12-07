@@ -19,6 +19,7 @@ from punt_lux.protocol import TextElement
 from punt_zspec.browser import build_browser_scene
 from punt_zspec.commands.browse import BrowseCommand
 from punt_zspec.commands.picker import PickerCommand
+from punt_zspec.lux.tutorial import ShippedTutorial
 from punt_zspec.picker_scene import build_spec_picker
 
 if TYPE_CHECKING:
@@ -106,6 +107,16 @@ class ZSpecMenuEntries:
                 target=browse_root,
             ),
         )
+
+    @classmethod
+    def for_project(cls, root: Path) -> tuple[ZSpecMenuEntry, ...]:
+        """Return the entries over the shipped tutorial and the user's project.
+
+        Browse lists ``root``, the user's project root, never ``Path.cwd()``: the
+        plugin-launched server's cwd is the plugin checkout (pinned by
+        ``--directory``), so cwd would browse z-spec's own specs.
+        """
+        return cls.of(tutorial_manifest=ShippedTutorial.manifest(), browse_root=root)
 
     @staticmethod
     def _tutorial(display: Display) -> ClickCommand:

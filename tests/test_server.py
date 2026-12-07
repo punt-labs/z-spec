@@ -15,9 +15,10 @@ import pytest
 from punt_lux import HubUnavailableError
 
 import punt_zspec.server as server
-from punt_zspec.commands.enablement import RepoEnablement
+from punt_zspec.enablement_wiring import RepoWiring
 from punt_zspec.gate import EnablementGate
 from punt_zspec.lux import ZSpecLuxSession
+from punt_zspec.lux.entry import ZSpecMenuEntries
 from punt_zspec.server import mcp
 
 
@@ -446,7 +447,7 @@ def _bare_repo(root: Path) -> Path:
 
 def _enabled_repo(root: Path) -> Path:
     """Return a repo root carrying the marker, as every plugin checkout does."""
-    RepoEnablement.for_repo(_bare_repo(root)).enable()
+    RepoWiring.for_repo(_bare_repo(root)).enable()
     return root
 
 
@@ -587,12 +588,15 @@ def test_the_menu_follows_the_project_marker_without_a_reconnect(
         MagicMock(side_effect=HubUnavailableError("luxd not running")),
     )
     project = _bare_repo(tmp_path / "project")
-    session = ZSpecLuxSession(EnablementGate(project).is_open, cwd=project)
+    session = ZSpecLuxSession(
+        EnablementGate(project, RepoWiring.for_directory).is_open,
+        ZSpecMenuEntries.for_project(project),
+    )
 
     async def scenario() -> tuple[bool, bool]:
         await session.sync()
         was_off = session._task is None  # pyright: ignore[reportPrivateUsage]
-        RepoEnablement.for_repo(project).enable()
+        RepoWiring.for_repo(project).enable()
         await session.sync()
         is_on = session._task is not None  # pyright: ignore[reportPrivateUsage]
         await session.stop()

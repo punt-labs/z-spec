@@ -6,7 +6,6 @@ from pathlib import Path
 from typing import Protocol, Self, final
 
 from punt_zspec.commands.result import CommandError, CommandFailure, CommandResult
-from punt_zspec.report import load_report
 from punt_zspec.types import ProbReport
 
 
@@ -27,8 +26,8 @@ class ReportCommand:
     _load: ReportLoader
     __slots__ = ("_load",)
 
-    def __new__(cls, load: ReportLoader = load_report) -> Self:
-        """Inject the loader; the default reads the report beside the spec."""
+    def __new__(cls, *, load: ReportLoader) -> Self:
+        """Inject the loader that reads the report saved beside a spec."""
         self = super().__new__(cls)
         self._load = load
         return self

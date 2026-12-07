@@ -13,6 +13,19 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- Layer violations (an inner module importing an outer one) drop from 25 to
+  4. The commands receive the fuzz and probcli wrappers, the report store
+  and the package version from `CommandSet` and `RepoWiring`, two new
+  entry-ring classes. The lux menu
+  session receives its menu entries the same way. Enablement types its guide
+  file, `CLAUDE.md` editor and settings editor against Protocols.
+  `applet.py` is split: the Partition and Audit tabs live in
+  `authored_tabs.py`, and `build_z_spec_scene` takes one `SpecReports`
+  bundle instead of four report arguments. CLI and MCP behavior is
+  unchanged. The oo-ratchet allowances drop from 74 to 45 gaps
+  (layers 25 → 4, design 2 → 0, design-advisory 15 → 12, oo 2 → 1,
+  coupling 26 → 24).
+
 - Upgrade the quality-gate dev dependency to `punt-oo-ratchet==0.10.0`, which requires openai 3.62 or newer. The
   ratchet gates now exit 2 when they cannot read all of their input (an
   unparseable or unreadable module, a directory they cannot list) instead of

@@ -32,7 +32,7 @@ if TYPE_CHECKING:
 
     from punt_zspec.lux.click import ZSpecClickRunner
     from punt_zspec.lux.command_ports import MenuRegistrar
-    from punt_zspec.lux.entry import ZSpecMenuEntry
+    from punt_zspec.lux.menu_entry import MenuEntry
     from punt_zspec.lux.ports import HubListener, ListenerFactory
 
 __all__ = ["ZSpecSubscription"]
@@ -46,7 +46,7 @@ _RETRY_SECONDS = 5.0
 class ZSpecSubscription:
     """Own z-spec's one hub connection, its two menu entries, and click routing."""
 
-    _entries: tuple[ZSpecMenuEntry, ...]
+    _entries: tuple[MenuEntry, ...]
     _menu: MenuRegistrar
     _listen: ListenerFactory
     _click: ZSpecClickRunner
@@ -67,7 +67,7 @@ class ZSpecSubscription:
 
     def __new__(
         cls,
-        entries: tuple[ZSpecMenuEntry, ...],
+        entries: tuple[MenuEntry, ...],
         menu: MenuRegistrar,
         listen: ListenerFactory,
         click: ZSpecClickRunner,
@@ -185,7 +185,7 @@ class ZSpecSubscription:
             return
         await self._click.run(entry)
 
-    def _entry_for(self, callback_id: str) -> ZSpecMenuEntry | None:
+    def _entry_for(self, callback_id: str) -> MenuEntry | None:
         """Return the entry a click selects, or ``None`` if it is not z-spec's.
 
         ``None`` is the documented "not ours": one hub delivers every app's

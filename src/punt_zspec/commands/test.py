@@ -7,8 +7,6 @@ from typing import Protocol, Self, final
 
 from punt_zspec.commands.options import ProbOptions
 from punt_zspec.commands.result import CommandError, CommandFailure, CommandResult
-from punt_zspec.prob import resolve_probcli, run_full_suite
-from punt_zspec.report import save_report
 from punt_zspec.types import ProbReport
 
 _DEFAULT_OPTIONS = ProbOptions()
@@ -71,11 +69,16 @@ class TestCommand:
 
     def __new__(
         cls,
-        resolve: ProbResolver = resolve_probcli,
-        run: SuiteRunner = run_full_suite,
-        persist: ReportPersister = save_report,
+        *,
+        persist: ReportPersister,
+        resolve: ProbResolver,
+        run: SuiteRunner,
     ) -> Self:
-        """Inject the collaborators; the defaults run the real probcli."""
+        """Inject the probcli resolver, the suite runner, and the report store.
+
+        All three are adapters the application ring may not import, so the
+        caller supplies them.
+        """
         self = super().__new__(cls)
         self._resolve = resolve
         self._run = run

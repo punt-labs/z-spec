@@ -71,7 +71,7 @@ def _build_lesson_page(
     spec_and_path: tuple[SpecModel, Path],
 ) -> list[Element]:
     """Build one lesson's content: annotation text followed by the spec tabs."""
-    from punt_zspec.report import load_audit, load_fuzz, load_partition, load_report
+    from punt_zspec.report import load_all_reports
 
     spec, tex_path = spec_and_path
     elements: list[Element] = []
@@ -89,10 +89,7 @@ def _build_lesson_page(
     spec_tabs = build_z_spec_scene(
         tex_path,
         spec,
-        report=load_report(tex_path),
-        fuzz=load_fuzz(tex_path),
-        partition=load_partition(tex_path),
-        audit=load_audit(tex_path),
+        load_all_reports(tex_path),
         id_prefix=f"l{lesson.order}-",
     )
 

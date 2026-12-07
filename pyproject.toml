@@ -173,10 +173,12 @@ docs = [
 entry = [
     "punt_zspec", "punt_zspec.__main__", "punt_zspec.server",
     "punt_zspec._hook_entry", "punt_zspec.server_context", "punt_zspec.lux.entry",
+    "punt_zspec.command_set", "punt_zspec.enablement_wiring",
 ]
 adapters = [
     "punt_zspec.fuzz", "punt_zspec.prob", "punt_zspec.prob_output",
     "punt_zspec.browser", "punt_zspec.display", "punt_zspec.applet",
+    "punt_zspec.authored_tabs",
     "punt_zspec.picker_scene", "punt_zspec.atomic_file", "punt_zspec.claude_md",
     "punt_zspec.claude_settings", "punt_zspec.logging_config", "punt_zspec.report",
     "punt_zspec.manifest", "punt_zspec.usage", "punt_zspec.lux", "punt_zspec.lux.*",
@@ -189,22 +191,22 @@ domain = [
 
 [tool.oo-ratchet.goal.layers]
 mode = "advise"
-allow = 25
+allow = 4
 
 [tool.oo-ratchet.goal.design]
 mode = "advise"
-allow = 2
+allow = 0
 
 [tool.oo-ratchet.goal.design-advisory]
-allow = 15
+allow = 12
 
 [tool.oo-ratchet.goal.oo]
 mode = "advise"
-allow = 2
+allow = 1
 
 [tool.oo-ratchet.goal.coupling]
 mode = "advise"
-allow = 26
+allow = 24
 
 [tool.oo-ratchet.goal.suppressions]
 mode = "advise"

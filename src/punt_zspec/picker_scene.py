@@ -15,7 +15,7 @@ from punt_lux.protocol import GroupElement, TabBarElement, TextElement
 from punt_lux.protocol.elements import Tab
 
 from punt_zspec.applet import build_z_spec_scene
-from punt_zspec.report import load_audit, load_fuzz, load_partition, load_report
+from punt_zspec.report import load_all_reports
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -70,10 +70,7 @@ class SpecPickerBuilder:
             spec_tabs = build_z_spec_scene(
                 tex_path,
                 spec,
-                report=load_report(tex_path),
-                fuzz=load_fuzz(tex_path),
-                partition=load_partition(tex_path),
-                audit=load_audit(tex_path),
+                load_all_reports(tex_path),
                 id_prefix=f"s{idx}-",
             )
             tabs.append(Tab(f"spec-{idx}", tex_path.stem, (spec_tabs,)))

@@ -19,6 +19,7 @@ import sqlite3
 import stat
 import subprocess
 import sys
+import tempfile
 from contextlib import contextmanager
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, final
@@ -38,13 +39,14 @@ from typer.testing import CliRunner
 
 from punt_zspec.__main__ import app
 from punt_zspec.commands.doctor import DoctorReport
+from punt_zspec.commands.enablement import RepoEnablement
 from punt_zspec.commands.registry import CAPABILITIES
 from punt_zspec.commands.result import CommandError, CommandFailure, CommandResult
 from punt_zspec.logging_config import DiagnosticLog
 from punt_zspec.usage import SCHEMA_VERSION, Usage, schemas, signal_name
 
 if TYPE_CHECKING:
-    from collections.abc import Generator, Sequence
+    from collections.abc import Generator, Iterator, Sequence
 
     from opentelemetry.sdk.trace import ReadableSpan
 
@@ -91,11 +93,25 @@ def _events(home: Path) -> list[tuple[str, dict[str, Any]]]:
 
 
 @pytest.fixture
-def not_a_repo(tmp_path: Path) -> Path:
-    """Return a directory outside any git repository: ``disable`` fails there."""
-    path = tmp_path / "secret-project-name"
+def not_a_repo() -> Iterator[Path]:
+    """Return a directory outside any git repository: ``disable`` fails there.
+
+    Not under ``tmp_path``: the repository's ``.envrc`` points ``TMPDIR`` into
+    the checkout, so pytest's temporary tree sits inside this repository, and
+    ``disable`` there would turn z-spec off in it. The system ``/tmp`` is
+    outside every checkout.
+    """
+    base = Path(tempfile.mkdtemp(prefix="zspec-not-a-repo-", dir="/tmp"))
+    path = base / "secret-project-name"
     path.mkdir()
-    return path
+    # The tests run ``disable`` here, so refuse before any test body runs if
+    # the directory is somehow inside a repository after all.
+    with pytest.raises(ValueError, match="not inside a git repository"):
+        RepoEnablement.find_root(path)
+    try:
+        yield path
+    finally:
+        shutil.rmtree(base)
 
 
 @pytest.fixture

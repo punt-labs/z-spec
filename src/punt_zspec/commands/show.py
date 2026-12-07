@@ -9,7 +9,6 @@ from typing import Any, Protocol, Self, final
 
 from punt_zspec.commands.result import CommandError, CommandFailure, CommandResult
 from punt_zspec.parser import parse_spec
-from punt_zspec.report import load_all_reports
 from punt_zspec.types import SpecModel, SpecReports
 
 
@@ -86,10 +85,10 @@ class ShowCommand:
         cls,
         build: SpecSceneBuilder,
         display: Display,
+        load: SpecReportsLoader,
         parse: SpecParser = parse_spec,
-        load: SpecReportsLoader = load_all_reports,
     ) -> Self:
-        """Inject the collaborators; the defaults render on the lux Hub."""
+        """Inject the collaborators; the default parser reads the .tex spec."""
         self = super().__new__(cls)
         self._build = build
         self._display = display
