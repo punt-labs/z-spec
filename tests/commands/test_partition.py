@@ -10,6 +10,7 @@ import pytest
 
 from punt_zspec.commands.partition import PartitionCommand, SavedReport
 from punt_zspec.commands.result import CommandFailure
+from punt_zspec.report import partition_from_dict
 from punt_zspec.types import PartitionReport
 
 _EMPTY_REPORT = PartitionReport(specification="s", timestamp="", operations=[])
@@ -92,7 +93,7 @@ def test_partition_invalid_schema(spec: Path) -> None:
 def test_partition_non_dict_json_is_invalid(spec: Path, payload: str) -> None:
     # The real parser calls .get() on the parsed value; a non-dict raises
     # AttributeError, which the command must classify as invalid_report.
-    cmd = PartitionCommand(persist=_unreachable_persist)
+    cmd = PartitionCommand(parse=partition_from_dict, persist=_unreachable_persist)
 
     result = cmd.run(spec, payload)
 

@@ -173,6 +173,7 @@ docs = [
 entry = [
     "punt_zspec", "punt_zspec.__main__", "punt_zspec.server",
     "punt_zspec._hook_entry", "punt_zspec.server_context", "punt_zspec.lux.entry",
+    "punt_zspec.command_set",
 ]
 adapters = [
     "punt_zspec.fuzz", "punt_zspec.prob", "punt_zspec.prob_output",
@@ -189,7 +190,7 @@ domain = [
 
 [tool.oo-ratchet.goal.layers]
 mode = "advise"
-allow = 25
+allow = 17
 
 [tool.oo-ratchet.goal.design]
 mode = "advise"

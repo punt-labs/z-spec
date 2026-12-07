@@ -8,7 +8,6 @@ from typing import Any, Protocol, Self, final
 
 from punt_zspec.commands.partition import SavedReport
 from punt_zspec.commands.result import CommandError, CommandFailure, CommandResult
-from punt_zspec.report import audit_from_dict, save_audit
 from punt_zspec.types import AuditReport
 
 
@@ -44,10 +43,11 @@ class AuditCommand:
 
     def __new__(
         cls,
-        parse: AuditParser = audit_from_dict,
-        persist: AuditPersister = save_audit,
+        *,
+        parse: AuditParser,
+        persist: AuditPersister,
     ) -> Self:
-        """Inject the collaborators; the defaults parse and write real reports."""
+        """Inject the parser and the store that writes the report."""
         self = super().__new__(cls)
         self._parse = parse
         self._persist = persist

@@ -8,7 +8,6 @@ from typing import Protocol, Self, final
 from punt_zspec.commands.options import ProbOptions
 from punt_zspec.commands.result import CommandError, CommandFailure, CommandResult
 from punt_zspec.prob import resolve_probcli, run_model_check
-from punt_zspec.report import save_report
 from punt_zspec.types import ProbReport
 
 _DEFAULT_OPTIONS = ProbOptions()
@@ -67,11 +66,16 @@ class ModelCheckCommand:
 
     def __new__(
         cls,
+        *,
+        persist: ReportPersister,
         resolve: ProbResolver = resolve_probcli,
         run: ModelCheckRunner = run_model_check,
-        persist: ReportPersister = save_report,
     ) -> Self:
-        """Inject the collaborators; the defaults run the real probcli."""
+        """Inject the collaborators; the defaults run the real probcli.
+
+        ``persist`` has no default: the report store is an adapter the
+        application ring may not import, so the caller supplies it.
+        """
         self = super().__new__(cls)
         self._resolve = resolve
         self._run = run

@@ -8,7 +8,6 @@ from pathlib import Path
 from typing import Any, Protocol, Self, final
 
 from punt_zspec.commands.result import CommandError, CommandFailure, CommandResult
-from punt_zspec.report import partition_from_dict, save_partition
 from punt_zspec.types import PartitionReport
 
 
@@ -56,10 +55,11 @@ class PartitionCommand:
 
     def __new__(
         cls,
-        parse: PartitionParser = partition_from_dict,
-        persist: PartitionPersister = save_partition,
+        *,
+        parse: PartitionParser,
+        persist: PartitionPersister,
     ) -> Self:
-        """Inject the collaborators; the defaults parse and write real reports."""
+        """Inject the parser and the store that writes the report."""
         self = super().__new__(cls)
         self._parse = parse
         self._persist = persist

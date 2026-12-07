@@ -7,7 +7,6 @@ from typing import Protocol, Self, final
 
 from punt_zspec.commands.result import CommandError, CommandFailure, CommandResult
 from punt_zspec.fuzz import resolve_fuzz, run_fuzz
-from punt_zspec.report import save_fuzz
 from punt_zspec.types import FuzzResult
 
 
@@ -46,11 +45,16 @@ class CheckCommand:
 
     def __new__(
         cls,
+        *,
+        persist: FuzzPersister,
         resolve: FuzzResolver = resolve_fuzz,
         run: FuzzRunner = run_fuzz,
-        persist: FuzzPersister = save_fuzz,
     ) -> Self:
-        """Inject the collaborators; the defaults run the real fuzz."""
+        """Inject the collaborators; the defaults run the real fuzz.
+
+        ``persist`` has no default: the report store is an adapter the
+        application ring may not import, so the caller supplies it.
+        """
         self = super().__new__(cls)
         self._resolve = resolve
         self._run = run

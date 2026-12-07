@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Annotated
 import typer
 
 from punt_zspec import __version__
+from punt_zspec.command_set import CommandSet
 from punt_zspec.logging_config import DiagnosticLog, LoggingSetupError, Role
 from punt_zspec.usage import Usage
 
@@ -102,10 +103,8 @@ def check(
     file: Annotated[Path, _TEX_ARG],
 ) -> None:
     """Type-check a Z specification with fuzz."""
-    from punt_zspec.commands.check import CheckCommand
-
     with _USAGE.observe("check") as observed:
-        result = observed.result(CheckCommand().run(file))
+        result = observed.result(CommandSet.check().run(file))
     fuzz = _payload(result, hint=True)
     if fuzz.ok:
         typer.echo(f"fuzz: {file.name} OK")
@@ -129,11 +128,10 @@ def test(
 ) -> None:
     """Run full probcli test suite and save report."""
     from punt_zspec.commands.options import ProbOptions
-    from punt_zspec.commands.test import TestCommand
 
     options = ProbOptions(setsize=setsize, max_ops=max_ops, timeout_ms=timeout)
     with _USAGE.observe("test") as observed:
-        result = observed.result(TestCommand().run(file, options))
+        result = observed.result(CommandSet.test().run(file, options))
     report = _payload(result, hint=True)
     typer.echo(json.dumps(report.to_dict(), indent=2))
     if not report.ok:
@@ -149,12 +147,11 @@ def animate(
     ] = 2,
 ) -> None:
     """Animate a Z specification with probcli."""
-    from punt_zspec.commands.animate import AnimateCommand
     from punt_zspec.commands.options import AnimateOptions
 
     with _USAGE.observe("animate") as observed:
         result = observed.result(
-            AnimateCommand().run(file, AnimateOptions(steps=steps, setsize=setsize))
+            CommandSet.animate().run(file, AnimateOptions(steps=steps, setsize=setsize))
         )
     report = _payload(result, hint=True)
     typer.echo(json.dumps(report.to_dict(), indent=2))
@@ -174,12 +171,11 @@ def model_check(
     ] = 30000,
 ) -> None:
     """Model-check a Z specification with probcli."""
-    from punt_zspec.commands.model_check import ModelCheckCommand
     from punt_zspec.commands.options import ProbOptions
 
     options = ProbOptions(setsize=setsize, max_ops=max_ops, timeout_ms=timeout)
     with _USAGE.observe("model-check") as observed:
-        result = observed.result(ModelCheckCommand().run(file, options))
+        result = observed.result(CommandSet.model_check().run(file, options))
     report = _payload(result, hint=True)
     typer.echo(json.dumps(report.to_dict(), indent=2))
     if not report.ok:
@@ -191,10 +187,8 @@ def report(
     file: Annotated[Path, _TEX_ARG],
 ) -> None:
     """Load and display an existing report."""
-    from punt_zspec.commands.report import ReportCommand
-
     with _USAGE.observe("report") as observed:
-        result = observed.result(ReportCommand().run(file))
+        result = observed.result(CommandSet.report().run(file))
     err = result.error
     if err is not None:
         typer.echo(err.message, err=True)
@@ -208,11 +202,9 @@ def partition(
     report: Annotated[str, _REPORT_OPT] = "-",
 ) -> None:
     """Validate and persist an authored TTF partition report."""
-    from punt_zspec.commands.partition import PartitionCommand
-
     with _USAGE.observe("partition") as observed:
         raw = _read_report(report, observed)
-        result = observed.result(PartitionCommand().run(file, raw))
+        result = observed.result(CommandSet.partition().run(file, raw))
     typer.echo(str(_payload(result).path))
 
 
@@ -222,11 +214,9 @@ def audit(
     report: Annotated[str, _REPORT_OPT] = "-",
 ) -> None:
     """Validate and persist an authored test-coverage audit report."""
-    from punt_zspec.commands.audit import AuditCommand
-
     with _USAGE.observe("audit") as observed:
         raw = _read_report(report, observed)
-        result = observed.result(AuditCommand().run(file, raw))
+        result = observed.result(CommandSet.audit().run(file, raw))
     typer.echo(str(_payload(result).path))
 
 
@@ -236,7 +226,6 @@ def show(
 ) -> None:
     """Display a Z specification and its reports in lux."""
     from punt_zspec.applet import build_z_spec_scene
-    from punt_zspec.commands.show import ShowCommand
     from punt_zspec.display import LuxDisplay
 
     def build(spec: Path, model: SpecModel, reports: SpecReports) -> object:
@@ -250,9 +239,7 @@ def show(
         )
 
     with _USAGE.observe("show") as observed:
-        result = observed.result(
-            ShowCommand(build=build, display=LuxDisplay()).run(file)
-        )
+        result = observed.result(CommandSet.show(build, LuxDisplay()).run(file))
     _payload(result)
     typer.echo(result.to_json())
 
