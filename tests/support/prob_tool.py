@@ -52,6 +52,10 @@ class FakeProb:
         """Return each run so far: its name, spec and options."""
         return list(self._runs)
 
+    def locate(self) -> Self:
+        """Stand in for an installed probcli: this fake is the tool found."""
+        return self
+
     def animate(self, spec: Path, options: AnimateOptions, /) -> ProbReport:
         """Record an animation run."""
         self._runs.append(("animate", spec, options))
@@ -69,19 +73,21 @@ class FakeProb:
 
 
 @final
-class UnreachableProb:
-    """A located probcli the command must never run."""
+class NoProb:
+    """A locator that finds no probcli installed."""
 
     __slots__ = ()
 
-    def animate(self, spec: Path, options: AnimateOptions, /) -> ProbReport:
-        """Fail the test."""
-        pytest.fail(f"probcli must not animate {spec} ({options})")
+    def locate(self) -> None:
+        """Report probcli as not installed."""
 
-    def model_check(self, spec: Path, options: ProbOptions, /) -> ProbReport:
-        """Fail the test."""
-        pytest.fail(f"probcli must not model-check {spec} ({options})")
 
-    def full_suite(self, spec: Path, options: ProbOptions, /) -> ProbReport:
-        """Fail the test."""
-        pytest.fail(f"probcli must not run the suite on {spec} ({options})")
+@final
+class UnreachableProb:
+    """A probcli locator the command must never consult."""
+
+    __slots__ = ()
+
+    def locate(self) -> None:
+        """Fail the test: the spec check should have stopped the command first."""
+        pytest.fail("probcli must not be looked up")

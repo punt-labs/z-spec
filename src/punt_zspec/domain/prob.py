@@ -112,10 +112,11 @@ class ProbReport:
         ``warning`` does not count. It marks a run that finished without
         finding anything and without certifying it looked everywhere, and an
         unestablished claim is not a passing one — the gate would otherwise
-        report success on the strength of a partial exploration. A report with
-        no checks established nothing either, so it is not ok.
+        report success on the strength of a partial exploration. A skipped
+        check establishes nothing either, so at least one check must have
+        passed: a report with no checks, or only skipped ones, is not ok.
         """
-        return bool(self.checks) and all(
+        return any(c.status is CheckStatus.passed for c in self.checks) and all(
             c.status in (CheckStatus.passed, CheckStatus.skipped) for c in self.checks
         )
 

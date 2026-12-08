@@ -102,6 +102,14 @@ def test_ok_is_false_when_no_check_ran() -> None:
     assert _report([]).ok is False
 
 
+def test_ok_is_false_when_every_check_was_skipped() -> None:
+    """Skipped checks establish nothing, so a run of only skips is not a pass."""
+    report = _report(
+        [CheckResult("a", CheckStatus.skipped), CheckResult("b", CheckStatus.skipped)]
+    )
+    assert report.ok is False
+
+
 def test_ok_is_false_when_a_check_only_warned() -> None:
     """A warning is an unestablished claim, and unestablished is not passing."""
     report = _report(

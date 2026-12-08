@@ -95,6 +95,11 @@ All notable changes to this project will be documented in this file.
 - `test`, `animate` and `model_check` no longer fail with a traceback when
   the home directory cannot be determined: probcli's lookup then skips the
   `~/Applications/ProB` location.
+- `check`, `test`, `animate` and `model_check` report a missing spec before
+  looking up fuzz or probcli, so a lookup that fails (an override inside an
+  unreadable directory) can no longer hide the missing spec.
+- A saved ProB report whose checks were all skipped no longer reads as a
+  pass: at least one check must have passed.
 - An untitled spec whose file name contains a backslash keeps its whole stem
   as its title on macOS and Linux, where a backslash is not a separator.
 - The Lux subscription no longer starts listening if shutdown was requested

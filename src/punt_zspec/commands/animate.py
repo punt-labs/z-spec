@@ -10,7 +10,7 @@ from punt_zspec.domain.prob import AnimateOptions, ProbReport
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from punt_zspec.commands.prob_tool import ProbTool
+    from punt_zspec.commands.locators import ProbLocator
     from punt_zspec.commands.report_store import ReportStore
 
 _DEFAULT_OPTIONS = AnimateOptions()
@@ -20,13 +20,12 @@ _DEFAULT_OPTIONS = AnimateOptions()
 class AnimateCommand:
     """Animate a spec with probcli and persist the report."""
 
-    # ProbTool | None (PY-TS-14): None is the documented "probcli is not installed".
-    _prob: ProbTool | None
+    _prob: ProbLocator
     _store: ReportStore[ProbReport]
     __slots__ = ("_prob", "_store")
 
-    def __new__(cls, *, prob: ProbTool | None, store: ReportStore[ProbReport]) -> Self:
-        """Inject probcli (None when it is not installed) and the report store.
+    def __new__(cls, *, prob: ProbLocator, store: ReportStore[ProbReport]) -> Self:
+        """Inject the probcli locator and the report store.
 
         Both are adapters the application ring may not import, so the caller
         supplies them.
@@ -46,7 +45,8 @@ class AnimateCommand:
                     CommandFailure.spec_not_found, f"Spec file not found: {spec}"
                 )
             )
-        if self._prob is None:
+        prob = self._prob.locate()
+        if prob is None:
             return CommandResult[ProbReport].failed(
                 CommandError(
                     CommandFailure.binary_missing,
@@ -54,6 +54,6 @@ class AnimateCommand:
                     hint="Set $PROBCLI or add probcli to PATH.",
                 )
             )
-        report = self._prob.animate(spec, options)
+        report = prob.animate(spec, options)
         self._store.save(spec, report)
         return CommandResult.checked(report)

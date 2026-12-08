@@ -70,6 +70,30 @@ def test_model_check_reports_probcli_missing(spec: Path) -> None:
     assert error.message == "probcli not found"
 
 
+def _lookup_denied(*_args: object) -> None:
+    raise PermissionError("override inside an unreadable directory")
+
+
+@pytest.mark.parametrize(
+    "verb", ["check", "test", "animate", "model_check"], ids=lambda v: v
+)
+def test_a_missing_spec_is_reported_before_the_binary_is_looked_up(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, verb: str
+) -> None:
+    # A lookup that cannot even inspect its override must not hide the
+    # missing spec: the spec is checked first, the binary only after.
+    monkeypatch.setattr("punt_zspec.adapters.tools.fuzz.resolve_fuzz", _lookup_denied)
+    monkeypatch.setattr(
+        "punt_zspec.adapters.tools.prob.resolve_probcli", _lookup_denied
+    )
+    command = getattr(CommandSet, verb)()
+
+    error = command.run(tmp_path / "missing.tex").error
+
+    assert error is not None
+    assert error.kind is CommandFailure.spec_not_found
+
+
 @pytest.mark.usefixtures("no_binaries")
 def test_doctor_names_this_package_s_version_and_finds_no_binaries() -> None:
     result = CommandSet.doctor().run()

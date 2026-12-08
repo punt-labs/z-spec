@@ -193,6 +193,7 @@ Only `adapters/lux/` imports `punt_lux`.
 | `commands/enablement.py` | `RepoEnablement` — the one definition of `enable`/`disable` both surfaces route through, per punt-kit `tool-enable-disable.md` §2.14 |
 | `commands/guide_file.py`, `commands/import_line.py`, `commands/permission_rules.py` | The Protocols `RepoEnablement` writes through: the guide file, the `CLAUDE.md` import line, the settings rules |
 | `commands/report_store.py` | `ReportStore[T]` — the port a command decodes, saves and loads one kind of report through; `adapters/tools/report.py`'s `ReportKind` values implement it |
+| `commands/locators.py` | `FuzzLocator`, `ProbLocator` — the ports the check and ProB commands find their binary through, after the spec is checked; the `Fuzz` and `Probcli` classes implement them with their `locate()` classmethods |
 | `commands/prob_tool.py` | `ProbTool` — the port the test, animate and model-check commands run probcli through; `adapters/tools/prob.py`'s `Probcli` implements it |
 | `commands/enablement_check.py` | `EnablementCheck` — the port the tool guard, the lux session and its subscription ask whether z-spec is on; `EnablementGate` implements it |
 | `commands/repo_locator.py` | `RepoLocator` — the port the enable and disable commands and the gate find a repository through; the `RepoWiring` class implements it |

@@ -7,7 +7,7 @@ from pathlib import Path
 from punt_zspec.commands.animate import AnimateCommand
 from punt_zspec.commands.result import CommandFailure
 from punt_zspec.domain.prob import AnimateOptions, ProbReport
-from tests.support.prob_tool import FakeProb, UnreachableProb, sample_report
+from tests.support.prob_tool import FakeProb, NoProb, UnreachableProb, sample_report
 from tests.support.report_store import MemoryStore
 
 
@@ -26,7 +26,7 @@ def test_animate_persists_and_threads_options(spec: Path) -> None:
 
 
 def test_animate_binary_missing_returns_wire_failure(spec: Path) -> None:
-    cmd = AnimateCommand(prob=None, store=MemoryStore[ProbReport]())
+    cmd = AnimateCommand(prob=NoProb(), store=MemoryStore[ProbReport]())
 
     result = cmd.run(spec)
 

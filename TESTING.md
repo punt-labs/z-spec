@@ -127,7 +127,7 @@ A module with no `tests/unit/` mirror is one of two kinds:
 
 - **Protocols only**, with no behaviour to test. Their implementations are
   tested instead: `commands/guide_file.py`, `import_line.py`,
-  `permission_rules.py`, `prob_tool.py`, `repo_locator.py`, `enablement_check.py` and
+  `permission_rules.py`, `prob_tool.py`, `repo_locator.py`, `enablement_check.py`, `locators.py` and
   `report_store.py`, and `adapters/lux/command_ports.py`, `menu_entry.py`
   and `ports.py`.
 - **Tested through their caller.** `_hook_entry.py` and

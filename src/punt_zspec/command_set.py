@@ -40,7 +40,7 @@ class CommandSet:
         from punt_zspec.adapters.tools.report import FUZZ_RESULT
         from punt_zspec.commands.check import CheckCommand
 
-        return CheckCommand(fuzz=Fuzz.locate(), store=FUZZ_RESULT)
+        return CheckCommand(fuzz=Fuzz, store=FUZZ_RESULT)
 
     @staticmethod
     def test() -> TestCommand:
@@ -49,7 +49,7 @@ class CommandSet:
         from punt_zspec.adapters.tools.report import PROB_REPORT
         from punt_zspec.commands.test import TestCommand
 
-        return TestCommand(prob=Probcli.locate(), store=PROB_REPORT)
+        return TestCommand(prob=Probcli, store=PROB_REPORT)
 
     @staticmethod
     def animate() -> AnimateCommand:
@@ -58,7 +58,7 @@ class CommandSet:
         from punt_zspec.adapters.tools.report import PROB_REPORT
         from punt_zspec.commands.animate import AnimateCommand
 
-        return AnimateCommand(prob=Probcli.locate(), store=PROB_REPORT)
+        return AnimateCommand(prob=Probcli, store=PROB_REPORT)
 
     @staticmethod
     def model_check() -> ModelCheckCommand:
@@ -67,7 +67,7 @@ class CommandSet:
         from punt_zspec.adapters.tools.report import PROB_REPORT
         from punt_zspec.commands.model_check import ModelCheckCommand
 
-        return ModelCheckCommand(prob=Probcli.locate(), store=PROB_REPORT)
+        return ModelCheckCommand(prob=Probcli, store=PROB_REPORT)
 
     @staticmethod
     def doctor() -> DoctorCommand:

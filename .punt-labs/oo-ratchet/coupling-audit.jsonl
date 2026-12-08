@@ -89,3 +89,4 @@
 {"ts":"2026-12-08T14:13:11Z","commit":"6b40a19","source":null,"files_scored":80,"files_improved":2,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{"src/punt_zspec/adapters/lux/ports.py":{"public_names":[6.0,5.0]},"src/punt_zspec/adapters/lux/session.py":{"max_lcom":[0.6,0.533],"avg_lcom":[0.3,0.267]}},"backfilled":["src/punt_zspec/commands/enablement_check.py"]}
 {"ts":"2026-12-08T14:25:39Z","commit":"8b41369","source":null,"files_scored":80,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
 {"ts":"2026-12-08T14:28:23Z","commit":"6527cab","source":null,"files_scored":80,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
+{"ts":"2026-12-08T14:31:13Z","commit":"54eadcc","source":null,"files_scored":81,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{},"backfilled":["src/punt_zspec/commands/locators.py"]}

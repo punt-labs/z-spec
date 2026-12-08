@@ -10,6 +10,7 @@ from punt_zspec.domain.fuzz import FuzzResult
 if TYPE_CHECKING:
     from pathlib import Path
 
+    from punt_zspec.commands.locators import FuzzLocator
     from punt_zspec.commands.report_store import ReportStore
 
 
@@ -25,13 +26,12 @@ class FuzzTool(Protocol):
 class CheckCommand:
     """Type-check a spec with fuzz and persist the result."""
 
-    # FuzzTool | None (PY-TS-14): None is the documented "fuzz is not installed".
-    _fuzz: FuzzTool | None
+    _fuzz: FuzzLocator
     _store: ReportStore[FuzzResult]
     __slots__ = ("_fuzz", "_store")
 
-    def __new__(cls, *, fuzz: FuzzTool | None, store: ReportStore[FuzzResult]) -> Self:
-        """Inject fuzz (None when it is not installed) and the result store.
+    def __new__(cls, *, fuzz: FuzzLocator, store: ReportStore[FuzzResult]) -> Self:
+        """Inject the fuzz locator and the result store.
 
         Both are adapters the application ring may not import, so the caller
         supplies them.
@@ -49,7 +49,8 @@ class CheckCommand:
                     CommandFailure.spec_not_found, f"Spec file not found: {spec}"
                 )
             )
-        if self._fuzz is None:
+        fuzz = self._fuzz.locate()
+        if fuzz is None:
             return CommandResult[FuzzResult].failed(
                 CommandError(
                     CommandFailure.binary_missing,
@@ -57,6 +58,6 @@ class CheckCommand:
                     hint="Set $FUZZ or add fuzz to PATH.",
                 )
             )
-        result = self._fuzz.check(spec)
+        result = fuzz.check(spec)
         self._store.save(spec, result)
         return CommandResult.checked(result)

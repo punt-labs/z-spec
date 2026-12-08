@@ -31,19 +31,32 @@ class _Fuzz:
     def checked(self) -> list[Path]:
         return list(self._checked)
 
+    def locate(self) -> Self:
+        return self
+
     def check(self, spec: Path, /) -> FuzzResult:
         self._checked.append(spec)
         return self._result
 
 
 @final
-class _UnreachableFuzz:
-    """A located fuzz the command must never run."""
+class _NoFuzz:
+    """A locator that finds no fuzz installed."""
 
     __slots__ = ()
 
-    def check(self, spec: Path, /) -> FuzzResult:
-        pytest.fail(f"fuzz must not run on {spec}")
+    def locate(self) -> None:
+        return None
+
+
+@final
+class _UnreachableFuzz:
+    """A fuzz locator the command must never consult."""
+
+    __slots__ = ()
+
+    def locate(self) -> None:
+        pytest.fail("fuzz must not be looked up")
 
 
 def test_check_persists_and_returns_ok(spec: Path) -> None:
@@ -72,7 +85,7 @@ def test_check_persists_even_when_fuzz_reports_errors(spec: Path) -> None:
 
 
 def test_check_binary_missing_returns_mcp_wire_failure(spec: Path) -> None:
-    cmd = CheckCommand(fuzz=None, store=MemoryStore[FuzzResult]())
+    cmd = CheckCommand(fuzz=_NoFuzz(), store=MemoryStore[FuzzResult]())
 
     result = cmd.run(spec)
 
@@ -103,7 +116,7 @@ def test_check_spec_not_found_returns_failure(tmp_path: Path) -> None:
 def test_a_missing_spec_is_reported_before_a_missing_fuzz(tmp_path: Path) -> None:
     missing = tmp_path / "nope.tex"
 
-    result = CheckCommand(fuzz=None, store=MemoryStore[FuzzResult]()).run(missing)
+    result = CheckCommand(fuzz=_NoFuzz(), store=MemoryStore[FuzzResult]()).run(missing)
 
     error = result.error
     assert error is not None
