@@ -1,15 +1,14 @@
-"""The enablement gate: whether the MCP tool surface answers here."""
+"""The enablement gate: whether the MCP tool surface answers here.
+
+``ToolGuard`` (``commands/tool_guard.py``) wraps each MCP tool so it asks this
+gate on every call.
+"""
 
 from __future__ import annotations
 
-import json
-from functools import wraps
 from typing import TYPE_CHECKING, Self, final
 
-from punt_zspec.commands.result import CommandError, CommandFailure
-
 if TYPE_CHECKING:
-    from collections.abc import Callable
     from pathlib import Path
 
     from punt_zspec.commands.repo_locator import RepoLocator
@@ -17,20 +16,9 @@ if TYPE_CHECKING:
 __all__ = ["EnablementGate"]
 
 
-# The refusal every gated tool answers with. It names the enable command,
-# because the model reading the result is the one who must offer the fix. The
-# message carries only that; the panel channel budgets 80 columns for
-# "<tool>: error — <message>", and the remaining detail lives in the hint.
-_DECLINED = CommandError(
-    kind=CommandFailure.not_enabled,
-    message="z-spec is not enabled here. Run `z-spec enable` or /z-spec:enable.",
-    hint="Then commit .punt-labs/z-spec/enabled so the repo stays on.",
-)
-
-
 @final
 class EnablementGate:
-    """Gate the MCP tool surface on the repo's ``enabled`` marker (§2.3).
+    """Decide from the repo's ``enabled`` marker whether the MCP surface answers (§2.3).
 
     This is the only gate. The lux menu registration lives in the server's
     FastMCP lifespan and the sole entry in ``plugin/hooks/hooks.json`` matches
@@ -38,8 +26,8 @@ class EnablementGate:
     them. The CLI is deliberately *not* gated — a shell invocation is explicit
     by definition, and the standard governs plugin presence.
 
-    The marker is read on every call, never cached, so ``enable`` takes effect
-    on the next tool call rather than on the next server restart.
+    The marker is read on every :meth:`is_open`, never cached, so ``enable``
+    takes effect on the next tool call rather than on the next server restart.
     """
 
     _directory: Path
@@ -68,22 +56,3 @@ class EnablementGate:
             return self._repos.for_directory(self._directory).is_enabled()
         except ValueError:
             return False
-
-    @staticmethod
-    def decline() -> str:
-        """Return the JSON refusal, naming the command that turns z-spec on."""
-        return json.dumps(_DECLINED.to_dict())
-
-    def guard[**P](self, tool: Callable[P, str]) -> Callable[P, str]:
-        """Return *tool* wrapped so it declines wherever the marker is absent.
-
-        Applied under ``@mcp.tool()`` so FastMCP registers the guarded
-        callable; ``wraps`` keeps the name, docstring, and signature FastMCP
-        derives the tool schema from.
-        """
-
-        @wraps(tool)
-        def gated(*args: P.args, **kwargs: P.kwargs) -> str:
-            return tool(*args, **kwargs) if self.is_open() else self.decline()
-
-        return gated

@@ -195,7 +195,8 @@ Only `adapters/lux/` imports `punt_lux`.
 | `commands/report_store.py` | `ReportStore[T]` — the port a command decodes, saves and loads one kind of report through; `adapters/tools/report.py`'s `ReportKind` values implement it |
 | `commands/prob_tool.py` | `ProbTool` — the port the test, animate and model-check commands run probcli through; `adapters/tools/prob.py`'s `Probcli` implements it |
 | `commands/repo_locator.py` | `RepoLocator` — the port the enable and disable commands and the gate find a repository through; the `RepoWiring` class implements it |
-| `commands/gate.py` | `EnablementGate` — declines every gated MCP tool where the repo's `enabled` marker is absent |
+| `commands/gate.py` | `EnablementGate` — decides from the repo's `enabled` marker whether the MCP surface answers |
+| `commands/tool_guard.py` | `ToolGuard` — wraps each MCP tool so every call asks the gate and declines, naming the enable command, where it is shut |
 | `commands/result.py` | `CommandResult` — the envelope every command returns |
 
 **Adapters (`adapters/`)** — every module that does file, process or lux IO.

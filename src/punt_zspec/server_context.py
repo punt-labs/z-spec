@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, ClassVar, Self, final
 from punt_zspec.adapters.lux import ZSpecLuxSession
 from punt_zspec.adapters.lux.project import ProjectRoot
 from punt_zspec.commands.gate import EnablementGate
+from punt_zspec.commands.tool_guard import ToolGuard
 from punt_zspec.enablement_wiring import RepoWiring
 from punt_zspec.lux_menu import ZSpecMenuEntries
 
@@ -82,10 +83,10 @@ class ServerContext:
     def guard[**P](self, tool: Callable[P, str]) -> Callable[P, str]:
         """Return *tool* wrapped so it declines wherever the marker is absent.
 
-        Delegates to ``EnablementGate.guard`` — callers reach the behavior
-        they use, not the gate object that owns it.
+        The wrapper asks this process's gate on every call, so callers reach
+        the behaviour they use, not the gate object that decides it.
         """
-        return self._gate.guard(tool)
+        return ToolGuard(self._gate).guard(tool)
 
     @property
     def session(self) -> ZSpecLuxSession:

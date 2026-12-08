@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from typing import TYPE_CHECKING
 from unittest.mock import MagicMock
 
@@ -135,18 +136,22 @@ def test_a_failed_construction_resets_the_guard_and_a_retry_can_succeed(
 # ---------------------------------------------------------------------------
 
 
-def test_guard_delegates_to_the_gates_guard(
+def test_guard_asks_the_context_s_gate_on_every_call(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     ctx = _bare_context(monkeypatch, tmp_path)
     gate = MagicMock()
+    gate.is_open.side_effect = [False, True]
     monkeypatch.setattr(ctx, "_gate", gate)  # pyright: ignore[reportPrivateUsage]
-    tool = MagicMock()
+    tool = MagicMock(return_value='{"ok": true}')
+    tool.__name__ = "tool"
 
-    result = ctx.guard(tool)
+    gated = ctx.guard(tool)
 
-    gate.guard.assert_called_once_with(tool)
-    assert result is gate.guard.return_value
+    assert json.loads(gated())["ok"] is False
+    tool.assert_not_called()
+    assert gated() == '{"ok": true}'
+    assert gate.is_open.call_count == 2
 
 
 def test_session_is_the_lux_session_it_built(
