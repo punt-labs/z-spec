@@ -331,13 +331,14 @@ async def lifespan(server):
   own event loop — no separate thread, no second event loop. The process lifetime
   equals the Claude Code session (stdio transport spawns one server per session),
   which is exactly the per-session identity boundary the cardinality model needs.
-- **The render path joins the same client.** `display.py`'s `_default_connect`
-  currently calls `LuxRestClient.connect()` (cli identity) fresh per render. It
-  moves to the server-owned app-identity client so pushes and the listen stream
-  share one identity — the precondition for a callback registered over REST to be
-  delivered on the WebSocket (`library.md:42-46`, voxd `lux_clients.py:5-8`). The
-  `LuxDisplay` protocol boundary (`display.py:21-30`) stays; only the injected
-  connector changes from "connect fresh" to "return the server-owned client."
+- **The render path joins the same client.** `LuxDisplay` takes a `HubConnector`
+  — any object with `lux_client() -> LuxClient`. The MCP server's session passes
+  its `ZSpecLuxClients`, whose `lux_client()` builds the client under the
+  server-owned applet identity, so pushes and the listen stream share one
+  identity — the precondition for a callback registered over REST to be
+  delivered on the WebSocket (`library.md:42-46`, voxd `lux_clients.py:5-8`).
+  The CLI constructs `LuxDisplay()` with no connector; its default,
+  `_RunningLuxd`, calls `LuxClient.connect()` fresh per render.
 
 ### 5.2 How `on_connect` registers both callbacks and how a click routes
 
