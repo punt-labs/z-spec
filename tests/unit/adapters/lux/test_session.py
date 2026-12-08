@@ -7,6 +7,7 @@ import logging
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+import pytest
 from punt_lux import HubUnavailableError
 
 from punt_zspec.adapters.lux import session as session_mod
@@ -46,7 +47,7 @@ def _session(tmp_path: Path, *, enabled: bool = True) -> ZSpecLuxSession:
     )
 
 
-def test_start_then_stop_is_clean_when_luxd_is_down(
+def test_sync_then_stop_is_clean_when_luxd_is_down(
     tmp_path: Path, monkeypatch: MonkeyPatch
 ) -> None:
     monkeypatch.setattr(_FOR_IDENTITY, _luxd_down)
@@ -54,8 +55,8 @@ def test_start_then_stop_is_clean_when_luxd_is_down(
     async def scenario() -> object:
         session = _session(tmp_path)
         # A down luxd at startup must be non-fatal: the listener retries and the
-        # tool surface keeps working, so start() never raises.
-        await session.start()
+        # tool surface keeps working, so sync() never raises.
+        await session.sync()
         await asyncio.sleep(0.05)  # let the listener attempt, fail, and back off
         await session.stop()  # cancel + drain must be clean
         return session.display
@@ -65,7 +66,49 @@ def test_start_then_stop_is_clean_when_luxd_is_down(
     assert type(display).__name__ == "LuxDisplay"
 
 
-def test_stop_before_start_is_safe(tmp_path: Path) -> None:
+def test_lifespan_starts_the_leg_on_entry_and_drains_it_on_exit(
+    tmp_path: Path, monkeypatch: MonkeyPatch
+) -> None:
+    monkeypatch.setattr(_FOR_IDENTITY, _luxd_down)
+
+    async def scenario() -> tuple[bool, object]:
+        session = _session(tmp_path, enabled=True)
+        async with session.lifespan():
+            live = _task_of(session) is not None
+        return live, _task_of(session)
+
+    live, after = asyncio.run(scenario())
+
+    assert live is True
+    assert after is None
+
+
+def test_lifespan_drains_the_leg_when_the_server_body_raises(
+    tmp_path: Path, monkeypatch: MonkeyPatch
+) -> None:
+    monkeypatch.setattr(_FOR_IDENTITY, _luxd_down)
+    session = _session(tmp_path, enabled=True)
+
+    async def scenario() -> None:
+        async with session.lifespan():
+            raise ValueError("boom")
+
+    with pytest.raises(ValueError, match="boom"):
+        asyncio.run(scenario())
+
+    assert _task_of(session) is None
+
+
+def test_lifespan_connects_nothing_where_the_marker_is_absent(tmp_path: Path) -> None:
+    async def scenario() -> object:
+        session = _session(tmp_path, enabled=False)
+        async with session.lifespan():
+            return _task_of(session)
+
+    assert asyncio.run(scenario()) is None
+
+
+def test_stop_before_sync_is_safe(tmp_path: Path) -> None:
     async def scenario() -> None:
         session = _session(tmp_path)
         await session.stop()  # no task spawned yet — must not raise
@@ -73,19 +116,19 @@ def test_stop_before_start_is_safe(tmp_path: Path) -> None:
     asyncio.run(scenario())
 
 
-def test_second_start_does_not_spawn_a_second_task(
+def test_second_sync_does_not_spawn_a_second_task(
     tmp_path: Path, monkeypatch: MonkeyPatch, caplog: LogCaptureFixture
 ) -> None:
     monkeypatch.setattr(_FOR_IDENTITY, _luxd_down)
 
     async def scenario() -> None:
         session = _session(tmp_path)
-        # A double start() (double lifespan entry / reconnect path) must be
+        # A second sync() while the leg is live (a repeated enable) must be
         # idempotent — a second create_task would orphan the first, which stop()
         # can no longer cancel. The guard short-circuits and warns instead.
-        await session.start()
+        await session.sync()
         with caplog.at_level(logging.WARNING, logger=session_mod.__name__):
-            await session.start()
+            await session.sync()
         await session.stop()
 
     asyncio.run(scenario())
@@ -131,7 +174,7 @@ def test_sync_stops_the_leg_where_the_marker_is_absent(
     assert asyncio.run(scenario()) is None
 
 
-def test_start_replaces_a_listener_task_that_has_died(
+def test_sync_replaces_a_listener_task_that_has_died(
     tmp_path: Path, monkeypatch: MonkeyPatch, caplog: LogCaptureFixture
 ) -> None:
     async def die(_self: ZSpecSubscription) -> None:
@@ -141,15 +184,15 @@ def test_start_replaces_a_listener_task_that_has_died(
 
     async def scenario() -> tuple[bool, bool]:
         session = _session(tmp_path)
-        await session.start()
+        await session.sync()
         await asyncio.sleep(0.01)  # let the task run and raise
         first = _task_of(session)
         assert first is not None
         # A task that ended still sits in _task. Guarding only on "is not None"
-        # would refuse every later start(), leaving the menu down for the life
+        # would refuse every later sync(), leaving the menu down for the life
         # of the process — a finished task must be replaced, not honoured.
         with caplog.at_level(logging.WARNING, logger=session_mod.__name__):
-            await session.start()
+            await session.sync()
         second = _task_of(session)
         await session.stop()
         return first.done(), first is not second
@@ -171,7 +214,7 @@ def test_stop_drains_a_listener_that_died_on_its_own(
 
     async def scenario() -> None:
         session = _session(tmp_path)
-        await session.start()
+        await session.sync()
         await asyncio.sleep(0.01)
         # Awaiting an already-failed task re-raises its exception; shutdown must
         # consume it, not carry a dead listener's fault out of the lifespan.

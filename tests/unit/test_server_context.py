@@ -2,9 +2,8 @@
 
 from __future__ import annotations
 
-import asyncio
 from typing import TYPE_CHECKING
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import MagicMock
 
 import pytest
 
@@ -132,7 +131,7 @@ def test_a_failed_construction_resets_the_guard_and_a_retry_can_succeed(
 
 
 # ---------------------------------------------------------------------------
-# guard / display / sync — narrow delegation to the collaborators
+# guard / session — the collaborators the server reaches
 # ---------------------------------------------------------------------------
 
 
@@ -150,73 +149,9 @@ def test_guard_delegates_to_the_gates_guard(
     assert result is gate.guard.return_value
 
 
-def test_display_delegates_to_the_sessions_display(
+def test_session_is_the_lux_session_it_built(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     ctx = _bare_context(monkeypatch, tmp_path)
-    session = MagicMock()
-    monkeypatch.setattr(ctx, "_session", session)  # pyright: ignore[reportPrivateUsage]
 
-    assert ctx.display is session.display
-
-
-def test_sync_delegates_to_the_sessions_sync(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    ctx = _bare_context(monkeypatch, tmp_path)
-    session = MagicMock()
-    session.sync = AsyncMock()
-    monkeypatch.setattr(ctx, "_session", session)  # pyright: ignore[reportPrivateUsage]
-
-    asyncio.run(ctx.sync())
-
-    session.sync.assert_awaited_once_with()
-
-
-# ---------------------------------------------------------------------------
-# lifespan — success and exception-during-yield paths
-# ---------------------------------------------------------------------------
-
-
-def test_lifespan_syncs_on_entry_and_stops_on_clean_exit(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    ctx = _bare_context(monkeypatch, tmp_path)
-    session = MagicMock()
-    session.sync = AsyncMock()
-    session.stop = AsyncMock()
-    monkeypatch.setattr(ctx, "_session", session)  # pyright: ignore[reportPrivateUsage]
-
-    async def scenario() -> None:
-        async with ctx.lifespan(MagicMock()):
-            pass
-
-    asyncio.run(scenario())
-
-    session.sync.assert_awaited_once_with()
-    session.stop.assert_awaited_once_with()
-
-
-def test_lifespan_still_stops_when_the_yielded_block_raises(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    """The ``finally`` still drains the listener; the exception still propagates.
-
-    Closes a pre-existing coverage gap: the original module-level lifespan
-    test only ever drove the clean-exit path.
-    """
-    ctx = _bare_context(monkeypatch, tmp_path)
-    session = MagicMock()
-    session.sync = AsyncMock()
-    session.stop = AsyncMock()
-    monkeypatch.setattr(ctx, "_session", session)  # pyright: ignore[reportPrivateUsage]
-
-    async def scenario() -> None:
-        async with ctx.lifespan(MagicMock()):
-            raise ValueError("boom")
-
-    with pytest.raises(ValueError, match="boom"):
-        asyncio.run(scenario())
-
-    session.sync.assert_awaited_once_with()
-    session.stop.assert_awaited_once_with()
+    assert ctx.session is ctx._session  # pyright: ignore[reportPrivateUsage]

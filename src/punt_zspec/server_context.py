@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar, Self, final
 
@@ -13,11 +12,7 @@ from punt_zspec.enablement_wiring import RepoWiring
 from punt_zspec.lux_menu import ZSpecMenuEntries
 
 if TYPE_CHECKING:
-    from collections.abc import AsyncGenerator, Callable
-
-    from mcp.server.fastmcp import FastMCP
-
-    from punt_zspec.commands.show import Display
+    from collections.abc import Callable
 
 __all__ = ["ServerContext"]
 
@@ -26,8 +21,8 @@ __all__ = ["ServerContext"]
 class ServerContext:
     """One process's project root, enablement gate, and lux session.
 
-    Keeps the process state and the lifespan that operates on it together,
-    rather than in module globals reached into by a free function.
+    Keeps the process state together, rather than in module globals reached
+    into by free functions. The lux session owns its own lifespan.
 
     One per MCP server process — ``__new__`` enforces it, rather than
     trusting the docstring, because a duplicate engine instance is the
@@ -93,29 +88,6 @@ class ServerContext:
         return self._gate.guard(tool)
 
     @property
-    def display(self) -> Display:
-        """Return the session's applet-identity display the tools render through."""
-        return self._session.display
-
-    async def sync(self) -> None:
-        """Bring the receive leg into line with the repo's ``enabled`` marker.
-
-        Delegates to ``ZSpecLuxSession.sync`` — also the enablement tool's
-        way to refresh the menu right after an enable or disable.
-        """
-        await self._session.sync()
-
-    @asynccontextmanager
-    async def lifespan(self, _server: FastMCP) -> AsyncGenerator[None]:
-        """Sync the menu listener to the marker on entry, drain it on shutdown.
-
-        In a repo with no marker nothing connects, so z-spec contributes no
-        entries to the shared lux menu. The plugin loads in every Claude Code
-        session against one daemon serving one window; without this, every
-        session would register its entries in every repo.
-        """
-        await self._session.sync()
-        try:
-            yield
-        finally:
-            await self._session.stop()
+    def session(self) -> ZSpecLuxSession:
+        """Return the lux session: its display, its menu sync, and its lifespan."""
+        return self._session

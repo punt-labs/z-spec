@@ -564,15 +564,14 @@ def test_the_lifespan_syncs_the_menu_to_the_marker_and_drains_on_shutdown(
     connected. The decision belongs where it can be re-taken — in the session,
     which the enablement tool also drives.
     """
-    session = MagicMock()
-    session.sync = AsyncMock()
-    session.stop = AsyncMock()
-    monkeypatch.setattr(server._ctx, "_session", session)  # pyright: ignore[reportPrivateUsage]
+    sync, stop = AsyncMock(), AsyncMock()
+    monkeypatch.setattr(ZSpecLuxSession, "sync", sync)
+    monkeypatch.setattr(ZSpecLuxSession, "stop", stop)
 
     asyncio.run(_drive_lifespan())
 
-    session.sync.assert_awaited_once()
-    session.stop.assert_awaited_once()
+    sync.assert_awaited_once()
+    stop.assert_awaited_once()
 
 
 def test_the_menu_follows_the_project_marker_without_a_reconnect(

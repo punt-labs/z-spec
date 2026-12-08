@@ -36,23 +36,18 @@ _USAGE = Usage("mcp")
 
 @asynccontextmanager
 async def lifespan(server: FastMCP) -> AsyncGenerator[None]:
-    """Delegate lifespan management to the process's shared server context.
+    """Run usage capture and the lux session for as long as the server runs.
 
-    A named module-level function, not a bare ``lifespan = _ctx.lifespan``
-    alias, for two reasons. Measured: the alias regresses this module's
-    avg_params from 1.87 (the committed baseline) to 1.93 — the OO ratchet
-    rules it out, not a style preference. Exported: ``lifespan`` is the one
-    name this module promises FastMCP and the plugin tests (PL-CU-3), and a
-    bound method borrowed from an internal singleton is a worse public
-    symbol than a plain function this module owns outright.
-
-    Usage capture lives exactly as long as the server, and its bounded flush
-    runs off the event loop.
+    ``lifespan`` is the one name this module promises FastMCP and the plugin
+    tests (PL-CU-3); FastMCP passes ``server``, which nothing here needs. The
+    lux session syncs its menu on entry and drains it on exit. Usage capture
+    lives exactly as long as the server, and its bounded flush runs off the
+    event loop.
     """
     logger.info("Started MCP server: version=%s", __version__)
     _USAGE.start()
     try:
-        async with _ctx.lifespan(server):
+        async with _ctx.session.lifespan():
             yield
     finally:
         await asyncio.to_thread(_USAGE.stop)
@@ -196,7 +191,7 @@ def show(file: str) -> str:
 
     with _USAGE.observe("show") as observed:
         return observed.result(
-            CommandSet.show(build_z_spec_scene, _ctx.display).run(Path(file))
+            CommandSet.show(build_z_spec_scene, _ctx.session.display).run(Path(file))
         ).to_json()
 
 
@@ -254,7 +249,7 @@ def browse(manifest: str) -> str:
     def build(collection: Collection, specs: list[tuple[SpecModel, Path]]) -> object:
         return build_browser_scene(collection, specs)
 
-    command = CommandSet.browse(build, _ctx.display)
+    command = CommandSet.browse(build, _ctx.session.display)
     with _USAGE.observe("browse") as observed:
         return observed.result(command.run(Path(manifest))).to_json()
 
@@ -278,7 +273,7 @@ def pick(directory: str = _ctx.project_dir) -> str:
     from punt_zspec.adapters.lux.picker_scene import build_spec_picker
 
     # build_spec_picker satisfies PickerSceneBuilder structurally — pass it directly.
-    command = CommandSet.picker(build_spec_picker, _ctx.display)
+    command = CommandSet.picker(build_spec_picker, _ctx.session.display)
     with _USAGE.observe("pick") as observed:
         return observed.result(command.run(Path(directory))).to_json()
 
@@ -319,7 +314,7 @@ async def enablement(
                 RepoWiring.for_directory,
             )
         )
-        await _ctx.sync()
+        await _ctx.session.sync()
     return result.to_json()
 
 

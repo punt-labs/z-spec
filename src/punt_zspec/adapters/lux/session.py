@@ -2,9 +2,9 @@
 
 One session per MCP server process (one per Claude Code session). It owns the
 applet identity, the server-owned ``Display`` every render path shares, and the
-listener task. :meth:`sync` is the one both callers use — the lifespan at startup
-and the enablement tool after every run — and it reads the repo's ``enabled``
-marker to decide between :meth:`start` and :meth:`stop`. A down luxd at startup is
+listener task. :meth:`sync` is the one both callers use — :meth:`lifespan` at
+startup and the enablement tool after every run — and it reads the repo's
+``enabled`` marker to decide whether the leg runs. A down luxd at startup is
 non-fatal — the listener retries and the check/test/animate tools keep working —
 because the render path and the listener only ever touch luxd lazily.
 """
@@ -23,7 +23,7 @@ from punt_zspec.adapters.lux.menu import ZSpecMenuRegistrar
 from punt_zspec.adapters.lux.subscription import ZSpecSubscription
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import AsyncGenerator, Callable
 
     from punt_zspec.adapters.lux.menu_entry import MenuEntry
     from punt_zspec.commands.show import Display
@@ -88,22 +88,17 @@ class ZSpecLuxSession:
         Tutorial and Browse entries — without waiting for a reconnect, and
         ``disable`` drops the connection, so the lease lapses and the entries
         leave the shared window. Idempotent in both directions.
+
+        The marker is the only way the leg comes up: there is no separate start
+        a caller could reach around it. A live leg is left alone — a second task
+        would orphan the first, which ``stop()`` could no longer cancel. A
+        *finished* task is a dead receive leg, not a live one, so it is replaced
+        rather than leaving the menu down for the life of the process.
         """
-        if self._is_enabled():
-            await self.start()
+        if not self._is_enabled():
+            logger.info("z-spec is not enabled here — the lux menu stays off")
+            await self.stop()
             return
-        logger.info("z-spec is not enabled here — the lux menu stays off")
-        await self.stop()
-
-    async def start(self) -> None:
-        """Spawn the listener task on the MCP server's event loop (best-effort).
-
-        Idempotent while the leg is *live*: a second ``start()`` would orphan
-        the running task (``stop()`` only cancels the most recent), so a live
-        task short-circuits the spawn. A *finished* task is not that case — it
-        is a dead receive leg, and refusing there would leave the menu down for
-        the life of the process, so a finished task is replaced.
-        """
         task = self._task
         if task is not None and not task.done():
             logger.warning("z-spec listener already started; ignoring re-start")
@@ -111,6 +106,22 @@ class ZSpecLuxSession:
         if task is not None:
             self._report_exit(task)
         self._task = asyncio.create_task(self._subscription.run())
+
+    @contextlib.asynccontextmanager
+    async def lifespan(self) -> AsyncGenerator[None]:
+        """Sync the receive leg to the marker on entry, drain it on exit.
+
+        In a repo with no marker nothing connects, so z-spec contributes no
+        entries to the shared lux menu. The plugin loads in every Claude Code
+        session against one daemon serving one window; without this, every
+        session would register its entries in every repo. The drain runs even
+        when the server body raises.
+        """
+        await self.sync()
+        try:
+            yield
+        finally:
+            await self.stop()
 
     async def stop(self) -> None:
         """Stop the receive leg and drain the task cleanly on shutdown."""
