@@ -187,5 +187,10 @@ DOES add the `@`-import so daily-use guidance auto-injects.
 - **Regen removes files** → it doesn't. Ethos generation adds/updates but
   never deletes. To remove a stale `.claude/agents/*.md`, first remove
   the identity from every team's roster, then `git rm` the file.
+- **Uninstall** → `ethos disable --scope project` in each repo, then `ethos uninstall`
+  (or `ethos uninstall --purge` to also remove `~/.punt-labs/ethos/`).
+ds/updates but
+  never deletes. To remove a stale `.claude/agents/*.md`, first remove
+  the identity from every team's roster, then `git rm` the file.
 - **Uninstall** → `ethos disable` in each repo, then `ethos uninstall`
   (or `ethos uninstall --purge` to also remove `~/.punt-labs/ethos/`).
