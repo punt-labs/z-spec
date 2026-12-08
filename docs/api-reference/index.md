@@ -12,8 +12,8 @@ lux implementation details.
 ## Commands
 
 Each command validates its inputs, runs the binary or store, and returns a
-`CommandResult`. The CLI and MCP surfaces both resolve them from
-`CAPABILITIES`.
+`CommandResult`. The CLI and MCP surfaces both build them from `CommandSet`;
+`CAPABILITIES` names each capability's CLI verb and MCP tool.
 
 ::: punt_zspec.commands.registry.CAPABILITIES
 

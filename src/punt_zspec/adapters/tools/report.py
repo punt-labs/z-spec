@@ -168,7 +168,7 @@ def _fuzz_from_dict(data: dict[str, Any]) -> FuzzResult:
     """
     ok = data["ok"]
     if not isinstance(ok, bool):
-        msg = f"fuzz result ok must be a boolean, found {ok!r}"
+        msg = f"fuzz result ok must be a boolean, found {type(ok).__name__}"
         raise TypeError(msg)
     errors = [
         FuzzError(line=e["line"], column=e["column"], message=e["message"])

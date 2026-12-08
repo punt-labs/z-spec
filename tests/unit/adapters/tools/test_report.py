@@ -172,6 +172,24 @@ def test_a_fuzz_result_whose_ok_is_not_a_boolean_loads_as_corrupt(
     assert FUZZ_RESULT.load(tex) is None
 
 
+def test_a_large_non_boolean_ok_is_named_by_type_not_copied_into_the_log(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    tex = tmp_path / "spec.tex"
+    tex.write_text("dummy")
+    big = "x" * 10_000
+    FUZZ_RESULT.path(tex).write_text(
+        f'{{"ok": "{big}", "errors": []}}', encoding="utf-8"
+    )
+
+    with caplog.at_level(logging.WARNING):
+        FUZZ_RESULT.load(tex)
+
+    logged = " ".join(record.getMessage() for record in caplog.records)
+    assert "found str" in logged
+    assert big not in logged
+
+
 def test_load_partition_corrupt_logs_warning(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
