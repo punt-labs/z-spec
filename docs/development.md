@@ -193,6 +193,7 @@ Only `adapters/lux/` imports `punt_lux`.
 | `commands/enablement.py` | `RepoEnablement` — the one definition of `enable`/`disable` both surfaces route through, per punt-kit `tool-enable-disable.md` §2.14 |
 | `commands/guide_file.py`, `commands/import_line.py`, `commands/permission_rules.py` | The Protocols `RepoEnablement` writes through: the guide file, the `CLAUDE.md` import line, the settings rules |
 | `commands/report_store.py` | `ReportStore[T]` — the port a command decodes, saves and loads one kind of report through; `adapters/tools/report.py`'s `ReportKind` values implement it |
+| `commands/prob_tool.py` | `ProbTool` — the port the test, animate and model-check commands run probcli through; `adapters/tools/prob.py`'s `Probcli` implements it |
 | `commands/gate.py` | `EnablementGate` — declines every gated MCP tool where the repo's `enabled` marker is absent |
 | `commands/result.py` | `CommandResult` — the envelope every command returns |
 
@@ -200,8 +201,8 @@ Only `adapters/lux/` imports `punt_lux`.
 
 | Module | Responsibility |
 |--------|---------------|
-| `adapters/tools/fuzz.py` | Wrapper for the `fuzz` type-checker |
-| `adapters/tools/prob.py` | Wrapper for the `probcli` model checker |
+| `adapters/tools/fuzz.py` | `Fuzz` — the `fuzz` type-checker bound to one binary; `Fuzz.locate()` finds it or returns None |
+| `adapters/tools/prob.py` | `Probcli` — the `probcli` model checker bound to one binary (init, animate, model check, full suite); `Probcli.locate()` finds it or returns None |
 | `adapters/tools/prob_output.py` | probcli output parsing shared across commands |
 | `adapters/tools/spec_file.py` | Reads a `.tex` spec from disk and parses it |
 | `adapters/tools/report.py` | Report I/O — `<stem>.<type>.json` beside the `.tex` |

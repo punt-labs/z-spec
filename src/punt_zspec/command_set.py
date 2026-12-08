@@ -45,35 +45,29 @@ class CommandSet:
     @staticmethod
     def test() -> TestCommand:
         """Return the full ProB suite command, persisting beside the spec."""
-        from punt_zspec.adapters.tools.prob import resolve_probcli, run_full_suite
+        from punt_zspec.adapters.tools.prob import Probcli
         from punt_zspec.adapters.tools.report import PROB_REPORT
         from punt_zspec.commands.test import TestCommand
 
-        return TestCommand(
-            persist=PROB_REPORT.save, resolve=resolve_probcli, run=run_full_suite
-        )
+        return TestCommand(prob=Probcli.locate(), store=PROB_REPORT)
 
     @staticmethod
     def animate() -> AnimateCommand:
         """Return the ProB animation command, persisting beside the spec."""
-        from punt_zspec.adapters.tools.prob import resolve_probcli, run_animate
+        from punt_zspec.adapters.tools.prob import Probcli
         from punt_zspec.adapters.tools.report import PROB_REPORT
         from punt_zspec.commands.animate import AnimateCommand
 
-        return AnimateCommand(
-            persist=PROB_REPORT.save, resolve=resolve_probcli, run=run_animate
-        )
+        return AnimateCommand(prob=Probcli.locate(), store=PROB_REPORT)
 
     @staticmethod
     def model_check() -> ModelCheckCommand:
         """Return the ProB model-check command, persisting beside the spec."""
-        from punt_zspec.adapters.tools.prob import resolve_probcli, run_model_check
+        from punt_zspec.adapters.tools.prob import Probcli
         from punt_zspec.adapters.tools.report import PROB_REPORT
         from punt_zspec.commands.model_check import ModelCheckCommand
 
-        return ModelCheckCommand(
-            persist=PROB_REPORT.save, resolve=resolve_probcli, run=run_model_check
-        )
+        return ModelCheckCommand(prob=Probcli.locate(), store=PROB_REPORT)
 
     @staticmethod
     def doctor() -> DoctorCommand:

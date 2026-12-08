@@ -7,9 +7,12 @@ import shutil
 import subprocess
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Self, final
 
 from punt_zspec.adapters.tools.prob_output import ProbOutput
 from punt_zspec.domain.prob import AnimateOptions, CheckResult, ProbOptions, ProbReport
+
+__all__ = ["Probcli", "resolve_probcli"]
 
 _PROB_DEFAULTS = ProbOptions()
 _ANIMATE_DEFAULTS = AnimateOptions()
@@ -51,29 +54,9 @@ def resolve_probcli() -> Path | None:
     return None
 
 
-def _run_probcli(
-    binary: Path,
-    tex_path: Path,
-    args: list[str],
-    timeout_s: int = _PROCESS_TIMEOUT_S,
-) -> ProbOutput:
-    """Run probcli with given arguments and return its output.
-
-    A run that outlives its timeout is reported, not raised: an over-running
-    model check is normal operating input for a large specification, and the
-    caller needs a failed check it can print, not a traceback.
-    """
-    cmd = [str(binary), str(tex_path), *args]
-    try:
-        completed = subprocess.run(
-            cmd,
-            capture_output=True,
-            text=True,
-            timeout=timeout_s,
-        )
-    except subprocess.TimeoutExpired:
-        return ProbOutput(f"probcli exceeded {timeout_s}s and was stopped\n", 1)
-    return ProbOutput.of(completed)
+def _init_args(setsize: int) -> list[str]:
+    """Return the probcli arguments that initialise a spec at ``setsize``."""
+    return ["-init", "-p", "DEFAULT_SETSIZE", str(setsize)]
 
 
 def _model_check_args(options: ProbOptions) -> list[str]:
@@ -81,90 +64,145 @@ def _model_check_args(options: ProbOptions) -> list[str]:
     return ["-model_check", *options.preferences(), _COVERAGE]
 
 
-def run_init(tex_path: Path, binary: Path, setsize: int = 2) -> ProbOutput:
-    """Run probcli -init and return its output."""
-    return _run_probcli(
-        binary, tex_path, ["-init", "-p", "DEFAULT_SETSIZE", str(setsize)]
-    )
+@final
+class _SpecRun:
+    """probcli runs against one specification."""
+
+    _binary: Path
+    _tex_path: Path
+    __slots__ = ("_binary", "_tex_path")
+
+    def __new__(cls, binary: Path, tex_path: Path) -> Self:
+        """Bind the probcli executable and the spec every run reads."""
+        self = super().__new__(cls)
+        self._binary = binary
+        self._tex_path = tex_path
+        return self
+
+    def output(
+        self, args: list[str], timeout_s: int = _PROCESS_TIMEOUT_S
+    ) -> ProbOutput:
+        """Run probcli on the spec with ``args`` and return its output.
+
+        A run that outlives its timeout is reported, not raised: an over-running
+        model check is normal operating input for a large specification, and the
+        caller needs a failed check it can print, not a traceback.
+        """
+        cmd = [str(self._binary), str(self._tex_path), *args]
+        try:
+            completed = subprocess.run(
+                cmd,
+                capture_output=True,
+                text=True,
+                timeout=timeout_s,
+            )
+        except subprocess.TimeoutExpired:
+            return ProbOutput(f"probcli exceeded {timeout_s}s and was stopped\n", 1)
+        return ProbOutput.of(completed)
 
 
-def run_animate(
-    tex_path: Path, binary: Path, options: AnimateOptions = _ANIMATE_DEFAULTS
-) -> ProbReport:
-    """Run probcli -animate and return a partial report."""
-    setsize = options.setsize
-    init = run_init(tex_path, binary, setsize)
-    animate = _run_probcli(binary, tex_path, [*options.animate_args(), _COVERAGE])
-    coverage = animate.coverage()
+@final
+class Probcli:
+    """The probcli model checker installed at one binary path."""
 
-    return ProbReport(
-        timestamp=datetime.now(UTC).isoformat(),
-        probcli_version=init.version,
-        setsize=setsize,
-        checks=[init.check("init"), animate.check("animate"), coverage.check()],
-        operations=list(coverage.operations),
-        counter_example=None,
-        states_analysed=animate.states_analysed,
-        transitions_fired=animate.transitions_fired,
-    )
+    _binary: Path
+    __slots__ = ("_binary",)
 
+    def __new__(cls, binary: Path) -> Self:
+        """Bind the probcli executable at ``binary``."""
+        self = super().__new__(cls)
+        self._binary = binary
+        return self
 
-def run_model_check(
-    tex_path: Path, binary: Path, options: ProbOptions = _PROB_DEFAULTS
-) -> ProbReport:
-    """Run probcli -model_check and return a partial report."""
-    setsize = options.setsize
-    init = run_init(tex_path, binary, setsize)
-    checked = _run_probcli(binary, tex_path, _model_check_args(options))
-    coverage = checked.coverage()
+    # Self | None (PY-TS-14): None is the documented "probcli is not installed".
+    @classmethod
+    def locate(cls) -> Self | None:
+        """Return probcli where ``resolve_probcli`` finds it, or None when absent."""
+        binary = resolve_probcli()
+        return cls(binary) if binary is not None else None
 
-    return ProbReport(
-        timestamp=datetime.now(UTC).isoformat(),
-        probcli_version=init.version,
-        setsize=setsize,
-        checks=[init.check("init"), checked.check("model_check"), coverage.check()],
-        operations=list(coverage.operations),
-        counter_example=checked.counter_example(),
-        states_analysed=checked.states_analysed,
-        transitions_fired=checked.transitions_fired,
-    )
+    def init(self, tex_path: Path, setsize: int = 2) -> ProbOutput:
+        """Run probcli -init and return its output."""
+        return _SpecRun(self._binary, tex_path).output(_init_args(setsize))
 
+    def animate(
+        self, tex_path: Path, options: AnimateOptions = _ANIMATE_DEFAULTS, /
+    ) -> ProbReport:
+        """Run probcli -animate and return a partial report."""
+        setsize = options.setsize
+        run = _SpecRun(self._binary, tex_path)
+        init = run.output(_init_args(setsize))
+        animate = run.output([*options.animate_args(), _COVERAGE])
+        coverage = animate.coverage()
 
-def run_full_suite(
-    tex_path: Path, binary: Path, options: ProbOptions = _PROB_DEFAULTS
-) -> ProbReport:
-    """Run all five probcli checks and return a complete report."""
-    setsize = options.setsize
-    init = run_init(tex_path, binary, setsize)
-    animate = _run_probcli(
-        binary,
-        tex_path,
-        ["-animate", "20", "-p", "DEFAULT_SETSIZE", str(setsize)],
-    )
-    cbc_assert = _run_probcli(binary, tex_path, ["-cbc_assertions"])
-    cbc_dead = _run_probcli(binary, tex_path, ["-cbc_deadlock"])
-    checked = _run_probcli(binary, tex_path, _model_check_args(options))
+        return ProbReport(
+            timestamp=datetime.now(UTC).isoformat(),
+            probcli_version=init.version,
+            setsize=setsize,
+            checks=[init.check("init"), animate.check("animate"), coverage.check()],
+            operations=list(coverage.operations),
+            counter_example=None,
+            states_analysed=animate.states_analysed,
+            transitions_fired=animate.transitions_fired,
+        )
 
-    # The exhaustive model check is the run that decides coverage: it explores
-    # the whole reachable state space, so an operation it never fired is one no
-    # reachable state enables.
-    coverage = checked.coverage()
-    checks: list[CheckResult] = [
-        init.check("init"),
-        animate.check("animate"),
-        cbc_assert.check("cbc_assertions"),
-        cbc_dead.check("cbc_deadlock"),
-        checked.check("model_check"),
-        coverage.check(),
-    ]
+    def model_check(
+        self, tex_path: Path, options: ProbOptions = _PROB_DEFAULTS, /
+    ) -> ProbReport:
+        """Run probcli -model_check and return a partial report."""
+        setsize = options.setsize
+        run = _SpecRun(self._binary, tex_path)
+        init = run.output(_init_args(setsize))
+        checked = run.output(_model_check_args(options))
+        coverage = checked.coverage()
 
-    return ProbReport(
-        timestamp=datetime.now(UTC).isoformat(),
-        probcli_version=init.version,
-        setsize=setsize,
-        checks=checks,
-        operations=list(coverage.operations),
-        counter_example=checked.counter_example(),
-        states_analysed=checked.states_analysed,
-        transitions_fired=checked.transitions_fired,
-    )
+        return ProbReport(
+            timestamp=datetime.now(UTC).isoformat(),
+            probcli_version=init.version,
+            setsize=setsize,
+            checks=[
+                init.check("init"),
+                checked.check("model_check"),
+                coverage.check(),
+            ],
+            operations=list(coverage.operations),
+            counter_example=checked.counter_example(),
+            states_analysed=checked.states_analysed,
+            transitions_fired=checked.transitions_fired,
+        )
+
+    def full_suite(
+        self, tex_path: Path, options: ProbOptions = _PROB_DEFAULTS, /
+    ) -> ProbReport:
+        """Run all five probcli checks and return a complete report."""
+        setsize = options.setsize
+        run = _SpecRun(self._binary, tex_path)
+        init = run.output(_init_args(setsize))
+        animate = run.output(["-animate", "20", "-p", "DEFAULT_SETSIZE", str(setsize)])
+        cbc_assert = run.output(["-cbc_assertions"])
+        cbc_dead = run.output(["-cbc_deadlock"])
+        checked = run.output(_model_check_args(options))
+
+        # The exhaustive model check is the run that decides coverage: it explores
+        # the whole reachable state space, so an operation it never fired is one no
+        # reachable state enables.
+        coverage = checked.coverage()
+        checks: list[CheckResult] = [
+            init.check("init"),
+            animate.check("animate"),
+            cbc_assert.check("cbc_assertions"),
+            cbc_dead.check("cbc_deadlock"),
+            checked.check("model_check"),
+            coverage.check(),
+        ]
+
+        return ProbReport(
+            timestamp=datetime.now(UTC).isoformat(),
+            probcli_version=init.version,
+            setsize=setsize,
+            checks=checks,
+            operations=list(coverage.operations),
+            counter_example=checked.counter_example(),
+            states_analysed=checked.states_analysed,
+            transitions_fired=checked.transitions_fired,
+        )
