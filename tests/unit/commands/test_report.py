@@ -6,7 +6,7 @@ from pathlib import Path
 
 from punt_zspec.commands.report import ReportCommand
 from punt_zspec.commands.result import CommandFailure
-from punt_zspec.domain import CheckResult, CheckStatus, ProbReport
+from punt_zspec.domain.prob import CheckResult, CheckStatus, ProbReport
 
 
 def _sample_report() -> ProbReport:

@@ -8,8 +8,7 @@ import pytest
 
 from punt_zspec.commands.result import CommandFailure
 from punt_zspec.commands.test import TestCommand
-from punt_zspec.domain import ProbReport
-from punt_zspec.domain.prob import ProbOptions
+from punt_zspec.domain.prob import ProbOptions, ProbReport
 
 
 def _report() -> ProbReport:

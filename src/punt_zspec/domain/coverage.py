@@ -13,7 +13,7 @@ import re
 from itertools import takewhile
 from typing import Protocol, Self, final
 
-from punt_zspec.domain import CheckResult, CheckStatus, OperationCoverage
+from punt_zspec.domain.prob import CheckResult, CheckStatus, OperationCoverage
 
 # The census probcli prints under "Coverage:" when -coverage is passed. One
 # bracketed line: state totals, then COVERED_OPERATIONS (n) and

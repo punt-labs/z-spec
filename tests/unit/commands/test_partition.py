@@ -11,7 +11,7 @@ import pytest
 from punt_zspec.adapters.tools.report import partition_from_dict
 from punt_zspec.commands.partition import PartitionCommand, SavedReport
 from punt_zspec.commands.result import CommandFailure
-from punt_zspec.domain import PartitionReport
+from punt_zspec.domain.partition import PartitionReport
 
 _EMPTY_REPORT = PartitionReport(specification="s", timestamp="", operations=[])
 

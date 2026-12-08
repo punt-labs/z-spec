@@ -14,25 +14,27 @@ import logging
 from pathlib import Path
 from typing import Any
 
-from punt_zspec.domain import (
+from punt_zspec.domain.audit import (
     AuditConfidence,
     AuditConstraint,
     AuditReport,
     AuditSuggestion,
-    CheckResult,
-    CheckStatus,
-    CounterExample,
-    FuzzError,
-    FuzzResult,
-    OperationCoverage,
+)
+from punt_zspec.domain.fuzz import FuzzError, FuzzResult
+from punt_zspec.domain.partition import (
     OperationPartitions,
     Partition,
     PartitionReport,
     PartitionStatus,
-    ProbReport,
-    SpecReports,
-    TraceStep,
 )
+from punt_zspec.domain.prob import (
+    CheckResult,
+    CheckStatus,
+    OperationCoverage,
+    ProbReport,
+)
+from punt_zspec.domain.reports import SpecReports
+from punt_zspec.domain.trace import CounterExample, TraceStep
 
 logger = logging.getLogger(__name__)
 

@@ -23,24 +23,26 @@ from punt_zspec.adapters.tools.report import (
     save_partition,
     save_report,
 )
-from punt_zspec.domain import (
+from punt_zspec.domain.audit import (
     AuditConfidence,
     AuditConstraint,
     AuditReport,
     AuditSuggestion,
-    CheckResult,
-    CheckStatus,
-    CounterExample,
-    FuzzError,
-    FuzzResult,
-    OperationCoverage,
+)
+from punt_zspec.domain.fuzz import FuzzError, FuzzResult
+from punt_zspec.domain.partition import (
     OperationPartitions,
     Partition,
     PartitionReport,
     PartitionStatus,
-    ProbReport,
-    TraceStep,
 )
+from punt_zspec.domain.prob import (
+    CheckResult,
+    CheckStatus,
+    OperationCoverage,
+    ProbReport,
+)
+from punt_zspec.domain.trace import CounterExample, TraceStep
 
 if TYPE_CHECKING:
     import pytest

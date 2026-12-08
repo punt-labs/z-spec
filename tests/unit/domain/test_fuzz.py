@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from punt_zspec.domain import FuzzError, FuzzResult
+from punt_zspec.domain.fuzz import FuzzError, FuzzResult
 
 
 def test_to_dict_serializes_each_error() -> None:

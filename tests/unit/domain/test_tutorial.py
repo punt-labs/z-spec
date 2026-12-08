@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from punt_zspec.domain import Collection, Lesson
+from punt_zspec.domain.tutorial import Collection, Lesson
 
 
 def _lesson(title: str, order: int) -> Lesson:

@@ -6,8 +6,7 @@ from pathlib import Path
 from typing import Protocol, Self, final
 
 from punt_zspec.commands.result import CommandError, CommandFailure, CommandResult
-from punt_zspec.domain import ProbReport
-from punt_zspec.domain.prob import ProbOptions
+from punt_zspec.domain.prob import ProbOptions, ProbReport
 
 _DEFAULT_OPTIONS = ProbOptions()
 

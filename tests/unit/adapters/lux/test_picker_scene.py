@@ -7,7 +7,7 @@ from pathlib import Path
 from punt_lux.protocol import TabBarElement, TextElement
 
 from punt_zspec.adapters.lux.picker_scene import build_spec_picker
-from punt_zspec.domain import BlockKind, SpecModel, ZBlock
+from punt_zspec.domain.spec import BlockKind, SpecModel, ZBlock
 
 _ROOT = Path("/z-spec-fixtures/specs")  # absolute, outside the test cwd
 

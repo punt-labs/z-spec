@@ -4,13 +4,13 @@ from __future__ import annotations
 
 import pytest
 
-from punt_zspec.domain import BlockKind, ZBlock
 from punt_zspec.domain.parser import (
     SchemaBox,
     SpecText,
     latex_to_unicode,
     normalize_z_body,
 )
+from punt_zspec.domain.spec import BlockKind, ZBlock
 
 
 def test_latex_to_unicode_basic() -> None:

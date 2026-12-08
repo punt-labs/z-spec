@@ -16,13 +16,8 @@ from punt_zspec.adapters.lux.browser import (
     _apply_highlights,  # pyright: ignore[reportPrivateUsage]
     build_browser_scene,
 )
-from punt_zspec.domain import (
-    BlockKind,
-    Collection,
-    Lesson,
-    SpecModel,
-    ZBlock,
-)
+from punt_zspec.domain.spec import BlockKind, SpecModel, ZBlock
+from punt_zspec.domain.tutorial import Collection, Lesson
 
 
 def _make_collection(base_path: Path) -> Collection:

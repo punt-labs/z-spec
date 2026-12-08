@@ -14,28 +14,28 @@ from punt_lux.protocol import (
 )
 
 from punt_zspec.adapters.lux.applet import build_z_spec_scene
-from punt_zspec.domain import (
+from punt_zspec.domain.audit import (
     AuditConfidence,
     AuditConstraint,
     AuditReport,
     AuditSuggestion,
-    BlockKind,
-    CheckResult,
-    CheckStatus,
-    CounterExample,
-    FuzzError,
-    FuzzResult,
-    OperationCoverage,
+)
+from punt_zspec.domain.fuzz import FuzzError, FuzzResult
+from punt_zspec.domain.partition import (
     OperationPartitions,
     Partition,
     PartitionReport,
     PartitionStatus,
-    ProbReport,
-    SpecModel,
-    SpecReports,
-    TraceStep,
-    ZBlock,
 )
+from punt_zspec.domain.prob import (
+    CheckResult,
+    CheckStatus,
+    OperationCoverage,
+    ProbReport,
+)
+from punt_zspec.domain.reports import SpecReports
+from punt_zspec.domain.spec import BlockKind, SpecModel, ZBlock
+from punt_zspec.domain.trace import CounterExample, TraceStep
 
 
 def _reports(

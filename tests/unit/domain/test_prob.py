@@ -4,15 +4,15 @@ from __future__ import annotations
 
 import pytest
 
-from punt_zspec.domain import (
+from punt_zspec.domain.prob import (
+    AnimateOptions,
     CheckResult,
     CheckStatus,
-    CounterExample,
     OperationCoverage,
+    ProbOptions,
     ProbReport,
-    TraceStep,
 )
-from punt_zspec.domain.prob import AnimateOptions, ProbOptions
+from punt_zspec.domain.trace import CounterExample, TraceStep
 
 
 def test_prob_options_defaults() -> None:

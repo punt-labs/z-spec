@@ -12,7 +12,7 @@ from punt_zspec.adapters.tools.report import audit_from_dict
 from punt_zspec.commands.audit import AuditCommand
 from punt_zspec.commands.partition import SavedReport
 from punt_zspec.commands.result import CommandFailure
-from punt_zspec.domain import AuditReport
+from punt_zspec.domain.audit import AuditReport
 
 _EMPTY_REPORT = AuditReport(
     specification="s",

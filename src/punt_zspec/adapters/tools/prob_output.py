@@ -11,8 +11,9 @@ import re
 import subprocess
 from typing import ClassVar, Self, final
 
-from punt_zspec.domain import CheckResult, CheckStatus, CounterExample, TraceStep
 from punt_zspec.domain.coverage import Coverage, CoverageCensus
+from punt_zspec.domain.prob import CheckResult, CheckStatus
+from punt_zspec.domain.trace import CounterExample, TraceStep
 
 _STATES_RE = re.compile(r"States\s+analysed:\s*(\d+)")
 _TRANS_RE = re.compile(r"Transitions\s+fired:\s*(\d+)")

@@ -8,7 +8,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from punt_zspec.domain import FuzzError, FuzzResult
+from punt_zspec.domain.fuzz import FuzzError, FuzzResult
 
 # Error pattern: "file", line N, col N: message
 _ERROR_RE = re.compile(r'"[^"]*",\s*line\s+(\d+),\s*col\s+(\d+):\s*(.*)')

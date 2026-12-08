@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from punt_zspec.domain import EnablementAction, EnablementReport
+from punt_zspec.domain.enablement import EnablementAction, EnablementReport
 
 
 def _report(action: EnablementAction, *, enabled: bool) -> EnablementReport:

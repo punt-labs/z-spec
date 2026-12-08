@@ -20,13 +20,11 @@ from punt_lux.protocol.elements.table_flags import TableFlags
 
 from punt_zspec.adapters.lux.authored_tabs import AuthoredReportTabs
 from punt_zspec.adapters.tools.report import is_stale
-from punt_zspec.domain import (
-    FuzzResult,
-    ProbReport,
-    SpecModel,
-    SpecReports,
-)
+from punt_zspec.domain.fuzz import FuzzResult
 from punt_zspec.domain.parser import SchemaBox
+from punt_zspec.domain.prob import ProbReport
+from punt_zspec.domain.reports import SpecReports
+from punt_zspec.domain.spec import SpecModel
 
 # Substrings that trigger default-open for collapsing headers.
 _DEFAULT_OPEN_KEYWORDS = ("Type", "Constant", "State")

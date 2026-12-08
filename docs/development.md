@@ -179,7 +179,7 @@ Only `adapters/lux/` imports `punt_lux`.
 
 | Module | Responsibility |
 |--------|---------------|
-| `domain/__init__.py` | Domain types: `spec`, `fuzz`, `prob` (the ProB report, and the `ProbOptions` and `AnimateOptions` run settings that render as probcli arguments), `partition`, `audit`, `enablement`, `reports`, `trace`, `tutorial` |
+| `domain/{spec,fuzz,prob,partition,audit,enablement,reports,trace,tutorial}.py` | Domain types, each imported from the module that defines it; the package re-exports nothing. `prob` also holds the `ProbOptions` and `AnimateOptions` run settings, which render as probcli arguments |
 | `domain/parser.py` | LaTeX Z specification parser → `SpecModel`; `SchemaBox` draws a schema's box |
 | `domain/coverage.py` | probcli's operation census: which operations fired, and how often |
 | `domain/markdown_fence.py` | Classifies a Markdown document's lines as top-level or inside a code fence |

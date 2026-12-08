@@ -111,7 +111,7 @@ def test_report_missing() -> None:
 
 def test_report_found(tmp_path: Path) -> None:
     from punt_zspec.adapters.tools.report import save_report
-    from punt_zspec.domain import CheckResult, CheckStatus, ProbReport
+    from punt_zspec.domain.prob import CheckResult, CheckStatus, ProbReport
 
     tex = tmp_path / "spec.tex"
     tex.write_text("dummy")

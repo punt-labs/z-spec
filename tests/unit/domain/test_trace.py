@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from punt_zspec.domain import CounterExample, TraceStep
+from punt_zspec.domain.trace import CounterExample, TraceStep
 
 
 def test_trace_step_to_dict() -> None:

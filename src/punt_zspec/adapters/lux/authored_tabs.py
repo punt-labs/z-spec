@@ -14,7 +14,8 @@ from punt_lux.protocol import (
 )
 from punt_lux.protocol.elements.table_flags import TableFlags
 
-from punt_zspec.domain import AuditReport, PartitionReport
+from punt_zspec.domain.audit import AuditReport
+from punt_zspec.domain.partition import PartitionReport
 
 __all__ = ["AuthoredReportTabs"]
 

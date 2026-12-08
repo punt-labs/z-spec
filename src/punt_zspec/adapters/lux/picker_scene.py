@@ -20,7 +20,7 @@ from punt_zspec.adapters.tools.report import load_all_reports
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from punt_zspec.domain import SpecModel
+    from punt_zspec.domain.spec import SpecModel
 
 __all__ = ["SpecPickerBuilder", "build_spec_picker"]
 

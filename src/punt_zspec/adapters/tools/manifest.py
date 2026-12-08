@@ -6,7 +6,7 @@ import tomllib
 from pathlib import Path
 from typing import Any, final
 
-from punt_zspec.domain import Collection, Lesson
+from punt_zspec.domain.tutorial import Collection, Lesson
 
 
 @final

@@ -9,7 +9,7 @@ from punt_zspec.domain.parser import SpecText
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from punt_zspec.domain import SpecModel
+    from punt_zspec.domain.spec import SpecModel
 
 __all__ = ["SpecFile"]
 

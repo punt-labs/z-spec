@@ -21,7 +21,8 @@ from punt_lux.protocol import (
 from punt_lux.protocol.elements import Tab
 
 from punt_zspec.adapters.lux.applet import build_z_spec_scene
-from punt_zspec.domain import Collection, Lesson, SpecModel
+from punt_zspec.domain.spec import SpecModel
+from punt_zspec.domain.tutorial import Collection, Lesson
 
 
 def _apply_highlights(elements: list[Element], highlights: list[str]) -> list[Element]:

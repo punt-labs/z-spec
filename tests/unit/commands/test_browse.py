@@ -9,7 +9,8 @@ import pytest
 from punt_zspec.commands.browse import BrowseCommand, BrowseResult
 from punt_zspec.commands.result import CommandFailure
 from punt_zspec.commands.show import Display, DisplayError
-from punt_zspec.domain import Collection, Lesson, SpecModel
+from punt_zspec.domain.spec import SpecModel
+from punt_zspec.domain.tutorial import Collection, Lesson
 
 _SCENE = object()
 _MODEL = SpecModel(title="t", sections=[], blocks=[], source_path="01.tex")

@@ -8,7 +8,7 @@ from typing import Any, Protocol, Self, final
 
 from punt_zspec.commands.partition import SavedReport
 from punt_zspec.commands.result import CommandError, CommandFailure, CommandResult
-from punt_zspec.domain import AuditReport
+from punt_zspec.domain.audit import AuditReport
 
 
 class AuditParser(Protocol):

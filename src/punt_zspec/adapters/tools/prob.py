@@ -9,8 +9,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from punt_zspec.adapters.tools.prob_output import ProbOutput
-from punt_zspec.domain import CheckResult, ProbReport
-from punt_zspec.domain.prob import AnimateOptions, ProbOptions
+from punt_zspec.domain.prob import AnimateOptions, CheckResult, ProbOptions, ProbReport
 
 _PROB_DEFAULTS = ProbOptions()
 _ANIMATE_DEFAULTS = AnimateOptions()

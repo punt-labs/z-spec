@@ -8,7 +8,7 @@ import pytest
 
 from punt_zspec.commands.check import CheckCommand
 from punt_zspec.commands.result import CommandFailure
-from punt_zspec.domain import FuzzError, FuzzResult
+from punt_zspec.domain.fuzz import FuzzError, FuzzResult
 
 
 def _present() -> Path | None:

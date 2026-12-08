@@ -8,7 +8,8 @@ import pytest
 
 from punt_zspec.commands.result import CommandFailure
 from punt_zspec.commands.show import Display, DisplayError, DisplayResult, ShowCommand
-from punt_zspec.domain import SpecModel, SpecReports
+from punt_zspec.domain.reports import SpecReports
+from punt_zspec.domain.spec import SpecModel
 
 _SCENE = object()
 _MODEL = SpecModel(title="t", sections=[], blocks=[], source_path="s.tex")

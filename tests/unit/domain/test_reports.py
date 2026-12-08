@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from punt_zspec.domain import FuzzResult, SpecReports
+from punt_zspec.domain.fuzz import FuzzResult
+from punt_zspec.domain.reports import SpecReports
 
 
 def test_all_reports_absent_is_the_documented_contract() -> None:

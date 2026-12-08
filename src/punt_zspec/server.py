@@ -14,14 +14,15 @@ from punt_zspec import __version__
 from punt_zspec.adapters.telemetry.usage import Usage
 from punt_zspec.command_set import CommandSet
 from punt_zspec.commands.enablement import RepoEnablement
-from punt_zspec.domain import EnablementAction
+from punt_zspec.domain.enablement import EnablementAction
 from punt_zspec.enablement_wiring import RepoWiring
 from punt_zspec.server_context import ServerContext
 
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator
 
-    from punt_zspec.domain import Collection, SpecModel
+    from punt_zspec.domain.spec import SpecModel
+    from punt_zspec.domain.tutorial import Collection
 
 # The module's one public name: every tool is reached through the server, and
 # the lifespan is FastMCP's to call (PL-CU-3).

@@ -8,8 +8,7 @@ import pytest
 
 from punt_zspec.commands.animate import AnimateCommand
 from punt_zspec.commands.result import CommandFailure
-from punt_zspec.domain import ProbReport
-from punt_zspec.domain.prob import AnimateOptions
+from punt_zspec.domain.prob import AnimateOptions, ProbReport
 
 
 def _report() -> ProbReport:

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from punt_zspec.domain import BlockKind, SpecModel, ZBlock
+from punt_zspec.domain.spec import BlockKind, SpecModel, ZBlock
 
 
 def _block(name: str, section: str) -> ZBlock:

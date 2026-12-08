@@ -12,7 +12,7 @@ from punt_zspec.commands.enablement import (
     RepoEnablement,
 )
 from punt_zspec.commands.result import CommandFailure
-from punt_zspec.domain import EnablementAction
+from punt_zspec.domain.enablement import EnablementAction
 from punt_zspec.domain.markdown_fence import UnclosedFenceError
 from punt_zspec.enablement_wiring import RepoWiring
 

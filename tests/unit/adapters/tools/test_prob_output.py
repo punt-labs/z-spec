@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 
 from punt_zspec.adapters.tools.prob_output import ProbOutput
-from punt_zspec.domain import CheckStatus
+from punt_zspec.domain.prob import CheckStatus
 
 _FIXTURES = Path(__file__).resolve().parents[3] / "fixtures" / "probcli"
 

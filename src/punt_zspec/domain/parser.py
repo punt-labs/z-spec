@@ -6,7 +6,7 @@ import re
 from dataclasses import dataclass
 from typing import Self, final
 
-from punt_zspec.domain import BlockKind, SpecModel, ZBlock
+from punt_zspec.domain.spec import BlockKind, SpecModel, ZBlock
 
 # ---------------------------------------------------------------------------
 # LaTeX → Unicode translation table (BMP-safe)

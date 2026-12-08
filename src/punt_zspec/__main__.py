@@ -21,7 +21,9 @@ from punt_zspec.command_set import CommandSet
 if TYPE_CHECKING:
     from punt_zspec.adapters.telemetry.usage import Observation
     from punt_zspec.commands.result import CommandResult, JsonObject
-    from punt_zspec.domain import Collection, EnablementReport, SpecModel
+    from punt_zspec.domain.enablement import EnablementReport
+    from punt_zspec.domain.spec import SpecModel
+    from punt_zspec.domain.tutorial import Collection
 
 app = typer.Typer(
     name="z-spec",

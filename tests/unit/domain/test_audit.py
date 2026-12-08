@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from punt_zspec.domain import (
+from punt_zspec.domain.audit import (
     AuditConfidence,
     AuditConstraint,
     AuditReport,

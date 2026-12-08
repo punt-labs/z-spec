@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Self, final
 
 from punt_zspec.commands.result import CommandError, CommandFailure, CommandResult
-from punt_zspec.domain import EnablementAction, EnablementReport
+from punt_zspec.domain.enablement import EnablementAction, EnablementReport
 
 if TYPE_CHECKING:
     from collections.abc import Callable

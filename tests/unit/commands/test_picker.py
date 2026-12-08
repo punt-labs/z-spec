@@ -10,8 +10,7 @@ import pytest
 from punt_zspec.commands.picker import PickerCommand, PickerResult, SpecDirectory
 from punt_zspec.commands.result import CommandFailure
 from punt_zspec.commands.show import Display, DisplayError
-from punt_zspec.domain import SpecModel
-from punt_zspec.domain.spec import BlockKind, ZBlock
+from punt_zspec.domain.spec import BlockKind, SpecModel, ZBlock
 
 if TYPE_CHECKING:
     from punt_zspec.commands.picker import PickerSceneBuilder

@@ -22,8 +22,7 @@ from punt_zspec.adapters.tools.prob import (
     run_init,
     run_model_check,
 )
-from punt_zspec.domain import CheckStatus
-from punt_zspec.domain.prob import AnimateOptions, ProbOptions
+from punt_zspec.domain.prob import AnimateOptions, CheckStatus, ProbOptions
 
 _FIXTURES = Path(__file__).resolve().parents[3] / "fixtures" / "probcli"
 

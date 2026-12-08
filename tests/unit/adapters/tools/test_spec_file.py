@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Final
 
 from punt_zspec.adapters.tools.spec_file import SpecFile
-from punt_zspec.domain import BlockKind
+from punt_zspec.domain.spec import BlockKind
 
 _EXAMPLES: Final[Path] = Path(__file__).resolve().parents[4] / "examples"
 
