@@ -1,4 +1,4 @@
-"""Humble-object tests for ReportCommand — no disk I/O of real reports."""
+"""Humble-object tests for ReportCommand — an in-memory store, no I/O."""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ from pathlib import Path
 from punt_zspec.commands.report import ReportCommand
 from punt_zspec.commands.result import CommandFailure
 from punt_zspec.domain.prob import CheckResult, CheckStatus, ProbReport
+from tests.support.report_store import MemoryStore
 
 
 def _sample_report() -> ProbReport:
@@ -24,7 +25,7 @@ def _sample_report() -> ProbReport:
 
 def test_report_returns_loaded_report(spec: Path) -> None:
     report = _sample_report()
-    cmd = ReportCommand(load=lambda _s: report)
+    cmd = ReportCommand(store=MemoryStore[ProbReport](loads=(report,)))
 
     result = cmd.run(spec)
 
@@ -33,7 +34,7 @@ def test_report_returns_loaded_report(spec: Path) -> None:
 
 
 def test_report_missing_returns_failure(spec: Path) -> None:
-    cmd = ReportCommand(load=lambda _s: None)
+    cmd = ReportCommand(store=MemoryStore[ProbReport](loads=(None,)))
 
     result = cmd.run(spec)
 
@@ -47,7 +48,7 @@ def test_report_missing_returns_failure(spec: Path) -> None:
 
 def test_report_missing_message_uses_spec_name(tmp_path: Path) -> None:
     spec = tmp_path / "nested" / "deep.tex"
-    cmd = ReportCommand(load=lambda _s: None)
+    cmd = ReportCommand(store=MemoryStore[ProbReport](loads=(None,)))
 
     result = cmd.run(spec)
 
@@ -57,12 +58,8 @@ def test_report_missing_message_uses_spec_name(tmp_path: Path) -> None:
 
 
 def test_report_does_not_load_twice(spec: Path) -> None:
-    calls: list[Path] = []
+    store = MemoryStore[ProbReport](loads=(_sample_report(),))
 
-    def load(s: Path) -> ProbReport | None:
-        calls.append(s)
-        return _sample_report()
+    ReportCommand(store=store).run(spec)
 
-    ReportCommand(load=load).run(spec)
-
-    assert calls == [spec]
+    assert store.loads == [spec]

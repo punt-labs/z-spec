@@ -192,6 +192,7 @@ Only `adapters/lux/` imports `punt_lux`.
 | `commands/*.py` | One command per capability: `check`, `test`, `animate`, `model_check`, `report`, `doctor`, `partition`, `audit`, `show`, `browse`, `picker`, `enable`, `disable` |
 | `commands/enablement.py` | `RepoEnablement` — the one definition of `enable`/`disable` both surfaces route through, per punt-kit `tool-enable-disable.md` §2.14 |
 | `commands/guide_file.py`, `commands/import_line.py`, `commands/permission_rules.py` | The Protocols `RepoEnablement` writes through: the guide file, the `CLAUDE.md` import line, the settings rules |
+| `commands/report_store.py` | `ReportStore[T]` — the port a command decodes, saves and loads one kind of report through; `adapters/tools/report.py`'s `ReportKind` values implement it |
 | `commands/gate.py` | `EnablementGate` — declines every gated MCP tool where the repo's `enabled` marker is absent |
 | `commands/result.py` | `CommandResult` — the envelope every command returns |
 

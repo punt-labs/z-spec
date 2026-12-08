@@ -95,7 +95,7 @@ class CommandSet:
         from punt_zspec.adapters.tools.report import PROB_REPORT
         from punt_zspec.commands.report import ReportCommand
 
-        return ReportCommand(load=PROB_REPORT.load)
+        return ReportCommand(store=PROB_REPORT)
 
     @staticmethod
     def partition() -> PartitionCommand:
@@ -103,9 +103,7 @@ class CommandSet:
         from punt_zspec.adapters.tools.report import PARTITION_REPORT
         from punt_zspec.commands.partition import PartitionCommand
 
-        return PartitionCommand(
-            parse=PARTITION_REPORT.decode, persist=PARTITION_REPORT.save
-        )
+        return PartitionCommand(store=PARTITION_REPORT)
 
     @staticmethod
     def audit() -> AuditCommand:
@@ -113,7 +111,7 @@ class CommandSet:
         from punt_zspec.adapters.tools.report import AUDIT_REPORT
         from punt_zspec.commands.audit import AuditCommand
 
-        return AuditCommand(parse=AUDIT_REPORT.decode, persist=AUDIT_REPORT.save)
+        return AuditCommand(store=AUDIT_REPORT)
 
     @staticmethod
     def show(build: SpecSceneBuilder, display: Display) -> ShowCommand:

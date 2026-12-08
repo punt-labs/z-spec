@@ -1,4 +1,4 @@
-"""Humble-object tests for AuditCommand — injected parse/persist, no I/O."""
+"""Humble-object tests for AuditCommand — an in-memory store, no I/O."""
 
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ from punt_zspec.commands.audit import AuditCommand
 from punt_zspec.commands.partition import SavedReport
 from punt_zspec.commands.result import CommandFailure
 from punt_zspec.domain.audit import AuditReport
+from tests.support.report_store import MemoryStore
 
 _EMPTY_REPORT = AuditReport(
     specification="s",
@@ -23,33 +24,21 @@ _EMPTY_REPORT = AuditReport(
 )
 
 
-def _unreachable_parse(_data: dict[str, Any]) -> AuditReport:
-    pytest.fail("parser must not be called")
-
-
-def _unreachable_persist(_spec: Path, _report: AuditReport) -> Path:
-    pytest.fail("persister must not be called")
-
-
 def test_audit_persists_and_returns_ok(spec: Path) -> None:
-    saved: list[tuple[Path, AuditReport]] = []
-
-    def persist(s: Path, r: AuditReport) -> Path:
-        saved.append((s, r))
-        return s.parent / "s.audit.json"
-
-    cmd = AuditCommand(parse=lambda _d: _EMPTY_REPORT, persist=persist)
+    out = spec.parent / "s.audit.json"
+    store = MemoryStore[AuditReport](decode=lambda _d: _EMPTY_REPORT, saved_to=out)
+    cmd = AuditCommand(store=store)
 
     result = cmd.run(spec, json.dumps({"constraints": []}))
 
     assert result.is_ok
-    assert result.unwrap() == SavedReport(spec.parent / "s.audit.json")
-    assert saved == [(spec, _EMPTY_REPORT)]
+    assert result.unwrap() == SavedReport(out)
+    assert store.saves == [(spec, _EMPTY_REPORT)]
 
 
 def test_audit_spec_not_found(tmp_path: Path) -> None:
     missing = tmp_path / "nope.tex"
-    cmd = AuditCommand(parse=_unreachable_parse, persist=_unreachable_persist)
+    cmd = AuditCommand(store=MemoryStore[AuditReport]())
 
     result = cmd.run(missing, "{}")
 
@@ -60,7 +49,7 @@ def test_audit_spec_not_found(tmp_path: Path) -> None:
 
 
 def test_audit_invalid_json(spec: Path) -> None:
-    cmd = AuditCommand(parse=_unreachable_parse, persist=_unreachable_persist)
+    cmd = AuditCommand(store=MemoryStore[AuditReport]())
 
     result = cmd.run(spec, "{bad}")
 
@@ -72,10 +61,10 @@ def test_audit_invalid_json(spec: Path) -> None:
 
 
 def test_audit_invalid_schema(spec: Path) -> None:
-    def parse(_data: dict[str, Any]) -> AuditReport:
+    def decode(_data: dict[str, Any]) -> AuditReport:
         raise KeyError("constraints")
 
-    cmd = AuditCommand(parse=parse, persist=_unreachable_persist)
+    cmd = AuditCommand(store=MemoryStore[AuditReport](decode=decode))
 
     result = cmd.run(spec, "{}")
 
@@ -87,11 +76,11 @@ def test_audit_invalid_schema(spec: Path) -> None:
 
 @pytest.mark.parametrize("payload", ["[]", "null", '"x"', "3"])
 def test_audit_non_dict_json_is_invalid(spec: Path, payload: str) -> None:
-    # The real parser calls .get() on the parsed value; a non-dict raises
+    # The real decoder calls .get() on the parsed value; a non-dict raises
     # AttributeError, which the command must classify as invalid_report.
-    cmd = AuditCommand(parse=AUDIT_REPORT.decode, persist=_unreachable_persist)
+    store = MemoryStore[AuditReport](decode=AUDIT_REPORT.decode)
 
-    result = cmd.run(spec, payload)
+    result = AuditCommand(store=store).run(spec, payload)
 
     assert not result.is_ok
     error = result.error

@@ -1,4 +1,4 @@
-"""Humble-object tests for PartitionCommand — injected parse/persist, no I/O."""
+"""Humble-object tests for PartitionCommand — an in-memory store, no I/O."""
 
 from __future__ import annotations
 
@@ -12,46 +12,35 @@ from punt_zspec.adapters.tools.report import PARTITION_REPORT
 from punt_zspec.commands.partition import PartitionCommand, SavedReport
 from punt_zspec.commands.result import CommandFailure
 from punt_zspec.domain.partition import PartitionReport
+from tests.support.report_store import MemoryStore
 
 _EMPTY_REPORT = PartitionReport(specification="s", timestamp="", operations=[])
 
 
-def _unreachable_parse(_data: dict[str, Any]) -> PartitionReport:
-    pytest.fail("parser must not be called")
-
-
-def _unreachable_persist(_spec: Path, _report: PartitionReport) -> Path:
-    pytest.fail("persister must not be called")
-
-
 def test_partition_persists_and_returns_ok(spec: Path) -> None:
-    saved: list[tuple[Path, PartitionReport]] = []
-
-    def persist(s: Path, r: PartitionReport) -> Path:
-        saved.append((s, r))
-        return s.parent / "s.partition.json"
-
-    cmd = PartitionCommand(parse=lambda _d: _EMPTY_REPORT, persist=persist)
+    out = spec.parent / "s.partition.json"
+    store = MemoryStore[PartitionReport](decode=lambda _d: _EMPTY_REPORT, saved_to=out)
+    cmd = PartitionCommand(store=store)
 
     result = cmd.run(spec, json.dumps({"operations": []}))
 
     assert result.is_ok
-    assert result.unwrap() == SavedReport(spec.parent / "s.partition.json")
-    assert saved == [(spec, _EMPTY_REPORT)]
+    assert result.unwrap() == SavedReport(out)
+    assert store.saves == [(spec, _EMPTY_REPORT)]
 
 
 def test_partition_ok_wire_format(spec: Path) -> None:
     out = spec.parent / "s.partition.json"
-    cmd = PartitionCommand(parse=lambda _d: _EMPTY_REPORT, persist=lambda _s, _r: out)
+    store = MemoryStore[PartitionReport](decode=lambda _d: _EMPTY_REPORT, saved_to=out)
 
-    result = cmd.run(spec, "{}")
+    result = PartitionCommand(store=store).run(spec, "{}")
 
     assert result.to_json() == f'{{"ok": true, "path": "{out}"}}'
 
 
 def test_partition_spec_not_found(tmp_path: Path) -> None:
     missing = tmp_path / "nope.tex"
-    cmd = PartitionCommand(parse=_unreachable_parse, persist=_unreachable_persist)
+    cmd = PartitionCommand(store=MemoryStore[PartitionReport]())
 
     result = cmd.run(missing, "{}")
 
@@ -64,7 +53,7 @@ def test_partition_spec_not_found(tmp_path: Path) -> None:
 
 
 def test_partition_invalid_json(spec: Path) -> None:
-    cmd = PartitionCommand(parse=_unreachable_parse, persist=_unreachable_persist)
+    cmd = PartitionCommand(store=MemoryStore[PartitionReport]())
 
     result = cmd.run(spec, "not json")
 
@@ -76,10 +65,10 @@ def test_partition_invalid_json(spec: Path) -> None:
 
 
 def test_partition_invalid_schema(spec: Path) -> None:
-    def parse(_data: dict[str, Any]) -> PartitionReport:
+    def decode(_data: dict[str, Any]) -> PartitionReport:
         raise KeyError("operations")
 
-    cmd = PartitionCommand(parse=parse, persist=_unreachable_persist)
+    cmd = PartitionCommand(store=MemoryStore[PartitionReport](decode=decode))
 
     result = cmd.run(spec, "{}")
 
@@ -91,11 +80,11 @@ def test_partition_invalid_schema(spec: Path) -> None:
 
 @pytest.mark.parametrize("payload", ["[]", "null", '"x"', "3"])
 def test_partition_non_dict_json_is_invalid(spec: Path, payload: str) -> None:
-    # The real parser calls .get() on the parsed value; a non-dict raises
+    # The real decoder calls .get() on the parsed value; a non-dict raises
     # AttributeError, which the command must classify as invalid_report.
-    cmd = PartitionCommand(parse=PARTITION_REPORT.decode, persist=_unreachable_persist)
+    store = MemoryStore[PartitionReport](decode=PARTITION_REPORT.decode)
 
-    result = cmd.run(spec, payload)
+    result = PartitionCommand(store=store).run(spec, payload)
 
     assert not result.is_ok
     error = result.error

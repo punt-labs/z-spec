@@ -2,39 +2,33 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-from typing import Protocol, Self, final
+from typing import TYPE_CHECKING, Self, final
 
 from punt_zspec.commands.result import CommandError, CommandFailure, CommandResult
 from punt_zspec.domain.prob import ProbReport
 
+if TYPE_CHECKING:
+    from pathlib import Path
 
-class ReportLoader(Protocol):
-    """Load a saved report, or return None when none exists for the spec."""
-
-    # ProbReport | None (PY-TS-14): absence is the documented contract —
-    # a spec legitimately has no saved report yet.
-    def __call__(self, spec: Path, /) -> ProbReport | None:
-        """Return the report saved for ``spec``, or None when there is none."""
-        ...
+    from punt_zspec.commands.report_store import ReportStore
 
 
 @final
 class ReportCommand:
     """Return a spec's saved ProB report, or a report-missing failure."""
 
-    _load: ReportLoader
-    __slots__ = ("_load",)
+    _store: ReportStore[ProbReport]
+    __slots__ = ("_store",)
 
-    def __new__(cls, *, load: ReportLoader) -> Self:
-        """Inject the loader that reads the report saved beside a spec."""
+    def __new__(cls, *, store: ReportStore[ProbReport]) -> Self:
+        """Inject the store that reads the report saved beside a spec."""
         self = super().__new__(cls)
-        self._load = load
+        self._store = store
         return self
 
     def run(self, spec: Path) -> CommandResult[ProbReport]:
         """Return the saved report, or a report-missing failure."""
-        report = self._load(spec)
+        report = self._store.load(spec)
         if report is None:
             return CommandResult[ProbReport].failed(
                 CommandError(
