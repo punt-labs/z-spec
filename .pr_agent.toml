@@ -27,9 +27,9 @@ Do not grade PR titles, PR descriptions, commit messages, or CHANGELOG wording.
 Do not grade agent process rules from CLAUDE.md, AGENTS.md, or WORKFLOW.md (missions, issue tracking, review cycles, delegation).
 """
 smart_router_extra_instructions = """
-High risk: src/punt_zspec/prob.py and src/punt_zspec/fuzz.py (they spawn external binaries on user-supplied paths), src/punt_zspec/parser.py, src/punt_zspec/atomic_file.py,
-src/punt_zspec/claude_md.py and src/punt_zspec/commands/enable.py, disable.py, and enablement.py (they write into a user's repo and CLAUDE.md), src/punt_zspec/server.py (MCP tool surface),
-src/punt_zspec/lux/identity.py, plugin/hooks/*.sh, install.sh, and scripts/*.sh.
+High risk: src/punt_zspec/adapters/tools/prob.py and src/punt_zspec/adapters/tools/fuzz.py (they spawn external binaries on user-supplied paths), src/punt_zspec/domain/parser.py, src/punt_zspec/adapters/host/atomic_file.py,
+src/punt_zspec/adapters/host/claude_md.py and src/punt_zspec/commands/enable.py, disable.py, and enablement.py (they write into a user's repo and CLAUDE.md), src/punt_zspec/server.py (MCP tool surface),
+src/punt_zspec/adapters/lux/identity.py, plugin/hooks/*.sh, install.sh, and scripts/*.sh.
 Low risk: docs-only diffs (*.md, docs/, research/, prfaq.tex), the spec corpus and its teaching material (examples/, plugin/reference/, plugin/tutorials/, plugin/templates/), and test-only diffs (tests/).
 """
 

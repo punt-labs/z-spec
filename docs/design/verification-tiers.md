@@ -14,7 +14,7 @@ Measured on this tree:
 | Body of shipped behaviour | Size | Gated by |
 |---|---|---|
 | Python engine, `src/punt_zspec/` | 6,099 lines across 52 modules | `make check` tiers 1–4 |
-| Command prompts, `plugin/commands/*.md` (21 prod) | 8,750 lines / 34,513 words / 255,116 bytes | `check-dev-commands`, plus `tests/commands/test_prompt_contracts.py` |
+| Command prompts, `plugin/commands/*.md` (21 prod) | 8,750 lines / 34,513 words / 255,116 bytes | `check-dev-commands`, plus `tests/repo/test_prompt_contracts.py` |
 | `-dev` twins of the same | another 8,750 lines | `check-dev-commands` |
 | Z corpus, `examples/*.tex` | 8 specs | `make type` + `make test` |
 
@@ -31,7 +31,7 @@ were byte-identical, so the property-based driver could not assert the one
 property the harness exists for. `make check` was green throughout and always
 would have been.
 
-`tests/commands/test_prompt_contracts.py` (PR #97) closed the cheap half **for
+`tests/repo/test_prompt_contracts.py` (PR #97) closed the cheap half **for
 one command**: 48 deterministic cases asserting that a document specifying a
 protocol cannot contradict the worked examples of that protocol embedded in the
 same document. It costs nothing and it would have failed against the pre-fix
@@ -125,7 +125,7 @@ So a second axis, three values, and it is this axis the tier selection reads:
 
 | Oracle | Meaning | Example in this repo |
 |---|---|---|
-| **Exact** | a deterministic checker exists, is installed, and decides the whole artifact | `fuzz -t` on a `.tex`; `lake build` on `proofs/`; `partition_from_dict` on a report (`src/punt_zspec/commands/partition.py:66`) |
+| **Exact** | a deterministic checker exists, is installed, and decides the whole artifact | `fuzz -t` on a `.tex`; `lake build` on `proofs/`; `_partition_from_dict` on a report (`src/punt_zspec/adapters/tools/report.py`) |
 | **Structural** | deterministic predicates decide part of it; the rest is undecided | "the emitted Swift parses"; "every declared operation appears in the generated file" |
 | **Rubric** | only a judge, human or model, can score it | the narrative in an elaborated spec; `plugin/commands/help.md` |
 
@@ -158,7 +158,7 @@ written to that transition.
 
 Level 1, exact oracle, zero gap. Nothing in it calls a model. `parser.py`,
 `report.py`, `manifest.py`, `atomic_file.py`, `claude_md.py`, `gate.py`,
-`commands/*.py`, `types/*` are ordinary deterministic Python covered by tier 1.
+`commands/*.py`, `domain/*` are ordinary deterministic Python covered by tier 1.
 
 The verification-relevant fact is that this is the layer to which work should
 migrate. Every capability that lives here is a verification problem that no
@@ -169,7 +169,7 @@ longer exists.
 Level 1. They wrap tools that are themselves deterministic; a fuzz type error
 or an absent `probcli` is normal input, not an exception. `TESTING.md` already
 requires success / tool-absent / tool-failed coverage on each, and
-`tests/test_fuzz.py` and `tests/test_prob.py` patch `subprocess.run` against
+`tests/unit/adapters/tools/test_fuzz.py` and `tests/unit/adapters/tools/test_prob.py` patch `subprocess.run` against
 captured output.
 
 ### 3.3 The Z corpus — `examples/*.tex` (8 specs)
@@ -184,8 +184,10 @@ can be brought into.
 ### 3.4 The CLI and MCP surfaces — `__main__.py`, `server.py`
 
 Level 1, built at L1 and designed for L4 consumption — the post's building-block
-row, exactly. `tests/commands/test_parity.py` asserts the two surfaces resolve
-to one `Command`; `tests/e2e/test_installed_cli.py` and
+row, exactly. `tests/unit/commands/test_parity.py` asserts that every
+capability in `CAPABILITIES` has a registered CLI verb and MCP tool, and that
+neither surface registers a name the registry lacks; it compares names, not the
+command each name runs. Both surfaces build their commands from `CommandSet`; `tests/e2e/test_installed_cli.py` and
 `tests/e2e/test_installed_mcp.py` drive the installed artifact as a subprocess
 and over stdio.
 
@@ -285,7 +287,7 @@ The same split, stated generally:
 - **The model's own report is not evidence of either.** The prompt tells the
   model to run `lake build` and report; the test runs `lake build` itself.
 
-This is also the answer to why `tests/commands/test_prompt_contracts.py` is
+This is also the answer to why `tests/repo/test_prompt_contracts.py` is
 free (§12): a prompt document is an artifact too. Its execution is
 non-deterministic; the file on disk is not.
 
@@ -363,11 +365,11 @@ Ordered by ratio of verifiability bought to work required.
 
 1. `partition` (2,800 words) and `audit` (1,344 words) do all TTF decomposition
    and constraint extraction in the model; the Python layer only validates and
-   persists the JSON (`src/punt_zspec/commands/partition.py:57-81`). Tracker items
+   persists the JSON (`PartitionCommand` in `src/punt_zspec/commands/partition.py`). Tracker items
    `z-spec-l05` and `z-spec-oj3` propose moving the extraction into code. The
-   blocker is real and I will not understate it: `parse_spec`
-   (`src/punt_zspec/parser.py:192`) yields `ZBlock.predicates` as a raw string
-   (`src/punt_zspec/types/spec.py:26`), not a parsed predicate. Deterministic
+   blocker is real and I will not understate it: `SpecText.model()`
+   in `src/punt_zspec/domain/parser.py` yields `ZBlock.predicates` (in
+   `src/punt_zspec/domain/spec.py`) as a raw string, not a parsed predicate. Deterministic
    partition generation needs a Z predicate parser that does not exist. §14
    names the spike that would settle whether it is worth building.
 2. `check.md:44-75` — the animation-hint checklist is six patterns over LaTeX,
@@ -379,7 +381,7 @@ Ordered by ratio of verifiability bought to work required.
    blocker for `partition` and wave it away here.
 
    - **Four are decidable today**, by a lexical scan over the block text
-     `parse_spec` already yields: cross products of three or more types
+     `SpecText.model()` already yields: cross products of three or more types
      (`check.md:52`), quantifiers over a bare given type (`:54`), underscored
      free-type constructors (`:56`), and `\mu` inside a `\Delta`/`\Xi` schema
      (`:58`). Each is a pattern match against declared names, with no predicate
@@ -390,7 +392,7 @@ Ordered by ratio of verifiability bought to work required.
      cardinality bound." Pattern 6 (`:60`) must detect growth with no paired
      removal *in the same operation*, and follow boundedness transitively
      through a `\pfun` domain. Both are analyses over parsed predicates, and
-     `ZBlock.predicates` is a raw string (`types/spec.py:26`). They wait on the
+     `ZBlock.predicates` is a raw string (`domain/spec.py`). They wait on the
      same predicate-parser spike as `partition` and `audit` (§14 item 5).
 
    So: build the four now, behind the same linter; hold the two behind the
@@ -483,7 +485,7 @@ What that buys, in order of value:
 1. **The contract becomes checkable by the tool that ships it.** `fuzz -t`
    decides its types; `probcli -model_check` explores it. The repository's
    thesis is applied to the repository's own most defect-prone artifact.
-2. **`tests/commands/test_prompt_contracts.py` gets an authority.** Its
+2. **`tests/repo/test_prompt_contracts.py` gets an authority.** Its
    assertions are currently hand-written against prose
    (`test_prompt_contracts.py:107-138` requires `ok`, `state`, and a `reason`
    on rejections). With the Z spec in place, those assertions are a
@@ -496,8 +498,8 @@ What that buys, in order of value:
    Three prose copies is how the first divergence happened.
 
 I would like the prompt-contract assertions to be *generated* from the Z spec
-rather than transcribed. They cannot be, today: `parse_spec` yields predicates
-as raw LaTeX text (`parser.py:192`, `types/spec.py:26`), so nothing can turn
+rather than transcribed. They cannot be, today: `SpecText.model()` yields predicates
+as raw LaTeX text (`domain/parser.py`, `ZBlock.predicates` in `domain/spec.py`), so nothing can turn
 `ok! = zfalse` into a JSON key assertion. §14 records this as an open question
 with the spike that would answer it. Transcription with a cited authority is
 the currently-available form and it is a large improvement on transcription
@@ -950,7 +952,7 @@ not; nothing else is scheduled. If `prove` follows and `refine` never does, the
 tier was still worth building — and if the §5.1 pushdowns land, the population
 of candidates *shrinks*, which is the correct direction.
 
-## 12. Where `tests/commands/test_prompt_contracts.py` sits
+## 12. Where `tests/repo/test_prompt_contracts.py` sits
 
 It is not a new tier, and it is not "unit tests of Python." It is a **document
 conformance check**: an assertion about an artifact — a `.md` file, static data
@@ -1233,8 +1235,8 @@ implementation mission.
    project, timed, in the CI image.
 5. **Can tier 1 assertions be generated from a Z spec?** §6.2 wants
    `test_prompt_contracts.py` derived from `examples/oracle-protocol.tex` rather
-   than transcribed. `parse_spec` (`parser.py:192`) yields predicates as raw
-   LaTeX (`types/spec.py:26`), so today it cannot. **Evidence:** a spike parsing
+   than transcribed. `SpecText.model()` in `domain/parser.py` yields predicates as raw
+   LaTeX (`domain/spec.py`), so today it cannot. **Evidence:** a spike parsing
    the `\where` bodies of the 8 specs in `examples/` into a predicate AST,
    reporting the fraction handled. The same spike answers `z-spec-l05` and
    `z-spec-oj3` (§5.2 Tier B item 1) and the two undecidable animation-hint

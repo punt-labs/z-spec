@@ -6,22 +6,23 @@ import asyncio
 import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Literal, Self, final
 
 from mcp.server.fastmcp import FastMCP
 
 from punt_zspec import __version__
+from punt_zspec.adapters.telemetry.usage import Usage
 from punt_zspec.command_set import CommandSet
 from punt_zspec.commands.enablement import RepoEnablement
+from punt_zspec.domain.enablement import EnablementAction
 from punt_zspec.enablement_wiring import RepoWiring
 from punt_zspec.server_context import ServerContext
-from punt_zspec.types import EnablementAction
-from punt_zspec.usage import Usage
 
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator
 
-    from punt_zspec.types import Collection, SpecModel
+    from punt_zspec.domain.spec import SpecModel
+    from punt_zspec.domain.tutorial import Collection
 
 # The module's one public name: every tool is reached through the server, and
 # the lifespan is FastMCP's to call (PL-CU-3).
@@ -36,39 +37,49 @@ _USAGE = Usage("mcp")
 
 @asynccontextmanager
 async def lifespan(server: FastMCP) -> AsyncGenerator[None]:
-    """Delegate lifespan management to the process's shared server context.
+    """Run usage capture and the lux session for as long as the server runs.
 
-    A named module-level function, not a bare ``lifespan = _ctx.lifespan``
-    alias, for two reasons. Measured: the alias regresses this module's
-    avg_params from 1.87 (the committed baseline) to 1.93 — the OO ratchet
-    rules it out, not a style preference. Exported: ``lifespan`` is the one
-    name this module promises FastMCP and the plugin tests (PL-CU-3), and a
-    bound method borrowed from an internal singleton is a worse public
-    symbol than a plain function this module owns outright.
-
-    Usage capture lives exactly as long as the server, and its bounded flush
-    runs off the event loop.
+    ``lifespan`` is the one name this module promises FastMCP and the plugin
+    tests (PL-CU-3); FastMCP passes ``server``, which nothing here needs. The
+    lux session syncs its menu on entry and drains it on exit. Usage capture
+    lives exactly as long as the server, and its bounded flush runs off the
+    event loop.
     """
     logger.info("Started MCP server: version=%s", __version__)
     _USAGE.start()
     try:
-        async with _ctx.lifespan(server):
+        async with _ctx.session.lifespan():
             yield
     finally:
         await asyncio.to_thread(_USAGE.stop)
         logger.info("Stopped MCP server")
 
 
-mcp = FastMCP(
-    "zspec",
-    instructions=(
-        "Z specification toolkit. Use these tools to type-check Z specs "
-        "with fuzz, model-check with probcli, and display specs in lux."
-    ),
-    lifespan=lifespan,
-)
-if hasattr(mcp, "_mcp_server") and hasattr(mcp._mcp_server, "version"):  # pyright: ignore[reportPrivateUsage]
-    mcp._mcp_server.version = __version__  # pyright: ignore[reportPrivateUsage]
+@final
+class _ZSpecMCP(FastMCP[None]):
+    """The z-spec MCP server: FastMCP that reports z-spec's own version."""
+
+    @classmethod
+    def create(cls) -> Self:
+        """Build the server whose initialize reply names z-spec's version.
+
+        FastMCP takes no version, and without one the reply names the mcp
+        library's version as the server's. Its low-level server is the only
+        place to set it.
+        """
+        server = cls(
+            "zspec",
+            instructions=(
+                "Z specification toolkit. Use these tools to type-check Z specs "
+                "with fuzz, model-check with probcli, and display specs in lux."
+            ),
+            lifespan=lifespan,
+        )
+        server._mcp_server.version = __version__
+        return server
+
+
+mcp = _ZSpecMCP.create()
 
 
 # ---------------------------------------------------------------------------
@@ -111,7 +122,7 @@ def test(
     Returns:
         JSON report with all check results.
     """
-    from punt_zspec.commands.options import ProbOptions
+    from punt_zspec.domain.prob import ProbOptions
 
     options = ProbOptions(setsize=setsize, max_ops=max_ops, timeout_ms=timeout)
     with _USAGE.observe("test") as observed:
@@ -131,7 +142,7 @@ def animate(file: str, steps: int = 20, setsize: int = 2) -> str:
     Returns:
         JSON report with animation results.
     """
-    from punt_zspec.commands.options import AnimateOptions
+    from punt_zspec.domain.prob import AnimateOptions
 
     options = AnimateOptions(steps=steps, setsize=setsize)
     with _USAGE.observe("animate") as observed:
@@ -157,7 +168,7 @@ def model_check(
     Returns:
         JSON report with model checking results.
     """
-    from punt_zspec.commands.options import ProbOptions
+    from punt_zspec.domain.prob import ProbOptions
 
     options = ProbOptions(setsize=setsize, max_ops=max_ops, timeout_ms=timeout)
     with _USAGE.observe("model-check") as observed:
@@ -192,11 +203,11 @@ def show(file: str) -> str:
     Returns:
         JSON with ok (bool) and scene_id on success, or error.
     """
-    from punt_zspec.applet import build_z_spec_scene
+    from punt_zspec.adapters.lux.applet import build_z_spec_scene
 
     with _USAGE.observe("show") as observed:
         return observed.result(
-            CommandSet.show(build_z_spec_scene, _ctx.display).run(Path(file))
+            CommandSet.show(build_z_spec_scene, _ctx.session.display).run(Path(file))
         ).to_json()
 
 
@@ -249,13 +260,12 @@ def browse(manifest: str) -> str:
     Returns:
         JSON with ok (bool), total lessons, and collection title.
     """
-    from punt_zspec.browser import build_browser_scene
-    from punt_zspec.commands.browse import BrowseCommand
+    from punt_zspec.adapters.lux.browser import build_browser_scene
 
     def build(collection: Collection, specs: list[tuple[SpecModel, Path]]) -> object:
         return build_browser_scene(collection, specs)
 
-    command = BrowseCommand(build=build, display=_ctx.display)
+    command = CommandSet.browse(build, _ctx.session.display)
     with _USAGE.observe("browse") as observed:
         return observed.result(command.run(Path(manifest))).to_json()
 
@@ -276,11 +286,10 @@ def pick(directory: str = _ctx.project_dir) -> str:
     Returns:
         JSON with ok (bool), total specs, and scene_id on success, or error.
     """
-    from punt_zspec.commands.picker import PickerCommand
-    from punt_zspec.picker_scene import build_spec_picker
+    from punt_zspec.adapters.lux.picker_scene import build_spec_picker
 
     # build_spec_picker satisfies PickerSceneBuilder structurally — pass it directly.
-    command = PickerCommand(build=build_spec_picker, display=_ctx.display)
+    command = CommandSet.picker(build_spec_picker, _ctx.session.display)
     with _USAGE.observe("pick") as observed:
         return observed.result(command.run(Path(directory))).to_json()
 
@@ -318,10 +327,10 @@ async def enablement(
                 RepoEnablement.apply,
                 EnablementAction(action),
                 Path(directory),
-                RepoWiring.for_directory,
+                RepoWiring,
             )
         )
-        await _ctx.sync()
+        await _ctx.session.sync()
     return result.to_json()
 
 

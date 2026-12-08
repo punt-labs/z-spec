@@ -5,14 +5,14 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Self, final
 
 from punt_zspec.commands.enablement import RepoEnablement
-from punt_zspec.types import EnablementAction
+from punt_zspec.domain.enablement import EnablementAction
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
     from pathlib import Path
 
+    from punt_zspec.commands.repo_locator import RepoLocator
     from punt_zspec.commands.result import CommandResult
-    from punt_zspec.types import EnablementReport
+    from punt_zspec.domain.enablement import EnablementReport
 
 
 @final
@@ -24,13 +24,13 @@ class DisableCommand:
     explicit purge may delete deposited content, and z-spec ships no purge.
     """
 
-    _wire: Callable[[Path], RepoEnablement]
-    __slots__ = ("_wire",)
+    _repos: RepoLocator
+    __slots__ = ("_repos",)
 
-    def __new__(cls, wire: Callable[[Path], RepoEnablement]) -> Self:
-        """Act on the repository *wire* builds from the given directory."""
+    def __new__(cls, repos: RepoLocator) -> Self:
+        """Act on the repository *repos* finds for the given directory."""
         self = super().__new__(cls)
-        self._wire = wire
+        self._repos = repos
         return self
 
     def run(self, directory: Path) -> CommandResult[EnablementReport]:
@@ -39,4 +39,4 @@ class DisableCommand:
         Idempotent on a repo that was never enabled: both removals are no-ops
         and the report records the off state.
         """
-        return RepoEnablement.apply(EnablementAction.disable, directory, self._wire)
+        return RepoEnablement.apply(EnablementAction.disable, directory, self._repos)

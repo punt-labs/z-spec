@@ -1,14 +1,1 @@
-{
-  "punt_zspec.commands.browse": [
-    "punt_zspec.manifest"
-  ],
-  "punt_zspec.parser": [
-    "pathlib"
-  ],
-  "punt_zspec.types.enablement": [
-    "pathlib"
-  ],
-  "punt_zspec.types.tutorial": [
-    "pathlib"
-  ]
-}
+{}

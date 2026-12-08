@@ -12,8 +12,8 @@ lux implementation details.
 ## Commands
 
 Each command validates its inputs, runs the binary or store, and returns a
-`CommandResult`. The CLI and MCP surfaces both resolve them from
-`CAPABILITIES`.
+`CommandResult`. The CLI and MCP surfaces both build them from `CommandSet`;
+`CAPABILITIES` names each capability's CLI verb and MCP tool.
 
 ::: punt_zspec.commands.registry.CAPABILITIES
 
@@ -55,54 +55,54 @@ Each command validates its inputs, runs the binary or store, and returns a
 
 ## Domain types
 
-::: punt_zspec.types
+::: punt_zspec.domain
     options:
       members: false
 
-::: punt_zspec.types.fuzz.FuzzResult
+::: punt_zspec.domain.fuzz.FuzzResult
 
-::: punt_zspec.types.fuzz.FuzzError
+::: punt_zspec.domain.fuzz.FuzzError
 
-::: punt_zspec.types.prob.ProbReport
+::: punt_zspec.domain.prob.ProbReport
 
-::: punt_zspec.types.prob.CheckResult
+::: punt_zspec.domain.prob.CheckResult
 
-::: punt_zspec.types.prob.CheckStatus
+::: punt_zspec.domain.prob.CheckStatus
 
-::: punt_zspec.types.prob.OperationCoverage
+::: punt_zspec.domain.prob.OperationCoverage
 
-::: punt_zspec.types.trace.CounterExample
+::: punt_zspec.domain.trace.CounterExample
 
-::: punt_zspec.types.trace.TraceStep
+::: punt_zspec.domain.trace.TraceStep
 
-::: punt_zspec.types.partition.PartitionReport
+::: punt_zspec.domain.partition.PartitionReport
 
-::: punt_zspec.types.partition.OperationPartitions
+::: punt_zspec.domain.partition.OperationPartitions
 
-::: punt_zspec.types.partition.Partition
+::: punt_zspec.domain.partition.Partition
 
-::: punt_zspec.types.partition.PartitionStatus
+::: punt_zspec.domain.partition.PartitionStatus
 
-::: punt_zspec.types.audit.AuditReport
+::: punt_zspec.domain.audit.AuditReport
 
-::: punt_zspec.types.audit.AuditConstraint
+::: punt_zspec.domain.audit.AuditConstraint
 
-::: punt_zspec.types.audit.AuditSuggestion
+::: punt_zspec.domain.audit.AuditSuggestion
 
-::: punt_zspec.types.audit.AuditConfidence
+::: punt_zspec.domain.audit.AuditConfidence
 
-::: punt_zspec.types.spec.SpecModel
+::: punt_zspec.domain.spec.SpecModel
 
-::: punt_zspec.types.spec.ZBlock
+::: punt_zspec.domain.spec.ZBlock
 
-::: punt_zspec.types.spec.BlockKind
+::: punt_zspec.domain.spec.BlockKind
 
-::: punt_zspec.types.reports.SpecReports
+::: punt_zspec.domain.reports.SpecReports
 
-::: punt_zspec.types.enablement.EnablementReport
+::: punt_zspec.domain.enablement.EnablementReport
 
-::: punt_zspec.types.enablement.EnablementAction
+::: punt_zspec.domain.enablement.EnablementAction
 
-::: punt_zspec.types.tutorial.Collection
+::: punt_zspec.domain.tutorial.Collection
 
-::: punt_zspec.types.tutorial.Lesson
+::: punt_zspec.domain.tutorial.Lesson

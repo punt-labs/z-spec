@@ -5,20 +5,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import final
 
-from punt_zspec.commands.animate import AnimateCommand
-from punt_zspec.commands.audit import AuditCommand
-from punt_zspec.commands.browse import BrowseCommand
-from punt_zspec.commands.check import CheckCommand
-from punt_zspec.commands.disable import DisableCommand
-from punt_zspec.commands.doctor import DoctorCommand
-from punt_zspec.commands.enable import EnableCommand
-from punt_zspec.commands.model_check import ModelCheckCommand
-from punt_zspec.commands.partition import PartitionCommand
-from punt_zspec.commands.picker import PickerCommand
-from punt_zspec.commands.report import ReportCommand
-from punt_zspec.commands.show import ShowCommand
-from punt_zspec.commands.test import TestCommand
-
 
 @final
 @dataclass(frozen=True, slots=True)
@@ -35,23 +21,22 @@ class Capability:
     """
 
     name: str  # canonical id, e.g. "partition"
-    command: type  # the @final command class
     cli_verb: str  # Typer command name, e.g. "partition"
     mcp_tool: str  # FastMCP tool name, e.g. "partition"
 
 
 CAPABILITIES: tuple[Capability, ...] = (
-    Capability("check", CheckCommand, "check", "check"),
-    Capability("test", TestCommand, "test", "test"),
-    Capability("animate", AnimateCommand, "animate", "animate"),
-    Capability("model-check", ModelCheckCommand, "model-check", "model_check"),
-    Capability("report", ReportCommand, "report", "report"),
-    Capability("doctor", DoctorCommand, "doctor", "doctor"),
-    Capability("partition", PartitionCommand, "partition", "partition"),
-    Capability("audit", AuditCommand, "audit", "audit"),
-    Capability("show", ShowCommand, "show", "show"),
-    Capability("browse", BrowseCommand, "browse", "browse"),
-    Capability("pick", PickerCommand, "pick", "pick"),
-    Capability("enable", EnableCommand, "enable", "enablement"),
-    Capability("disable", DisableCommand, "disable", "enablement"),
+    Capability("check", "check", "check"),
+    Capability("test", "test", "test"),
+    Capability("animate", "animate", "animate"),
+    Capability("model-check", "model-check", "model_check"),
+    Capability("report", "report", "report"),
+    Capability("doctor", "doctor", "doctor"),
+    Capability("partition", "partition", "partition"),
+    Capability("audit", "audit", "audit"),
+    Capability("show", "show", "show"),
+    Capability("browse", "browse", "browse"),
+    Capability("pick", "pick", "pick"),
+    Capability("enable", "enable", "enablement"),
+    Capability("disable", "disable", "enablement"),
 )

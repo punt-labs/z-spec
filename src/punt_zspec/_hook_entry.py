@@ -8,7 +8,10 @@ import sys
 from enum import StrEnum
 from typing import final
 
-from punt_zspec.logging_config import DiagnosticLog, LoggingSetupError
+from punt_zspec.adapters.telemetry.logging_config import (
+    DiagnosticLog,
+    LoggingSetupError,
+)
 
 logger = logging.getLogger(__name__)
 

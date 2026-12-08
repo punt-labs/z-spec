@@ -2,87 +2,41 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-from typing import Protocol, Self, final
+from typing import TYPE_CHECKING, Self, final
 
-from punt_zspec.commands.options import ProbOptions
 from punt_zspec.commands.result import CommandError, CommandFailure, CommandResult
-from punt_zspec.types import ProbReport
+from punt_zspec.domain.prob import ProbOptions, ProbReport
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from punt_zspec.commands.locators import ProbLocator
+    from punt_zspec.commands.report_store import ReportStore
 
 _DEFAULT_OPTIONS = ProbOptions()
 
 
-class ProbResolver(Protocol):
-    """Locate the probcli binary, or return None when it is absent."""
-
-    # Path | None (PY-TS-14): None is a real state — probcli is not installed.
-    def __call__(self) -> Path | None:
-        """Return the probcli path, or None when probcli is not installed."""
-        ...
-
-
-class SuiteRunner(Protocol):
-    """Run the full probcli suite and return the resulting report."""
-
-    def __call__(
-        self,
-        spec: Path,
-        binary: Path,
-        /,
-        *,
-        setsize: int,
-        max_ops: int,
-        timeout_ms: int,
-    ) -> ProbReport:
-        """Run the full suite on ``spec`` with ``binary`` and return the report.
-
-        Args:
-            spec: The Z specification to test.
-            binary: The probcli executable.
-            setsize: The cardinality probcli gives each deferred given set.
-            max_ops: probcli's ``MAX_OPERATIONS`` per state.
-            timeout_ms: probcli's ``TIME_OUT`` for one internal computation.
-        """
-        ...
-
-
-class ReportPersister(Protocol):
-    """Persist a ProB report alongside its spec and return the written path."""
-
-    def __call__(self, spec: Path, report: ProbReport, /) -> Path:
-        """Write ``report`` beside ``spec`` and return the written path."""
-        ...
-
-
 @final
 class TestCommand:
-    """Resolve probcli, run the full suite, and persist the report."""
+    """Run the full probcli suite on a spec and persist the report."""
 
     # The name matches pytest's Test* collection pattern; this is a domain
     # command, not a test case, so opt out of collection.
     __test__ = False
 
-    _resolve: ProbResolver
-    _run: SuiteRunner
-    _persist: ReportPersister
-    __slots__ = ("_persist", "_resolve", "_run")
+    _prob: ProbLocator
+    _store: ReportStore[ProbReport]
+    __slots__ = ("_prob", "_store")
 
-    def __new__(
-        cls,
-        *,
-        persist: ReportPersister,
-        resolve: ProbResolver,
-        run: SuiteRunner,
-    ) -> Self:
-        """Inject the probcli resolver, the suite runner, and the report store.
+    def __new__(cls, *, prob: ProbLocator, store: ReportStore[ProbReport]) -> Self:
+        """Inject the probcli locator and the report store.
 
-        All three are adapters the application ring may not import, so the
-        caller supplies them.
+        Both are adapters the application ring may not import, so the caller
+        supplies them.
         """
         self = super().__new__(cls)
-        self._resolve = resolve
-        self._run = run
-        self._persist = persist
+        self._prob = prob
+        self._store = store
         return self
 
     def run(
@@ -95,8 +49,8 @@ class TestCommand:
                     CommandFailure.spec_not_found, f"Spec file not found: {spec}"
                 )
             )
-        binary = self._resolve()
-        if binary is None:
+        prob = self._prob.locate()
+        if prob is None:
             return CommandResult[ProbReport].failed(
                 CommandError(
                     CommandFailure.binary_missing,
@@ -104,12 +58,6 @@ class TestCommand:
                     hint="Set $PROBCLI or add probcli to PATH.",
                 )
             )
-        report = self._run(
-            spec,
-            binary,
-            setsize=options.setsize,
-            max_ops=options.max_ops,
-            timeout_ms=options.timeout_ms,
-        )
-        self._persist(spec, report)
+        report = prob.full_suite(spec, options)
+        self._store.save(spec, report)
         return CommandResult.checked(report)

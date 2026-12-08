@@ -10,14 +10,20 @@ from typing import TYPE_CHECKING, Annotated
 import typer
 
 from punt_zspec import __version__
+from punt_zspec.adapters.telemetry.logging_config import (
+    DiagnosticLog,
+    LoggingSetupError,
+    Role,
+)
+from punt_zspec.adapters.telemetry.usage import Usage
 from punt_zspec.command_set import CommandSet
-from punt_zspec.logging_config import DiagnosticLog, LoggingSetupError, Role
-from punt_zspec.usage import Usage
 
 if TYPE_CHECKING:
+    from punt_zspec.adapters.telemetry.usage import Observation
     from punt_zspec.commands.result import CommandResult, JsonObject
-    from punt_zspec.types import Collection, EnablementReport, SpecModel
-    from punt_zspec.usage import Observation
+    from punt_zspec.domain.enablement import EnablementReport
+    from punt_zspec.domain.spec import SpecModel
+    from punt_zspec.domain.tutorial import Collection
 
 app = typer.Typer(
     name="z-spec",
@@ -127,7 +133,7 @@ def test(
     ] = 30000,
 ) -> None:
     """Run full probcli test suite and save report."""
-    from punt_zspec.commands.options import ProbOptions
+    from punt_zspec.domain.prob import ProbOptions
 
     options = ProbOptions(setsize=setsize, max_ops=max_ops, timeout_ms=timeout)
     with _USAGE.observe("test") as observed:
@@ -147,7 +153,7 @@ def animate(
     ] = 2,
 ) -> None:
     """Animate a Z specification with probcli."""
-    from punt_zspec.commands.options import AnimateOptions
+    from punt_zspec.domain.prob import AnimateOptions
 
     with _USAGE.observe("animate") as observed:
         result = observed.result(
@@ -171,7 +177,7 @@ def model_check(
     ] = 30000,
 ) -> None:
     """Model-check a Z specification with probcli."""
-    from punt_zspec.commands.options import ProbOptions
+    from punt_zspec.domain.prob import ProbOptions
 
     options = ProbOptions(setsize=setsize, max_ops=max_ops, timeout_ms=timeout)
     with _USAGE.observe("model-check") as observed:
@@ -189,11 +195,7 @@ def report(
     """Load and display an existing report."""
     with _USAGE.observe("report") as observed:
         result = observed.result(CommandSet.report().run(file))
-    err = result.error
-    if err is not None:
-        typer.echo(err.message, err=True)
-        raise typer.Exit(1)
-    typer.echo(json.dumps(result.unwrap().to_dict(), indent=2))
+    typer.echo(json.dumps(_payload(result, hint=True).to_dict(), indent=2))
 
 
 @app.command()
@@ -225,8 +227,8 @@ def show(
     file: Annotated[Path, _TEX_ARG],
 ) -> None:
     """Display a Z specification and its reports in lux."""
-    from punt_zspec.applet import build_z_spec_scene
-    from punt_zspec.display import LuxDisplay
+    from punt_zspec.adapters.lux.applet import build_z_spec_scene
+    from punt_zspec.adapters.lux.display import LuxDisplay
 
     with _USAGE.observe("show") as observed:
         result = observed.result(
@@ -241,17 +243,14 @@ def browse(
     manifest: Annotated[Path, _TOML_ARG],
 ) -> None:
     """Open a Z spec collection in the tutorial browser."""
-    from punt_zspec.browser import build_browser_scene
-    from punt_zspec.commands.browse import BrowseCommand
-    from punt_zspec.display import LuxDisplay
+    from punt_zspec.adapters.lux.browser import build_browser_scene
+    from punt_zspec.adapters.lux.display import LuxDisplay
 
     def build(collection: Collection, specs: list[tuple[SpecModel, Path]]) -> object:
         return build_browser_scene(collection, specs)
 
     with _USAGE.observe("browse") as observed:
-        result = observed.result(
-            BrowseCommand(build=build, display=LuxDisplay()).run(manifest)
-        )
+        result = observed.result(CommandSet.browse(build, LuxDisplay()).run(manifest))
     _payload(result)
     typer.echo(result.to_json())
 
@@ -269,14 +268,13 @@ def pick(
     ] = Path(),
 ) -> None:
     """Discover a directory's Z specs and display them in a picker."""
-    from punt_zspec.commands.picker import PickerCommand
-    from punt_zspec.display import LuxDisplay
-    from punt_zspec.picker_scene import build_spec_picker
+    from punt_zspec.adapters.lux.display import LuxDisplay
+    from punt_zspec.adapters.lux.picker_scene import build_spec_picker
 
     # build_spec_picker satisfies PickerSceneBuilder structurally — pass it directly.
     with _USAGE.observe("pick") as observed:
         result = observed.result(
-            PickerCommand(build=build_spec_picker, display=LuxDisplay()).run(directory)
+            CommandSet.picker(build_spec_picker, LuxDisplay()).run(directory)
         )
     _payload(result)
     typer.echo(result.to_json())
@@ -327,7 +325,7 @@ def enable(
     from punt_zspec.enablement_wiring import RepoWiring
 
     with _USAGE.observe("enable") as observed:
-        result = observed.result(EnableCommand(RepoWiring.for_directory).run(directory))
+        result = observed.result(EnableCommand(RepoWiring).run(directory))
     _echo_enablement(result)
 
 
@@ -340,9 +338,7 @@ def disable(
     from punt_zspec.enablement_wiring import RepoWiring
 
     with _USAGE.observe("disable") as observed:
-        result = observed.result(
-            DisableCommand(RepoWiring.for_directory).run(directory)
-        )
+        result = observed.result(DisableCommand(RepoWiring).run(directory))
     _echo_enablement(result)
 
 

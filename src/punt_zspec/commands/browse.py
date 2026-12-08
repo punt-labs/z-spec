@@ -8,9 +8,8 @@ from typing import Any, Protocol, Self, final
 
 from punt_zspec.commands.result import CommandError, CommandFailure, CommandResult
 from punt_zspec.commands.show import Display, DisplayError, SpecParser
-from punt_zspec.manifest import parse_manifest
-from punt_zspec.parser import parse_spec
-from punt_zspec.types import Collection, SpecModel
+from punt_zspec.domain.spec import SpecModel
+from punt_zspec.domain.tutorial import Collection
 
 
 class ManifestParser(Protocol):
@@ -64,10 +63,11 @@ class BrowseCommand:
         cls,
         build: BrowseSceneBuilder,
         display: Display,
-        parse_manifest: ManifestParser = parse_manifest,
-        parse_spec: SpecParser = parse_spec,
+        *,
+        parse_manifest: ManifestParser,
+        parse_spec: SpecParser,
     ) -> Self:
-        """Inject the collaborators; the defaults render on the lux Hub."""
+        """Inject the scene builder, the display and both parsers."""
         self = super().__new__(cls)
         self._build = build
         self._display = display
@@ -103,7 +103,7 @@ class BrowseCommand:
             collection = self._parse_manifest(manifest)
             specs: list[tuple[SpecModel, Path]] = []
             for lesson in collection.lessons:
-                tex = collection.base_path / lesson.spec_path
+                tex = Path(collection.base_path) / lesson.spec_path
                 if not tex.is_file():
                     return CommandResult[BrowseResult].failed(
                         CommandError(

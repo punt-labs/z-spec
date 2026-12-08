@@ -9,9 +9,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, final
 
-from punt_zspec.atomic_file import AtomicFile
-from punt_zspec.claude_md import ClaudeMdImport
-from punt_zspec.claude_settings import SettingsRules
+from punt_zspec.adapters.host.atomic_file import AtomicFile
+from punt_zspec.adapters.host.claude_md import ClaudeMdImport
+from punt_zspec.adapters.host.claude_settings import SettingsRules
 from punt_zspec.commands.enablement import (
     IMPORT_LINE,
     SUBTREE,

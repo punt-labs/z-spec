@@ -5,10 +5,13 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Protocol, Self, final
+from typing import TYPE_CHECKING, Any, Self, final
 
 from punt_zspec.commands.result import CommandError, CommandFailure, CommandResult
-from punt_zspec.types import PartitionReport
+
+if TYPE_CHECKING:
+    from punt_zspec.commands.report_store import ReportStore
+    from punt_zspec.domain.partition import PartitionReport
 
 
 @final
@@ -23,46 +26,17 @@ class SavedReport:
         return {"ok": True, "path": str(self.path)}
 
 
-class PartitionParser(Protocol):
-    """Validate a wire dict into a PartitionReport, raising on bad shape."""
-
-    # dict[str, Any] (PY-TS-14): JSON wire boundary — json.loads yields this.
-    def __call__(self, data: dict[str, Any], /) -> PartitionReport:
-        """Build a PartitionReport from wire ``data``.
-
-        Raises:
-            KeyError: A required field is missing.
-            ValueError: A field holds an unknown enumeration value.
-        """
-        ...
-
-
-class PartitionPersister(Protocol):
-    """Persist a partition report beside its spec and return the written path."""
-
-    def __call__(self, spec: Path, report: PartitionReport, /) -> Path:
-        """Write ``report`` beside ``spec`` and return the written path."""
-        ...
-
-
 @final
 class PartitionCommand:
     """Parse an authored partition report and persist it beside the spec."""
 
-    _parse: PartitionParser
-    _persist: PartitionPersister
-    __slots__ = ("_parse", "_persist")
+    _store: ReportStore[PartitionReport]
+    __slots__ = ("_store",)
 
-    def __new__(
-        cls,
-        *,
-        parse: PartitionParser,
-        persist: PartitionPersister,
-    ) -> Self:
-        """Inject the parser and the store that writes the report."""
+    def __new__(cls, *, store: ReportStore[PartitionReport]) -> Self:
+        """Inject the store that decodes and writes partition reports."""
         self = super().__new__(cls)
-        self._parse = parse
-        self._persist = persist
+        self._store = store
         return self
 
     def run(self, spec: Path, report_json: str) -> CommandResult[SavedReport]:
@@ -74,7 +48,7 @@ class PartitionCommand:
                 )
             )
         try:  # PY-EH-5 exception: json + wire-schema decode is an I/O boundary
-            report = self._parse(json.loads(report_json))
+            report = self._store.decode(json.loads(report_json))
         except (
             json.JSONDecodeError,
             KeyError,
@@ -88,5 +62,5 @@ class PartitionCommand:
                     f"Invalid partition report: {exc}",
                 )
             )
-        out = self._persist(spec, report)
+        out = self._store.save(spec, report)
         return CommandResult.ok(SavedReport(out))

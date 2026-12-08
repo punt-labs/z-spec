@@ -9,3 +9,16 @@
 {"ts":"2026-12-07T12:21:23Z","commit":"aa9cff8","source":null,"modules_scanned":69,"violations":6,"verdict":"pass","added":[],"removed":["punt_zspec.commands.enablement -> punt_zspec.atomic_file"]}
 {"ts":"2026-12-07T12:38:16Z","commit":"3f7dca8","source":null,"modules_scanned":70,"violations":5,"verdict":"pass","added":[],"removed":["punt_zspec.commands.enablement -> punt_zspec.claude_md"]}
 {"ts":"2026-12-07T12:48:38Z","commit":"5579d8c","source":null,"modules_scanned":71,"violations":4,"verdict":"pass","added":[],"removed":["punt_zspec.commands.enablement -> punt_zspec.claude_settings"]}
+{"ts":"2026-12-07T15:58:42Z","commit":"707862b","source":null,"modules_scanned":71,"violations":3,"verdict":"pass","added":[],"removed":["punt_zspec.commands.browse -> punt_zspec.manifest"]}
+{"ts":"2026-12-07T16:16:21Z","commit":"b6971a6","source":null,"modules_scanned":72,"violations":2,"verdict":"pass","added":[],"removed":["punt_zspec.parser -> pathlib"]}
+{"ts":"2026-12-07T22:35:36Z","commit":"0204ddd","source":null,"modules_scanned":72,"violations":1,"verdict":"pass","added":[],"removed":["punt_zspec.types.enablement -> pathlib"]}
+{"ts":"2026-12-07T22:40:08Z","commit":"25f8d72","source":null,"modules_scanned":72,"violations":0,"verdict":"pass","added":[],"removed":["punt_zspec.types.tutorial -> pathlib"]}
+{"ts":"2026-12-07T23:10:44Z","commit":"9632311","source":null,"modules_scanned":72,"violations":0,"verdict":"adopt","added":[],"removed":[]}
+{"ts":"2026-12-07T23:23:39Z","commit":"d8eb87f","source":null,"modules_scanned":72,"violations":0,"verdict":"adopt","added":[],"removed":[]}
+{"ts":"2026-12-07T23:32:01Z","commit":"74d2d41","source":null,"modules_scanned":72,"violations":0,"verdict":"adopt","added":[],"removed":[]}
+{"ts":"2026-12-07T23:40:28Z","commit":"17ceee6","source":null,"modules_scanned":72,"violations":0,"verdict":"adopt","added":[],"removed":[]}
+{"ts":"2026-12-08T08:48:34Z","commit":"3374033","source":null,"modules_scanned":76,"violations":0,"verdict":"adopt","added":[],"removed":[]}
+{"ts":"2026-12-08T10:39:32Z","commit":"4f97b4a","source":null,"modules_scanned":75,"violations":0,"verdict":"adopt","added":[],"removed":[]}
+{"ts":"2026-12-08T12:36:21Z","commit":"c63cfd0","source":null,"modules_scanned":78,"violations":0,"verdict":"adopt","added":[],"removed":[]}
+{"ts":"2026-12-08T12:57:35Z","commit":"2e2748d","source":null,"modules_scanned":78,"violations":0,"verdict":"adopt","added":[],"removed":[]}
+{"ts":"2026-12-08T13:27:00Z","commit":"4277cd4","source":null,"modules_scanned":79,"violations":0,"verdict":"adopt","added":[],"removed":[]}

@@ -112,8 +112,31 @@ wheel happens to be installed. Run it with `make test-e2e` or
 fail the suite rather than silently reducing the evidence. Tests copy the
 spec into temporary state and do not require ProB or a running Lux daemon.
 
-Tests mirror source: one `test_*.py` per module, `tests/commands/` and
-`tests/lux/` mirroring their packages, `conftest.py` for shared fixtures.
+Tests are laid out by kind, per punt-kit `standards/testing.md` TST-11:
+
+| Folder | Kind |
+|--------|------|
+| `tests/unit/` | Unit and component tests. Mirrors `src/punt_zspec/`: one test package per source package (`unit/domain/`, `unit/commands/`, `unit/adapters/tools/`, `unit/adapters/host/`, `unit/adapters/lux/`), one `test_*.py` per module with behaviour (see below for the modules that have none) |
+| `tests/subprocess/` | Tests that drive the CLI, MCP and hook entry points as separate processes |
+| `tests/e2e/` | The installed `z-spec` binary and MCP server |
+| `tests/repo/` | The repository's own tooling: `install.sh`, the CI workflows, `tools/`, the plugin manifest and prompts |
+| `tests/support/` | Shared harnesses and fakes the test folders import; product code never imports it |
+| `tests/fixtures/` | Captured probcli output |
+
+A module with no `tests/unit/` mirror is one of two kinds:
+
+- **Protocols only**, with no behaviour to test. Their implementations are
+  tested instead: `commands/guide_file.py`, `import_line.py`,
+  `permission_rules.py`, `prob_tool.py`, `repo_locator.py`, `enablement_check.py`, `locators.py` and
+  `report_store.py`, and `adapters/lux/command_ports.py`, `menu_entry.py`
+  and `ports.py`.
+- **Tested through their caller.** `_hook_entry.py` and
+  `adapters/telemetry/logging_config.py` and `usage.py` are driven as
+  separate processes in `tests/subprocess/test_observability.py`.
+  `domain/markdown_fence.py` is tested through
+  `tests/unit/adapters/host/test_claude_md.py`, and
+  `adapters/lux/authored_tabs.py` through
+  `tests/unit/adapters/lux/test_applet.py`.
 
 ### Coverage
 
@@ -231,11 +254,14 @@ has a characteristic failure:
   exploration actually hides, because `MAX_OPERATIONS` is a per-operation
   budget and transitions sharing a successor collapse. A check that has never
   been observed failing is a check whose passing means nothing.
-- **CLI and MCP must not drift.** Both surfaces run the same `Command` objects
-  from `commands/registry.py`. `test_parity.py` asserts that; a command added to
-  one surface only is a defect, not a partial feature.
+- **CLI and MCP must not drift.** Both surfaces build their commands from
+  `CommandSet` in `command_set.py`. `test_parity.py` asserts that every
+  capability in `commands/registry.py` has a CLI verb and an MCP tool, and that
+  neither surface registers a name the registry lacks; a command added to one
+  surface only is a defect, not a partial feature. The test compares names,
+  not the command each name runs.
 - **Lux code is tested with fakes at the port, and confirmed by eye.** The
-  `lux/ports.py` protocols let unit tests drive session, menu, and subscription
+  `adapters/lux/ports.py` protocols let unit tests drive session, menu, and subscription
   logic without a daemon. That covers the wiring. It does not cover whether the
   scene renders — that is manual UAT.
 
@@ -251,7 +277,7 @@ before they corresponded to whenever someone last ran `make spec-reports`.
 ```bash
 make check          # lint, types, fuzz, pytest, probcli, ratchets
 make test-py        # credential-free default pytest suite
-uv run pytest tests/commands/test_picker.py -v   # one file
+uv run pytest tests/unit/commands/test_picker.py -v   # one file
 uv run pytest -k picker                          # one pattern
 make coverage       # terminal + HTML coverage (htmlcov/index.html)
 make report         # every gate and metric, no fail-fast

@@ -98,7 +98,7 @@ test-changed: ## Run default tests affected by staged changes
 test-push: test-py ## Run the local push gate (default suite and its local process tests)
 
 test-subprocess: ## Run local installer and command-tool process contracts
-	uv run pytest tests/test_install_probcli_pin.py tests/test_gen_dev_commands.py
+	uv run pytest tests/repo/test_install_probcli_pin.py tests/repo/test_gen_dev_commands.py
 
 test-e2e: ## Tier 5 — drive the INSTALLED binary and MCP server (run make install first)
 	Z_SPEC_TEST_EXECUTABLE="$$(uv tool dir --bin)/z-spec" uv run pytest tests/e2e -v -m 'e2e and not quarantine'

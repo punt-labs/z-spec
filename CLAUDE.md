@@ -17,11 +17,13 @@ inside the `punt-labs/` workspace meta-repo so org-wide configuration
 
 ## Architecture
 
-One engine, two thin client surfaces (CLI + MCP), both resolving the same
-`Command` objects from `commands/registry.py` — `tests/commands/test_parity.py`
-asserts they cannot drift. A command validates inputs, invokes the binary or
+One engine, two thin client surfaces (CLI + MCP). Both build their commands
+from `command_set.py`'s `CommandSet`; `enable` and `disable` go through
+`RepoEnablement`. `commands/registry.py` names each capability's CLI verb and
+MCP tool, and `tests/unit/commands/test_parity.py` asserts every capability is
+on both surfaces, with no orphan on either. A command validates inputs, invokes the binary or
 store, and returns a `CommandResult`; it never prints and never knows which
-surface called it. `display.py` is the only module that publishes scenes to
+surface called it. `adapters/lux/display.py` is the only module that publishes scenes to
 the lux Hub.
 
 ## Build and test commands
@@ -128,5 +130,7 @@ Read `.punt-labs/punt/CLAUDE.md` before planning or writing to the issue tracker
 Escalate to punt-kit's tracker if an issue spans repos or needs a standards
 change.
 
+@.punt-labs/beadle/CLAUDE.md
+@.punt-labs/ethos/CLAUDE.md
 @.punt-labs/punt/CLAUDE.md
 @.punt-labs/z-spec/CLAUDE.md

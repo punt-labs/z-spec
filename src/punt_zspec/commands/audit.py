@@ -3,54 +3,29 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
-from typing import Any, Protocol, Self, final
+from typing import TYPE_CHECKING, Self, final
 
 from punt_zspec.commands.partition import SavedReport
 from punt_zspec.commands.result import CommandError, CommandFailure, CommandResult
-from punt_zspec.types import AuditReport
 
+if TYPE_CHECKING:
+    from pathlib import Path
 
-class AuditParser(Protocol):
-    """Validate a wire dict into an AuditReport, raising on bad shape."""
-
-    # dict[str, Any] (PY-TS-14): JSON wire boundary — json.loads yields this.
-    def __call__(self, data: dict[str, Any], /) -> AuditReport:
-        """Build an AuditReport from wire ``data``.
-
-        Raises:
-            KeyError: A required field is missing.
-            ValueError: A field holds an unknown enumeration value.
-        """
-        ...
-
-
-class AuditPersister(Protocol):
-    """Persist an audit report beside its spec and return the written path."""
-
-    def __call__(self, spec: Path, report: AuditReport, /) -> Path:
-        """Write ``report`` beside ``spec`` and return the written path."""
-        ...
+    from punt_zspec.commands.report_store import ReportStore
+    from punt_zspec.domain.audit import AuditReport
 
 
 @final
 class AuditCommand:
     """Parse an authored audit report and persist it beside the spec."""
 
-    _parse: AuditParser
-    _persist: AuditPersister
-    __slots__ = ("_parse", "_persist")
+    _store: ReportStore[AuditReport]
+    __slots__ = ("_store",)
 
-    def __new__(
-        cls,
-        *,
-        parse: AuditParser,
-        persist: AuditPersister,
-    ) -> Self:
-        """Inject the parser and the store that writes the report."""
+    def __new__(cls, *, store: ReportStore[AuditReport]) -> Self:
+        """Inject the store that decodes and writes audit reports."""
         self = super().__new__(cls)
-        self._parse = parse
-        self._persist = persist
+        self._store = store
         return self
 
     def run(self, spec: Path, report_json: str) -> CommandResult[SavedReport]:
@@ -62,7 +37,7 @@ class AuditCommand:
                 )
             )
         try:  # PY-EH-5 exception: json + wire-schema decode is an I/O boundary
-            report = self._parse(json.loads(report_json))
+            report = self._store.decode(json.loads(report_json))
         except (
             json.JSONDecodeError,
             KeyError,
@@ -76,5 +51,5 @@ class AuditCommand:
                     f"Invalid audit report: {exc}",
                 )
             )
-        out = self._persist(spec, report)
+        out = self._store.save(spec, report)
         return CommandResult.ok(SavedReport(out))
