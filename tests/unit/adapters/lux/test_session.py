@@ -122,18 +122,20 @@ def test_second_sync_does_not_spawn_a_second_task(
 ) -> None:
     monkeypatch.setattr(_FOR_IDENTITY, _luxd_down)
 
-    async def scenario() -> None:
+    async def scenario() -> bool:
         session = _session(tmp_path)
         # A second sync() while the leg is live (a repeated enable) must be
         # idempotent — a second create_task would orphan the first, which stop()
         # can no longer cancel. The guard short-circuits and warns instead.
         await session.sync()
+        first = _task_of(session)
         with caplog.at_level(logging.WARNING, logger=session_mod.__name__):
             await session.sync()
+        kept = _task_of(session) is first
         await session.stop()
+        return kept
 
-    asyncio.run(scenario())
-
+    assert asyncio.run(scenario()) is True
     assert "already started" in caplog.text
 
 
@@ -152,6 +154,22 @@ def test_sync_starts_the_leg_where_the_marker_is_present(
     assert asyncio.run(scenario()) is True
 
 
+def test_listening_follows_the_leg_from_sync_to_stop(
+    tmp_path: Path, monkeypatch: MonkeyPatch
+) -> None:
+    monkeypatch.setattr(_FOR_IDENTITY, _luxd_down)
+
+    async def scenario() -> tuple[bool, bool, bool]:
+        session = _session(tmp_path, enabled=True)
+        before = session.listening
+        await session.sync()
+        during = session.listening
+        await session.stop()
+        return before, during, session.listening
+
+    assert asyncio.run(scenario()) == (False, True, False)
+
+
 def test_sync_stops_the_leg_where_the_marker_is_absent(
     tmp_path: Path, monkeypatch: MonkeyPatch
 ) -> None:
@@ -168,7 +186,7 @@ def test_sync_stops_the_leg_where_the_marker_is_absent(
         # `/z-spec:disable` removes the marker while the server runs. The next
         # sync must take the connection down, not leave the entries live on the
         # shared window with the tool surface already shut.
-        switch.on = False
+        switch.turn_off()
         await session.sync()
         return _task_of(session)
 

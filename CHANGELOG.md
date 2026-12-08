@@ -25,7 +25,12 @@ All notable changes to this project will be documented in this file.
   a `RepoLocator` for enable, disable and the gate. Tool guarding moves to
   `ToolGuard`, and the lux display and receive leg take connector objects.
   The MCP server reports z-spec's version through a `FastMCP` subclass, with
-  no type-checker suppression. CLI and MCP behavior is unchanged. The
+  no type-checker suppression. CLI and MCP behavior is unchanged. Python
+  code importing the package must update its imports: `punt_zspec.types` is
+  now `punt_zspec.domain`, the wrappers and report files are under
+  `punt_zspec.adapters.tools`, `punt_zspec.commands` re-exports nothing (import
+  each command from its own module), and the command constructors take the
+  objects above instead of functions. No aliases are kept for the old names. The
   oo-ratchet allowances drop from 45 gaps to 1: layers 4 → 0,
   design-advisory 12 → 0, oo 1 → 0, coupling 24 → 0, suppressions 4 → 1 (the
   print exemption for `tools/*.py`).
@@ -81,6 +86,17 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- A saved ProB report with no checks no longer reads as a pass: a report
+  file without a `checks` key loads as corrupt, and one with an empty list
+  reports `ok: false`. A report file whose top-level JSON is not an object
+  (an array, a string, a number, `null`) loads as corrupt instead of
+  crashing `z-spec report` and `show`, and a saved fuzz result whose `ok` is
+  not a JSON boolean loads as corrupt instead of being trusted.
+- `test`, `animate` and `model_check` no longer fail with a traceback when
+  the home directory cannot be determined: probcli's lookup then skips the
+  `~/Applications/ProB` location.
+- An untitled spec whose file name contains a backslash keeps its whole stem
+  as its title on macOS and Linux, where a backslash is not a separator.
 - The Lux subscription no longer starts listening if shutdown was requested
   while it was creating a listener.
 - `make check` passes in a checkout that uses the repository's `.envrc`. That

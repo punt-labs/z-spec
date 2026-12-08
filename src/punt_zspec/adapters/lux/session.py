@@ -27,7 +27,7 @@ if TYPE_CHECKING:
     from collections.abc import AsyncGenerator
 
     from punt_zspec.adapters.lux.menu_entry import MenuEntry
-    from punt_zspec.adapters.lux.ports import EnablementCheck
+    from punt_zspec.commands.enablement_check import EnablementCheck
     from punt_zspec.commands.show import Display
 
 __all__ = ["ZSpecLuxSession"]
@@ -53,6 +53,11 @@ class _ReceiveLeg:
         # and after stop.
         self._task = None
         return self
+
+    @property
+    def listening(self) -> bool:
+        """Return whether a listener task is running now."""
+        return self._task is not None and not self._task.done()
 
     async def sync(self) -> None:
         """Run the listener where the marker is present; stop it where it is not.
@@ -148,6 +153,11 @@ class ZSpecLuxSession:
     def display(self) -> Display:
         """Return the server-owned applet-identity display the tools render through."""
         return self._display
+
+    @property
+    def listening(self) -> bool:
+        """Return whether the receive leg's listener is running now."""
+        return self._leg.listening
 
     async def sync(self) -> None:
         """Bring the receive leg into line with the repo's ``enabled`` marker.

@@ -116,12 +116,27 @@ Tests are laid out by kind, per punt-kit `standards/testing.md` TST-11:
 
 | Folder | Kind |
 |--------|------|
-| `tests/unit/` | Unit and component tests. Mirrors `src/punt_zspec/`: one test package per source package (`unit/domain/`, `unit/commands/`, `unit/adapters/tools/`, `unit/adapters/host/`, `unit/adapters/lux/`), one `test_*.py` per module |
+| `tests/unit/` | Unit and component tests. Mirrors `src/punt_zspec/`: one test package per source package (`unit/domain/`, `unit/commands/`, `unit/adapters/tools/`, `unit/adapters/host/`, `unit/adapters/lux/`), one `test_*.py` per module with behaviour (see below for the modules that have none) |
 | `tests/subprocess/` | Tests that drive the CLI, MCP and hook entry points as separate processes |
 | `tests/e2e/` | The installed `z-spec` binary and MCP server |
 | `tests/repo/` | The repository's own tooling: `install.sh`, the CI workflows, `tools/`, the plugin manifest and prompts |
 | `tests/support/` | Shared harnesses and fakes the test folders import; product code never imports it |
 | `tests/fixtures/` | Captured probcli output |
+
+A module with no `tests/unit/` mirror is one of two kinds:
+
+- **Protocols only**, with no behaviour to test. Their implementations are
+  tested instead: `commands/guide_file.py`, `import_line.py`,
+  `permission_rules.py`, `prob_tool.py`, `repo_locator.py`, `enablement_check.py` and
+  `report_store.py`, and `adapters/lux/command_ports.py`, `menu_entry.py`
+  and `ports.py`.
+- **Tested through their caller.** `_hook_entry.py` and
+  `adapters/telemetry/logging_config.py` and `usage.py` are driven as
+  separate processes in `tests/subprocess/test_observability.py`.
+  `domain/markdown_fence.py` is tested through
+  `tests/unit/adapters/host/test_claude_md.py`, and
+  `adapters/lux/authored_tabs.py` through
+  `tests/unit/adapters/lux/test_applet.py`.
 
 ### Coverage
 

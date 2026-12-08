@@ -8,8 +8,7 @@ never mutate it (punt-lux DES-088), so ``register_callback`` now carries the
 entry's scene as ``frame_id`` and luxd raises that frame Display-locally on
 click. ``ListenerSource`` builds the listener from that same identity so a
 callback registered over REST is delivered on the listener's stream, and
-``RestSource`` connects the REST client; ``ZSpecLuxClients`` is both.
-``EnablementCheck`` is the repository's ``enabled`` marker, read per use. All
+``RestSource`` connects the REST client; ``ZSpecLuxClients`` is both. All
 are ``Protocol``s (PY-TS-6) so the receive leg is driven with fakes in tests.
 """
 
@@ -23,7 +22,6 @@ if TYPE_CHECKING:
     from punt_lux.operations import Ok
 
 __all__ = [
-    "EnablementCheck",
     "HubListener",
     "ListenerSource",
     "LuxRestClient",
@@ -91,13 +89,4 @@ class RestSource(Protocol):
 
     def rest(self) -> MenuClient:
         """Return the REST client, raising ``HubUnavailableError`` if luxd is down."""
-        ...
-
-
-@runtime_checkable
-class EnablementCheck(Protocol):
-    """Report whether z-spec is enabled in the repository the server runs in."""
-
-    def is_open(self) -> bool:
-        """Return whether the repository's ``enabled`` marker is present."""
         ...

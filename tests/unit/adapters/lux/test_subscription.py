@@ -13,7 +13,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Self, final
 
 from punt_lux import HubUnavailableError
 from punt_observe.logging import configure_logging
@@ -97,11 +97,17 @@ class _RecordingListener:
         self._stopped.set()
 
 
+@final
 class _RecordingListeners:
     """A ListenerSource that records every listener it builds."""
 
-    def __init__(self, made: list[_RecordingListener]) -> None:
+    _made: list[_RecordingListener]
+    __slots__ = ("_made",)
+
+    def __new__(cls, made: list[_RecordingListener]) -> Self:
+        self = super().__new__(cls)
         self._made = made
+        return self
 
     def listen(
         self,
@@ -327,7 +333,7 @@ def test_enablement_is_re_read_per_click_not_captured_at_registration() -> None:
         )
         await sub.on_callback("z-spec-browse")
         before = len(brw)
-        switch.on = False
+        switch.turn_off()
         await sub.on_callback("z-spec-browse")
         return before, len(brw)
 
@@ -398,16 +404,25 @@ def test_a_stopped_subscription_runs_again_when_restarted() -> None:
 _LOGGER = "punt_zspec.adapters.lux.outage"
 
 
+@final
 class _FailingThenListening:
     """A ListenerSource that raises *fault* *failures* times, then connects."""
 
-    def __init__(
-        self, failures: int, made: list[_RecordingListener], fault: Exception
-    ) -> None:
+    _failures: int
+    _made: list[_RecordingListener]
+    _fault: Exception
+    _attempts: int
+    __slots__ = ("_attempts", "_failures", "_fault", "_made")
+
+    def __new__(
+        cls, failures: int, made: list[_RecordingListener], fault: Exception
+    ) -> Self:
+        self = super().__new__(cls)
         self._failures = failures
         self._made = made
         self._fault = fault
         self._attempts = 0
+        return self
 
     def listen(
         self,

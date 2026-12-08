@@ -22,7 +22,7 @@ def _bare_repo(tmp_path: Path) -> Path:
     return tmp_path
 
 
-def test_the_refusal_names_the_enable_command(tmp_path: Path) -> None:
+def test_the_refusal_names_the_enable_command() -> None:
     wire = json.loads(ToolGuard.decline())
 
     assert wire["ok"] is False

@@ -7,17 +7,21 @@ from typing import Self, final
 
 @final
 class Switch:
-    """Report ``on`` as the repository's enablement; a test flips it at will."""
+    """Report a setting as the repository's enablement; a test flips it at will."""
 
-    on: bool
-    __slots__ = ("on",)
+    _on: bool
+    __slots__ = ("_on",)
 
     def __new__(cls, *, on: bool = True) -> Self:
         """Start on unless told otherwise."""
         self = super().__new__(cls)
-        self.on = on
+        self._on = on
         return self
+
+    def turn_off(self) -> None:
+        """Report z-spec as disabled from now on."""
+        self._on = False
 
     def is_open(self) -> bool:
         """Return the current setting."""
-        return self.on
+        return self._on

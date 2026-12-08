@@ -18,17 +18,21 @@ class _Fuzz:
     """A located fuzz that returns a fixed result and records each spec."""
 
     _result: FuzzResult
-    checked: list[Path]
-    __slots__ = ("_result", "checked")
+    _checked: list[Path]
+    __slots__ = ("_checked", "_result")
 
     def __new__(cls, result: FuzzResult) -> Self:
         self = super().__new__(cls)
         self._result = result
-        self.checked = []
+        self._checked = []
         return self
 
+    @property
+    def checked(self) -> list[Path]:
+        return list(self._checked)
+
     def check(self, spec: Path, /) -> FuzzResult:
-        self.checked.append(spec)
+        self._checked.append(spec)
         return self._result
 
 

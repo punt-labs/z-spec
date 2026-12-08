@@ -242,29 +242,26 @@ def _current_section(pos: int, section_positions: list[tuple[int, str]]) -> str:
     return current
 
 
-_SEPARATOR = re.compile(r"[\\/]")
-
-
 @final
 class SpecText:
-    """A Z specification's LaTeX text and the path it was read from."""
+    """A Z specification's LaTeX text, the path it was read from, and its stem."""
 
     _text: str
     _path: str
-    __slots__ = ("_path", "_text")
+    _stem: str
+    __slots__ = ("_path", "_stem", "_text")
 
-    def __new__(cls, text: str, path: str) -> Self:
-        """Hold ``text`` and the ``path`` it came from."""
+    def __new__(cls, text: str, path: str, *, stem: str) -> Self:
+        """Hold ``text``, the ``path`` it came from, and that file's ``stem``.
+
+        The reader supplies the stem: only it knows which characters the
+        operating system treats as path separators.
+        """
         self = super().__new__(cls)
         self._text = text
         self._path = path
+        self._stem = stem
         return self
-
-    def stem(self) -> str:
-        """Return the file name of the path without its last suffix."""
-        name = _SEPARATOR.split(self._path)[-1]
-        head, dot, _ = name.rpartition(".")
-        return head if dot and head else name
 
     def model(self) -> SpecModel:
         """Parse the text into a SpecModel.
@@ -275,7 +272,7 @@ class SpecText:
         text = self._text
         # Extract title
         title_match = _TITLE_RE.search(text)
-        title = title_match.group(1) if title_match else self.stem()
+        title = title_match.group(1) if title_match else self._stem
 
         # Extract sections with positions
         section_positions: list[tuple[int, str]] = []

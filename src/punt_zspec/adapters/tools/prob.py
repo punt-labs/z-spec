@@ -47,11 +47,22 @@ def resolve_probcli() -> Path | None:
     found = shutil.which("probcli")
     if found:
         return Path(found)
-    # Conventional install location
-    home_path = Path.home() / "Applications" / "ProB" / "probcli"
-    if home_path.is_file():
-        return home_path
-    return None
+    return _home_install()
+
+
+# Path | None (PY-TS-14): None is the documented "not installed there".
+def _home_install() -> Path | None:
+    """Return probcli at its conventional ~/Applications location, or None.
+
+    With no HOME and no password entry, ``Path.home()`` raises: there is
+    then no such location, so the lookup misses rather than failing.
+    """
+    try:  # PY-EH-5 exception: resolving the user's home is an OS boundary
+        home = Path.home()
+    except RuntimeError:
+        return None
+    candidate = home / "Applications" / "ProB" / "probcli"
+    return candidate if candidate.is_file() else None
 
 
 def _init_args(setsize: int) -> list[str]:

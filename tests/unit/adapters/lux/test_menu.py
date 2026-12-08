@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import asyncio
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Self, final
 
 from punt_lux import HubUnavailableError
 from punt_lux.operations import Ok, OpError
@@ -21,11 +21,17 @@ if TYPE_CHECKING:
 _TEST_CAP = 3
 
 
+@final
 class _Rest:
     """A RestSource handing back one client, or the result of one factory."""
 
-    def __init__(self, connect: Callable[[], MenuClient]) -> None:
+    _connect: Callable[[], MenuClient]
+    __slots__ = ("_connect",)
+
+    def __new__(cls, connect: Callable[[], MenuClient]) -> Self:
+        self = super().__new__(cls)
         self._connect = connect
+        return self
 
     def rest(self) -> MenuClient:
         return self._connect()

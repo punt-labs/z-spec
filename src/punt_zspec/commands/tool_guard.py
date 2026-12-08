@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import json
 from functools import wraps
-from typing import TYPE_CHECKING, Protocol, Self, final
+from typing import TYPE_CHECKING, Self, final
 
 from punt_zspec.commands.result import CommandError, CommandFailure
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+
+    from punt_zspec.commands.enablement_check import EnablementCheck
 
 __all__ = ["ToolGuard"]
 
@@ -25,14 +27,6 @@ _DECLINED = CommandError(
 )
 
 
-class _Gate(Protocol):
-    """Report whether z-spec is enabled where the server runs."""
-
-    def is_open(self) -> bool:
-        """Return whether the repository's ``enabled`` marker is present."""
-        ...
-
-
 @final
 class ToolGuard:
     """Make each MCP tool answer only where the gate is open.
@@ -41,10 +35,10 @@ class ToolGuard:
     on the next tool call rather than on the next server restart.
     """
 
-    _gate: _Gate
+    _gate: EnablementCheck
     __slots__ = ("_gate",)
 
-    def __new__(cls, gate: _Gate) -> Self:
+    def __new__(cls, gate: EnablementCheck) -> Self:
         """Guard tools on ``gate``."""
         self = super().__new__(cls)
         self._gate = gate

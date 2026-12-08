@@ -12,7 +12,7 @@ from __future__ import annotations
 import json
 import logging
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any, Protocol, final
+from typing import TYPE_CHECKING, Any, Protocol, cast, final
 
 from punt_zspec.domain.audit import (
     AuditConfidence,
@@ -88,7 +88,11 @@ class ReportKind[T: _Saved]:
         if not path.exists():
             return None
         try:
-            return self.decode(json.loads(path.read_text(encoding="utf-8")))
+            data = json.loads(path.read_text(encoding="utf-8"))
+            if not isinstance(data, dict):
+                msg = f"expected a JSON object, found {type(data).__name__}"
+                raise ValueError(msg)
+            return self.decode(cast("dict[str, Any]", data))
         except (json.JSONDecodeError, KeyError, TypeError, ValueError) as exc:
             logger.warning(
                 "%s file %s is corrupt (%s); treating as absent", self.suffix, path, exc
@@ -109,14 +113,18 @@ class ReportKind[T: _Saved]:
 
 
 def _prob_from_dict(data: dict[str, Any]) -> ProbReport:
-    """Reconstruct a ProbReport from a JSON-loaded dict."""
+    """Reconstruct a ProbReport from a JSON-loaded dict.
+
+    Raises:
+        KeyError: The report has no ``checks``, so it records no verdict.
+    """
     checks = [
         CheckResult(
             name=c["name"],
             status=CheckStatus(c["status"]),
             detail=c.get("detail", ""),
         )
-        for c in data.get("checks", [])
+        for c in data["checks"]
     ]
 
     # ``covered`` in the JSON is derived output, not input: it is recomputed
@@ -156,12 +164,17 @@ def _fuzz_from_dict(data: dict[str, Any]) -> FuzzResult:
 
     Raises:
         KeyError: A required field is missing.
+        TypeError: ``ok`` is not a JSON boolean, so the verdict is unknown.
     """
+    ok = data["ok"]
+    if not isinstance(ok, bool):
+        msg = f"fuzz result ok must be a boolean, found {ok!r}"
+        raise TypeError(msg)
     errors = [
         FuzzError(line=e["line"], column=e["column"], message=e["message"])
         for e in data.get("errors", [])
     ]
-    return FuzzResult(ok=data["ok"], errors=errors)
+    return FuzzResult(ok=ok, errors=errors)
 
 
 def _partition_from_dict(data: dict[str, Any]) -> PartitionReport:

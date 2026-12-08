@@ -97,6 +97,11 @@ def test_ok_is_true_for_skipped_and_passed() -> None:
     assert report.ok is True
 
 
+def test_ok_is_false_when_no_check_ran() -> None:
+    """No check reached a verdict, so nothing was established to pass."""
+    assert _report([]).ok is False
+
+
 def test_ok_is_false_when_a_check_only_warned() -> None:
     """A warning is an unestablished claim, and unestablished is not passing."""
     report = _report(

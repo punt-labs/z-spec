@@ -187,29 +187,6 @@ def test_enable_replaces_a_symlinked_marker(tmp_path: Path) -> None:
     assert not marker.is_symlink()
 
 
-def test_for_directory_finds_the_root_from_a_subdirectory(tmp_path: Path) -> None:
-    root = _repo(tmp_path)
-    nested = root / "src" / "deep"
-    nested.mkdir(parents=True)
-
-    assert RepoWiring.for_directory(nested).root == root.resolve()
-
-
-def test_for_directory_accepts_a_git_file_worktree(tmp_path: Path) -> None:
-    root = tmp_path / "wt"
-    root.mkdir()
-    (root / ".git").write_text("gitdir: /elsewhere/.git/worktrees/wt\n")
-
-    assert RepoWiring.for_directory(root).root == root.resolve()
-
-
-def test_for_directory_rejects_a_non_repo(tmp_path: Path) -> None:
-    # The filesystem root is the one directory guaranteed to be outside a git
-    # repo; a tmp_path is not, since TMPDIR lives inside this checkout.
-    with pytest.raises(ValueError, match="not inside a git repository"):
-        RepoWiring.for_directory(Path(tmp_path.anchor))
-
-
 def test_enable_reports_a_repo_that_refuses_the_write(tmp_path: Path) -> None:
     # A `.punt-labs` that is a regular file cannot hold the subtree. The verb
     # answers with a CommandResult like every other command, not a traceback.

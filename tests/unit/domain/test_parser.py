@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import pytest
-
 from punt_zspec.domain.parser import (
     SchemaBox,
     SpecText,
@@ -121,7 +119,7 @@ def test_parse_spec_extracts_blocks() -> None:
 
 \end{document}
 """
-    spec = SpecText(tex, "test.tex").model()
+    spec = SpecText(tex, "test.tex", stem="test").model()
     assert spec.title == "Test Spec"
     assert "Types" in spec.sections
     assert "State" in spec.sections
@@ -175,36 +173,23 @@ def test_parse_spec_blocks_by_section() -> None:
 
 \end{document}
 """
-    spec = SpecText(tex, "group.tex").model()
+    spec = SpecText(tex, "group.tex", stem="group").model()
     by_section = spec.blocks_by_section()
     assert len(by_section["Types"]) == 2
     assert len(by_section["State"]) == 1
 
 
-@pytest.mark.parametrize(
-    ("path", "stem"),
-    [
-        ("a/b/spec.tex", "spec"),
-        ("spec.tex", "spec"),
-        ("a/x.y.tex", "x.y"),
-        ("a/.hidden", ".hidden"),
-        ("noext", "noext"),
-        ("a\\b\\w.tex", "w"),
-    ],
-)
-def test_spec_text_stem_drops_directory_and_last_suffix(path: str, stem: str) -> None:
-    assert SpecText("", path).stem() == stem
-
-
 def test_spec_text_model_titles_untitled_text_by_stem() -> None:
-    model = SpecText("\\begin{zed} x \\end{zed}", "specs/orders.tex").model()
+    model = SpecText(
+        "\\begin{zed} x \\end{zed}", "specs/orders.tex", stem="orders"
+    ).model()
 
     assert model.title == "orders"
     assert model.source_path == "specs/orders.tex"
 
 
 def test_spec_text_model_prefers_the_authored_title() -> None:
-    model = SpecText("\\title{Orders}", "specs/orders.tex").model()
+    model = SpecText("\\title{Orders}", "specs/orders.tex", stem="orders").model()
 
     assert model.title == "Orders"
 
@@ -215,7 +200,7 @@ def test_spec_text_model_names_a_gendef_by_its_formal_parameters() -> None:
         "\\begin{gendef}\n  id : X\n\\end{gendef}\n"
     )
 
-    blocks = SpecText(text, "g.tex").model().blocks
+    blocks = SpecText(text, "g.tex", stem="g").model().blocks
 
     assert [(b.kind, b.name, b.declarations, b.predicates) for b in blocks] == [
         (BlockKind.gendef, "X", "first : X", "true"),
@@ -226,7 +211,7 @@ def test_spec_text_model_names_a_gendef_by_its_formal_parameters() -> None:
 def test_spec_text_model_keeps_a_zed_body_whole_across_where() -> None:
     text = "\\begin{zed}\n  A == B\n\\where\n  C\n\\end{zed}\n"
 
-    (block,) = SpecText(text, "z.tex").model().blocks
+    (block,) = SpecText(text, "z.tex", stem="z").model().blocks
 
     assert (block.kind, block.declarations, block.predicates) == (
         BlockKind.zed,

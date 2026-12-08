@@ -5,13 +5,16 @@ from __future__ import annotations
 import logging
 import os
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import Any
+
+import pytest
 
 from punt_zspec.adapters.tools.report import (
     AUDIT_REPORT,
     FUZZ_RESULT,
     PARTITION_REPORT,
     PROB_REPORT,
+    ReportKind,
     load_all_reports,
 )
 from punt_zspec.domain.audit import (
@@ -34,9 +37,6 @@ from punt_zspec.domain.prob import (
     ProbReport,
 )
 from punt_zspec.domain.trace import CounterExample, TraceStep
-
-if TYPE_CHECKING:
-    import pytest
 
 
 def _make_report() -> ProbReport:
@@ -119,6 +119,57 @@ def test_load_fuzz_corrupt_logs_warning(
 
     assert loaded is None
     assert any("corrupt" in record.message for record in caplog.records)
+
+
+def test_a_report_with_no_checks_key_loads_as_corrupt(tmp_path: Path) -> None:
+    tex = tmp_path / "spec.tex"
+    tex.write_text("dummy")
+    PROB_REPORT.path(tex).write_text("{}", encoding="utf-8")
+
+    assert PROB_REPORT.load(tex) is None
+
+
+def test_a_report_with_an_empty_check_list_is_not_a_pass(tmp_path: Path) -> None:
+    tex = tmp_path / "spec.tex"
+    tex.write_text("dummy")
+    PROB_REPORT.path(tex).write_text('{"checks": []}', encoding="utf-8")
+
+    loaded = PROB_REPORT.load(tex)
+
+    assert loaded is not None
+    assert loaded.ok is False
+
+
+@pytest.mark.parametrize("payload", ["[]", '"x"', "3", "null"])
+@pytest.mark.parametrize(
+    "kind", [PROB_REPORT, FUZZ_RESULT, PARTITION_REPORT, AUDIT_REPORT]
+)
+def test_a_report_file_that_is_not_an_object_loads_as_corrupt(
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    kind: ReportKind[Any],
+    payload: str,
+) -> None:
+    tex = tmp_path / "spec.tex"
+    tex.write_text("dummy")
+    kind.path(tex).write_text(payload, encoding="utf-8")
+
+    with caplog.at_level(logging.WARNING):
+        loaded = kind.load(tex)
+
+    assert loaded is None
+    assert any("corrupt" in record.message for record in caplog.records)
+
+
+@pytest.mark.parametrize("ok", ['"false"', "1", "null"])
+def test_a_fuzz_result_whose_ok_is_not_a_boolean_loads_as_corrupt(
+    tmp_path: Path, ok: str
+) -> None:
+    tex = tmp_path / "spec.tex"
+    tex.write_text("dummy")
+    FUZZ_RESULT.path(tex).write_text(f'{{"ok": {ok}, "errors": []}}', encoding="utf-8")
+
+    assert FUZZ_RESULT.load(tex) is None
 
 
 def test_load_partition_corrupt_logs_warning(

@@ -14,11 +14,11 @@ z-spec is its own FastMCP server (`src/punt_zspec/server.py`), not a lux MCP
 session. It draws two things from the lux Hub:
 
 - **Rendering** (shipped, z-spec 0.17.1). `LuxDisplay.show` in
-  `src/punt_zspec/adapters/lux/display.py:58` builds a `RenderRequest` and PUTs it via
-  `LuxRestClient.connect().render` (`display.py:56`, `display.py:70`). This is
+  `src/punt_zspec/adapters/lux/display.py` builds a `RenderRequest` and PUTs it via
+  `LuxRestClient.connect().render` (`display.py`). This is
   push-only: the scene is attributed to the git repo through the connect-derived
-  **cli identity**. Two MCP tools use it — `show_z_spec` (`server.py:159`) and
-  `browse` (`server.py:216`). Each **constructs a throwaway `LuxDisplay()` per
+  **cli identity**. Two MCP tools use it — `show_z_spec` (`server.py`) and
+  `browse` (`server.py`). Each **constructs a throwaway `LuxDisplay()` per
   call**: `ShowCommand(build=build, display=LuxDisplay())` and
   `BrowseCommand(build=build, display=LuxDisplay())`. There is no long-lived
   client and no connection a click could arrive on.

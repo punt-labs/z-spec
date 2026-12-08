@@ -596,10 +596,10 @@ def test_the_menu_follows_the_project_marker_without_a_reconnect(
 
     async def scenario() -> tuple[bool, bool]:
         await session.sync()
-        was_off = session._leg._task is None  # pyright: ignore[reportPrivateUsage]
+        was_off = not session.listening
         RepoWiring.for_repo(project).enable()
         await session.sync()
-        is_on = session._leg._task is not None  # pyright: ignore[reportPrivateUsage]
+        is_on = session.listening
         await session.stop()
         return was_off, is_on
 

@@ -28,4 +28,4 @@ class SpecFile:
             OSError: The file cannot be read.
         """
         text = path.read_text(encoding="utf-8")
-        return SpecText(text, str(path)).model()
+        return SpecText(text, str(path), stem=path.stem).model()

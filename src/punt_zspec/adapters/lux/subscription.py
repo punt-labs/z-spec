@@ -33,11 +33,8 @@ if TYPE_CHECKING:
     from punt_zspec.adapters.lux.click import ZSpecClickRunner
     from punt_zspec.adapters.lux.command_ports import MenuRegistrar
     from punt_zspec.adapters.lux.menu_entry import MenuEntry
-    from punt_zspec.adapters.lux.ports import (
-        EnablementCheck,
-        HubListener,
-        ListenerSource,
-    )
+    from punt_zspec.adapters.lux.ports import HubListener, ListenerSource
+    from punt_zspec.commands.enablement_check import EnablementCheck
 
 __all__ = ["ZSpecSubscription"]
 

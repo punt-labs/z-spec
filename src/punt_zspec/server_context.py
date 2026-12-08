@@ -83,8 +83,8 @@ class ServerContext:
     def guard[**P](self, tool: Callable[P, str]) -> Callable[P, str]:
         """Return *tool* wrapped so it declines wherever the marker is absent.
 
-        The wrapper asks this process's gate on every call, so callers reach
-        the behaviour they use, not the gate object that decides it.
+        The wrapper asks this process's gate on every call, so ``enable``
+        takes effect on the next tool call.
         """
         return ToolGuard(self._gate).guard(tool)
 

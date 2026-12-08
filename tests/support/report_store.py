@@ -21,16 +21,26 @@ class MemoryStore[T]:
 
     # Callable | None (PY-TS-14): None means "this step must not be reached".
     _decode: Callable[[dict[str, Any]], T] | None
+    # Path | None (PY-TS-14): None means "save must not be reached".
     _saved_to: Path | None
+    # T | None (PY-TS-14): the report load returns; None is "no report saved".
     _loaded: T | None
     _load_allowed: bool
-    saves: list[tuple[Path, T]]
-    loads: list[Path]
-    __slots__ = ("_decode", "_load_allowed", "_loaded", "_saved_to", "loads", "saves")
+    _saves: list[tuple[Path, T]]
+    _loads: list[Path]
+    __slots__ = (
+        "_decode",
+        "_load_allowed",
+        "_loaded",
+        "_loads",
+        "_saved_to",
+        "_saves",
+    )
 
     def __new__(
         cls,
         *,
+        # Each None default (PY-TS-14) leaves that step unreachable.
         decode: Callable[[dict[str, Any]], T] | None = None,
         saved_to: Path | None = None,
         loads: tuple[T | None] | None = None,
@@ -41,9 +51,19 @@ class MemoryStore[T]:
         self._saved_to = saved_to
         self._load_allowed = loads is not None
         self._loaded = loads[0] if loads is not None else None
-        self.saves = []
-        self.loads = []
+        self._saves = []
+        self._loads = []
         return self
+
+    @property
+    def saves(self) -> list[tuple[Path, T]]:
+        """Return each save so far: the spec and the report."""
+        return list(self._saves)
+
+    @property
+    def loads(self) -> list[Path]:
+        """Return the spec of each load so far."""
+        return list(self._loads)
 
     def decode(self, data: dict[str, Any], /) -> T:
         """Decode with the configured function, or fail the test."""
@@ -55,12 +75,12 @@ class MemoryStore[T]:
         """Record the save and return the configured path, or fail the test."""
         if self._saved_to is None:
             pytest.fail("save must not be called")
-        self.saves.append((spec, report))
+        self._saves.append((spec, report))
         return self._saved_to
 
     def load(self, spec: Path, /) -> T | None:
         """Record the load and return the configured report, or fail the test."""
         if not self._load_allowed:
             pytest.fail("load must not be called")
-        self.loads.append(spec)
+        self._loads.append(spec)
         return self._loaded

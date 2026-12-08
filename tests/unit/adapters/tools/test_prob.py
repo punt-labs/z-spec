@@ -90,6 +90,18 @@ def test_resolve_probcli_not_found() -> None:
     assert result is None
 
 
+def test_resolve_probcli_without_a_home_directory_finds_nothing() -> None:
+    # No HOME and no password entry: Path.home() raises. There is then no
+    # conventional install to find, so the lookup misses rather than raising.
+    with (
+        patch.dict("os.environ", {}, clear=True),
+        patch("shutil.which", return_value=None),
+        patch("pathlib.Path.home", side_effect=RuntimeError("no home")),
+    ):
+        result = resolve_probcli()
+    assert result is None
+
+
 def test_locate_returns_none_when_probcli_is_absent() -> None:
     with (
         patch.dict("os.environ", {}, clear=True),
