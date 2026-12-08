@@ -5,9 +5,9 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Protocol, Self, final
 
-from punt_zspec.commands.options import AnimateOptions
 from punt_zspec.commands.result import CommandError, CommandFailure, CommandResult
 from punt_zspec.domain import ProbReport
+from punt_zspec.domain.prob import AnimateOptions
 
 _DEFAULT_OPTIONS = AnimateOptions()
 
@@ -25,16 +25,9 @@ class AnimateRunner(Protocol):
     """Animate a spec and return the resulting report."""
 
     def __call__(
-        self, spec: Path, binary: Path, /, *, steps: int, setsize: int
+        self, spec: Path, binary: Path, options: AnimateOptions, /
     ) -> ProbReport:
-        """Animate ``spec`` with ``binary`` and return the report.
-
-        Args:
-            spec: The Z specification to animate.
-            binary: The probcli executable.
-            steps: How many random animation steps to take.
-            setsize: The cardinality probcli gives each deferred given set.
-        """
+        """Animate ``spec`` with ``binary`` under ``options`` and return the report."""
         ...
 
 
@@ -92,6 +85,6 @@ class AnimateCommand:
                     hint="Set $PROBCLI or add probcli to PATH.",
                 )
             )
-        report = self._run(spec, binary, steps=options.steps, setsize=options.setsize)
+        report = self._run(spec, binary, options)
         self._persist(spec, report)
         return CommandResult.checked(report)

@@ -6,10 +6,10 @@ from pathlib import Path
 
 import pytest
 
-from punt_zspec.commands.options import ProbOptions
 from punt_zspec.commands.result import CommandFailure
 from punt_zspec.commands.test import TestCommand
 from punt_zspec.domain import ProbReport
+from punt_zspec.domain.prob import ProbOptions
 
 
 def _report() -> ProbReport:
@@ -34,7 +34,7 @@ def _unreachable_resolve() -> Path | None:
 
 
 def _unreachable_run(
-    _spec: Path, _binary: Path, /, *, setsize: int, max_ops: int, timeout_ms: int
+    _spec: Path, _binary: Path, _options: ProbOptions, /
 ) -> ProbReport:
     pytest.fail("runner must not be called")
 
@@ -45,13 +45,11 @@ def _unreachable_persist(_spec: Path, _report: ProbReport, /) -> Path:
 
 def test_test_persists_and_threads_options(spec: Path) -> None:
     report = _report()
-    seen: dict[str, int] = {}
+    seen: list[ProbOptions] = []
     saved: list[tuple[Path, ProbReport]] = []
 
-    def run(
-        _s: Path, _b: Path, /, *, setsize: int, max_ops: int, timeout_ms: int
-    ) -> ProbReport:
-        seen.update(setsize=setsize, max_ops=max_ops, timeout_ms=timeout_ms)
+    def run(_s: Path, _b: Path, options: ProbOptions, /) -> ProbReport:
+        seen.append(options)
         return report
 
     def persist(s: Path, r: ProbReport, /) -> Path:
@@ -59,12 +57,13 @@ def test_test_persists_and_threads_options(spec: Path) -> None:
         return s
 
     cmd = TestCommand(resolve=_present, run=run, persist=persist)
+    options = ProbOptions(setsize=5, max_ops=42, timeout_ms=9000)
 
-    result = cmd.run(spec, ProbOptions(setsize=5, max_ops=42, timeout_ms=9000))
+    result = cmd.run(spec, options)
 
     assert result.is_ok
     assert result.unwrap() is report
-    assert seen == {"setsize": 5, "max_ops": 42, "timeout_ms": 9000}
+    assert seen == [options]
     assert saved == [(spec, report)]
 
 
@@ -102,14 +101,12 @@ def test_test_spec_not_found_returns_failure(tmp_path: Path) -> None:
 
 
 def test_test_uses_default_options(spec: Path) -> None:
-    seen: dict[str, int] = {}
+    seen: list[ProbOptions] = []
 
-    def run(
-        _s: Path, _b: Path, /, *, setsize: int, max_ops: int, timeout_ms: int
-    ) -> ProbReport:
-        seen.update(setsize=setsize, max_ops=max_ops, timeout_ms=timeout_ms)
+    def run(_s: Path, _b: Path, options: ProbOptions, /) -> ProbReport:
+        seen.append(options)
         return _report()
 
     TestCommand(resolve=_present, run=run, persist=lambda s, _r: s).run(spec)
 
-    assert seen == {"setsize": 2, "max_ops": 1000, "timeout_ms": 30000}
+    assert seen == [ProbOptions(setsize=2, max_ops=1000, timeout_ms=30000)]

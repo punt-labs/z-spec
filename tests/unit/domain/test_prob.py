@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from punt_zspec.domain import (
     CheckResult,
     CheckStatus,
@@ -10,6 +12,45 @@ from punt_zspec.domain import (
     ProbReport,
     TraceStep,
 )
+from punt_zspec.domain.prob import AnimateOptions, ProbOptions
+
+
+def test_prob_options_defaults() -> None:
+    opts = ProbOptions()
+
+    assert opts.setsize == 2
+    assert opts.max_ops == 1000
+    assert opts.timeout_ms == 30000
+
+
+def test_animate_options_defaults() -> None:
+    opts = AnimateOptions()
+
+    assert opts.steps == 20
+    assert opts.setsize == 2
+
+
+def test_prob_options_render_as_probcli_preferences() -> None:
+    opts = ProbOptions(setsize=3, max_ops=50, timeout_ms=7000)
+
+    assert opts.preferences() == [
+        *("-p", "DEFAULT_SETSIZE", "3"),
+        *("-p", "MAX_OPERATIONS", "50"),
+        *("-p", "TIME_OUT", "7000"),
+    ]
+
+
+def test_animate_options_render_as_probcli_animate_arguments() -> None:
+    opts = AnimateOptions(steps=9, setsize=4)
+
+    assert opts.animate_args() == ["-animate", "9", "-p", "DEFAULT_SETSIZE", "4"]
+
+
+def test_prob_options_is_frozen() -> None:
+    opts = ProbOptions()
+
+    with pytest.raises(AttributeError):
+        opts.setsize = 5  # type: ignore[misc]
 
 
 def _report(

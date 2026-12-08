@@ -1,12 +1,43 @@
-"""The ProB verification report and the check and coverage results it carries."""
+"""ProB run settings, and the verification report with the results it carries."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import Any
+from typing import Any, final
 
 from punt_zspec.domain.trace import CounterExample
+
+
+@final
+@dataclass(frozen=True, slots=True)
+class ProbOptions:
+    """Tuning knobs shared by the model-check and full-suite runs."""
+
+    setsize: int = 2
+    max_ops: int = 1000
+    timeout_ms: int = 30000
+
+    def preferences(self) -> list[str]:
+        """Return these knobs as probcli ``-p NAME VALUE`` preference arguments."""
+        return [
+            *("-p", "DEFAULT_SETSIZE", str(self.setsize)),
+            *("-p", "MAX_OPERATIONS", str(self.max_ops)),
+            *("-p", "TIME_OUT", str(self.timeout_ms)),
+        ]
+
+
+@final
+@dataclass(frozen=True, slots=True)
+class AnimateOptions:
+    """Tuning knobs for an animation run."""
+
+    steps: int = 20
+    setsize: int = 2
+
+    def animate_args(self) -> list[str]:
+        """Return the probcli arguments that animate this many random steps."""
+        return ["-animate", str(self.steps), "-p", "DEFAULT_SETSIZE", str(self.setsize)]
 
 
 class CheckStatus(StrEnum):

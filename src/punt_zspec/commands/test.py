@@ -5,9 +5,9 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Protocol, Self, final
 
-from punt_zspec.commands.options import ProbOptions
 from punt_zspec.commands.result import CommandError, CommandFailure, CommandResult
 from punt_zspec.domain import ProbReport
+from punt_zspec.domain.prob import ProbOptions
 
 _DEFAULT_OPTIONS = ProbOptions()
 
@@ -24,25 +24,8 @@ class ProbResolver(Protocol):
 class SuiteRunner(Protocol):
     """Run the full probcli suite and return the resulting report."""
 
-    def __call__(
-        self,
-        spec: Path,
-        binary: Path,
-        /,
-        *,
-        setsize: int,
-        max_ops: int,
-        timeout_ms: int,
-    ) -> ProbReport:
-        """Run the full suite on ``spec`` with ``binary`` and return the report.
-
-        Args:
-            spec: The Z specification to test.
-            binary: The probcli executable.
-            setsize: The cardinality probcli gives each deferred given set.
-            max_ops: probcli's ``MAX_OPERATIONS`` per state.
-            timeout_ms: probcli's ``TIME_OUT`` for one internal computation.
-        """
+    def __call__(self, spec: Path, binary: Path, options: ProbOptions, /) -> ProbReport:
+        """Run the full suite on ``spec`` with ``binary`` under ``options``."""
         ...
 
 
@@ -104,12 +87,6 @@ class TestCommand:
                     hint="Set $PROBCLI or add probcli to PATH.",
                 )
             )
-        report = self._run(
-            spec,
-            binary,
-            setsize=options.setsize,
-            max_ops=options.max_ops,
-            timeout_ms=options.timeout_ms,
-        )
+        report = self._run(spec, binary, options)
         self._persist(spec, report)
         return CommandResult.checked(report)

@@ -7,9 +7,9 @@ from pathlib import Path
 import pytest
 
 from punt_zspec.commands.animate import AnimateCommand
-from punt_zspec.commands.options import AnimateOptions
 from punt_zspec.commands.result import CommandFailure
 from punt_zspec.domain import ProbReport
+from punt_zspec.domain.prob import AnimateOptions
 
 
 def _report() -> ProbReport:
@@ -30,7 +30,7 @@ def _present() -> Path | None:
 
 
 def _unreachable_run(
-    _spec: Path, _binary: Path, /, *, steps: int, setsize: int
+    _spec: Path, _binary: Path, _options: AnimateOptions, /
 ) -> ProbReport:
     pytest.fail("runner must not be called")
 
@@ -41,11 +41,11 @@ def _unreachable_persist(_spec: Path, _report: ProbReport, /) -> Path:
 
 def test_animate_persists_and_threads_options(spec: Path) -> None:
     report = _report()
-    seen: dict[str, int] = {}
+    seen: list[AnimateOptions] = []
     saved: list[tuple[Path, ProbReport]] = []
 
-    def run(_s: Path, _b: Path, /, *, steps: int, setsize: int) -> ProbReport:
-        seen.update(steps=steps, setsize=setsize)
+    def run(_s: Path, _b: Path, options: AnimateOptions, /) -> ProbReport:
+        seen.append(options)
         return report
 
     def persist(s: Path, r: ProbReport, /) -> Path:
@@ -53,12 +53,13 @@ def test_animate_persists_and_threads_options(spec: Path) -> None:
         return s
 
     cmd = AnimateCommand(resolve=_present, run=run, persist=persist)
+    options = AnimateOptions(steps=7, setsize=3)
 
-    result = cmd.run(spec, AnimateOptions(steps=7, setsize=3))
+    result = cmd.run(spec, options)
 
     assert result.is_ok
     assert result.unwrap() is report
-    assert seen == {"steps": 7, "setsize": 3}
+    assert seen == [options]
     assert saved == [(spec, report)]
 
 
@@ -95,12 +96,12 @@ def test_animate_spec_not_found_returns_failure(tmp_path: Path) -> None:
 
 
 def test_animate_uses_default_options(spec: Path) -> None:
-    seen: dict[str, int] = {}
+    seen: list[AnimateOptions] = []
 
-    def run(_s: Path, _b: Path, /, *, steps: int, setsize: int) -> ProbReport:
-        seen.update(steps=steps, setsize=setsize)
+    def run(_s: Path, _b: Path, options: AnimateOptions, /) -> ProbReport:
+        seen.append(options)
         return _report()
 
     AnimateCommand(resolve=_present, run=run, persist=lambda s, _r: s).run(spec)
 
-    assert seen == {"steps": 20, "setsize": 2}
+    assert seen == [AnimateOptions(steps=20, setsize=2)]

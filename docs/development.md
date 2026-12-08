@@ -179,7 +179,7 @@ Only `adapters/lux/` imports `punt_lux`.
 
 | Module | Responsibility |
 |--------|---------------|
-| `domain/__init__.py` | Domain types: `spec`, `fuzz`, `prob`, `partition`, `audit`, `enablement`, `reports`, `trace`, `tutorial` |
+| `domain/__init__.py` | Domain types: `spec`, `fuzz`, `prob` (the ProB report, and the `ProbOptions` and `AnimateOptions` run settings that render as probcli arguments), `partition`, `audit`, `enablement`, `reports`, `trace`, `tutorial` |
 | `domain/parser.py` | LaTeX Z specification parser → `SpecModel`; `SchemaBox` draws a schema's box |
 | `domain/coverage.py` | probcli's operation census: which operations fired, and how often |
 | `domain/markdown_fence.py` | Classifies a Markdown document's lines as top-level or inside a code fence |
@@ -194,7 +194,6 @@ Only `adapters/lux/` imports `punt_lux`.
 | `commands/guide_file.py`, `commands/import_line.py`, `commands/permission_rules.py` | The Protocols `RepoEnablement` writes through: the guide file, the `CLAUDE.md` import line, the settings rules |
 | `commands/gate.py` | `EnablementGate` — declines every gated MCP tool where the repo's `enabled` marker is absent |
 | `commands/result.py` | `CommandResult` — the envelope every command returns |
-| `commands/options.py` | Parameter bundles for the probcli-backed commands |
 
 **Adapters (`adapters/`)** — every module that does file, process or lux IO.
 

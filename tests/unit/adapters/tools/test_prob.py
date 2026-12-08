@@ -23,6 +23,7 @@ from punt_zspec.adapters.tools.prob import (
     run_model_check,
 )
 from punt_zspec.domain import CheckStatus
+from punt_zspec.domain.prob import AnimateOptions, ProbOptions
 
 _FIXTURES = Path(__file__).resolve().parents[3] / "fixtures" / "probcli"
 
@@ -110,6 +111,69 @@ def test_model_check_passes_the_coverage_flag(tmp_path: Path) -> None:
     ]
     assert model_check_argv, "no model_check run was issued"
     assert all("-coverage" in argv for argv in model_check_argv)
+
+
+def test_model_check_sends_its_options_to_probcli(tmp_path: Path) -> None:
+    spec = _spec(tmp_path)
+    mock = _mock_run({"-init": _INIT, "-model_check": _MODEL_CHECK_COVERED})
+    with patch("subprocess.run", side_effect=mock) as run:
+        report = run_model_check(
+            spec, _BINARY, ProbOptions(setsize=4, max_ops=88, timeout_ms=12000)
+        )
+
+    head = [str(_BINARY), str(spec)]
+    assert _recorded_argv(run.call_args_list) == [
+        [*head, "-init", "-p", "DEFAULT_SETSIZE", "4"],
+        [
+            *head,
+            "-model_check",
+            *("-p", "DEFAULT_SETSIZE", "4"),
+            *("-p", "MAX_OPERATIONS", "88"),
+            *("-p", "TIME_OUT", "12000"),
+            "-coverage",
+        ],
+    ]
+    assert report.setsize == 4
+
+
+def test_animate_sends_its_options_to_probcli(tmp_path: Path) -> None:
+    spec = _spec(tmp_path)
+    mock = _mock_run({"-init": _INIT, "-animate": _ANIMATE})
+    with patch("subprocess.run", side_effect=mock) as run:
+        report = run_animate(spec, _BINARY, AnimateOptions(steps=7, setsize=3))
+
+    head = [str(_BINARY), str(spec)]
+    assert _recorded_argv(run.call_args_list) == [
+        [*head, "-init", "-p", "DEFAULT_SETSIZE", "3"],
+        [*head, "-animate", "7", "-p", "DEFAULT_SETSIZE", "3", "-coverage"],
+    ]
+    assert report.setsize == 3
+
+
+def test_full_suite_sends_its_options_to_probcli(tmp_path: Path) -> None:
+    spec = _spec(tmp_path)
+    mock = _mock_run({"-init": _INIT, "-model_check": _MODEL_CHECK_COVERED})
+    with patch("subprocess.run", side_effect=mock) as run:
+        report = run_full_suite(
+            spec, _BINARY, ProbOptions(setsize=5, max_ops=42, timeout_ms=9000)
+        )
+
+    head = [str(_BINARY), str(spec)]
+    assert _recorded_argv(run.call_args_list) == [
+        [*head, "-init", "-p", "DEFAULT_SETSIZE", "5"],
+        [*head, "-animate", "20", "-p", "DEFAULT_SETSIZE", "5"],
+        [*head, "-cbc_assertions"],
+        [*head, "-cbc_deadlock"],
+        [
+            *head,
+            "-model_check",
+            *("-p", "DEFAULT_SETSIZE", "5"),
+            *("-p", "MAX_OPERATIONS", "42"),
+            *("-p", "TIME_OUT", "9000"),
+            "-coverage",
+        ],
+    ]
+    assert report.setsize == 5
 
 
 def test_animate_passes_the_coverage_flag(tmp_path: Path) -> None:

@@ -131,7 +131,7 @@ def test(
     ] = 30000,
 ) -> None:
     """Run full probcli test suite and save report."""
-    from punt_zspec.commands.options import ProbOptions
+    from punt_zspec.domain.prob import ProbOptions
 
     options = ProbOptions(setsize=setsize, max_ops=max_ops, timeout_ms=timeout)
     with _USAGE.observe("test") as observed:
@@ -151,7 +151,7 @@ def animate(
     ] = 2,
 ) -> None:
     """Animate a Z specification with probcli."""
-    from punt_zspec.commands.options import AnimateOptions
+    from punt_zspec.domain.prob import AnimateOptions
 
     with _USAGE.observe("animate") as observed:
         result = observed.result(
@@ -175,7 +175,7 @@ def model_check(
     ] = 30000,
 ) -> None:
     """Model-check a Z specification with probcli."""
-    from punt_zspec.commands.options import ProbOptions
+    from punt_zspec.domain.prob import ProbOptions
 
     options = ProbOptions(setsize=setsize, max_ops=max_ops, timeout_ms=timeout)
     with _USAGE.observe("model-check") as observed:
