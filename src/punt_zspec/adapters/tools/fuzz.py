@@ -28,7 +28,7 @@ def resolve_fuzz() -> Path | None:
         p = Path(env)
         if p.is_file():
             return p
-        logger.warning("$FUZZ=%s names no file; looking for fuzz elsewhere", env)
+        logger.warning("$FUZZ=%r names no file; looking for fuzz elsewhere", env)
     found = shutil.which("fuzz")
     if found:
         return Path(found)

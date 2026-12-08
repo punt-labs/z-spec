@@ -47,7 +47,7 @@ def resolve_probcli() -> Path | None:
         p = Path(env)
         if p.is_file():
             return p
-        logger.warning("$PROBCLI=%s names no file; looking for probcli elsewhere", env)
+        logger.warning("$PROBCLI=%r names no file; looking for probcli elsewhere", env)
     found = shutil.which("probcli")
     if found:
         return Path(found)
