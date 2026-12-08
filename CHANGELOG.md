@@ -13,6 +13,23 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- The package is laid out by ring: `domain/` (spec, report and enablement
+  types, the parser, coverage), `commands/` (one command per verb and the
+  Protocols they depend on), and `adapters/` (`tools/` for fuzz, probcli and
+  report files, `host/` for the user's repo files, `lux/`, `telemetry/`),
+  with the CLI, the MCP server and their wiring at the package root. Tests
+  mirror it under `tests/unit/`, beside `tests/subprocess/`, `tests/repo/`,
+  `tests/e2e/` and `tests/support/`. Commands take objects with methods
+  rather than bare functions: a `ReportStore` for each report kind, a located
+  `Fuzz`, one `ProbTool` (`Probcli`) for test, animate and model-check, and
+  a `RepoLocator` for enable, disable and the gate. Tool guarding moves to
+  `ToolGuard`, and the lux display and receive leg take connector objects.
+  The MCP server reports z-spec's version through a `FastMCP` subclass, with
+  no type-checker suppression. CLI and MCP behavior is unchanged. The
+  oo-ratchet allowances drop from 45 gaps to 1: layers 4 → 0,
+  design-advisory 12 → 0, oo 1 → 0, coupling 24 → 0, suppressions 4 → 1 (the
+  print exemption for `tools/*.py`).
+
 - Layer violations (an inner module importing an outer one) drop from 25 to
   4. The commands receive the fuzz and probcli wrappers, the report store
   and the package version from `CommandSet` and `RepoWiring`, two new
