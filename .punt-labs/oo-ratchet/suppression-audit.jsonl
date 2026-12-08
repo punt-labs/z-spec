@@ -3,3 +3,4 @@
 {"ts":"2026-11-19T20:24:06Z","verdict":"relaxed","file":"tools/*.py","before":0,"after":1,"reason":"PL-1200: punt-kit PY-LOG-2/PY-LOG-9 require Ruff T20 and a narrow exemption for intentional terminal output; tools/ dev scripts report to the developer's terminal by design","commit":"2c7e5f6"}
 {"ts":"2026-12-08T10:18:28Z","total":2,"by_category":{"noqa":0,"type_ignore":0,"pylint_disable":0,"pyright_ignore":1,"file_level":0,"per_file_ignores":1}}
 {"ts":"2026-12-08T10:39:28Z","total":2,"by_category":{"noqa":0,"type_ignore":0,"pylint_disable":0,"pyright_ignore":1,"file_level":0,"per_file_ignores":1}}
+{"ts":"2026-12-08T12:36:17Z","total":1,"by_category":{"noqa":0,"type_ignore":0,"pylint_disable":0,"pyright_ignore":0,"file_level":0,"per_file_ignores":1}}

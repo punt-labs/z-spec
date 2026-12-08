@@ -6,7 +6,7 @@ import asyncio
 import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Literal, Self, final
 
 from mcp.server.fastmcp import FastMCP
 
@@ -55,18 +55,31 @@ async def lifespan(server: FastMCP) -> AsyncGenerator[None]:
         logger.info("Stopped MCP server")
 
 
-mcp = FastMCP(
-    "zspec",
-    instructions=(
-        "Z specification toolkit. Use these tools to type-check Z specs "
-        "with fuzz, model-check with probcli, and display specs in lux."
-    ),
-    lifespan=lifespan,
-)
-# FastMCP takes no version, and without one the initialize reply names the mcp
-# library's version as the server's. Its low-level server is the only place to
-# set it.
-mcp._mcp_server.version = __version__  # pyright: ignore[reportPrivateUsage]
+@final
+class _ZSpecMCP(FastMCP[None]):
+    """The z-spec MCP server: FastMCP that reports z-spec's own version."""
+
+    @classmethod
+    def create(cls) -> Self:
+        """Build the server whose initialize reply names z-spec's version.
+
+        FastMCP takes no version, and without one the reply names the mcp
+        library's version as the server's. Its low-level server is the only
+        place to set it.
+        """
+        server = cls(
+            "zspec",
+            instructions=(
+                "Z specification toolkit. Use these tools to type-check Z specs "
+                "with fuzz, model-check with probcli, and display specs in lux."
+            ),
+            lifespan=lifespan,
+        )
+        server._mcp_server.version = __version__
+        return server
+
+
+mcp = _ZSpecMCP.create()
 
 
 # ---------------------------------------------------------------------------

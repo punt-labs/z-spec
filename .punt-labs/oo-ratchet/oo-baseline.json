@@ -767,10 +767,10 @@
   },
   "src/punt_zspec/server.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.79,
+    "avg_params": 1.67,
     "max_complexity": 1.0,
     "avg_complexity": 1.0,
-    "module_size": 142.0,
+    "module_size": 148.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0

@@ -206,4 +206,4 @@ allow = 2
 
 [tool.oo-ratchet.goal.suppressions]
 mode = "advise"
-allow = 2
+allow = 1
