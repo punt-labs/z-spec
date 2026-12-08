@@ -42,8 +42,11 @@ def test_report_missing_returns_failure(spec: Path) -> None:
     error = result.error
     assert error is not None
     assert error.kind is CommandFailure.report_missing
-    expected = f'{{"ok": false, "error": "No report found for {spec.name}"}}'
-    assert result.to_json() == expected
+    assert error.message == f"No report found for {spec.name}"
+    # A saved file that could not be read also lands here; the hint says so.
+    assert error.hint is not None
+    assert "could not be read" in error.hint
+    assert "re-run" in error.hint
 
 
 def test_report_missing_message_uses_spec_name(tmp_path: Path) -> None:

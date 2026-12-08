@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import os
 import shutil
 import subprocess
@@ -13,6 +14,8 @@ from punt_zspec.adapters.tools.prob_output import ProbOutput
 from punt_zspec.domain.prob import AnimateOptions, CheckResult, ProbOptions, ProbReport
 
 __all__ = ["Probcli", "resolve_probcli"]
+
+logger = logging.getLogger(__name__)
 
 _PROB_DEFAULTS = ProbOptions()
 _ANIMATE_DEFAULTS = AnimateOptions()
@@ -60,6 +63,7 @@ def _home_install() -> Path | None:
     try:  # PY-EH-5 exception: resolving the user's home is an OS boundary
         home = Path.home()
     except RuntimeError:
+        logger.debug("no home directory; skipping the ~/Applications probcli lookup")
         return None
     candidate = home / "Applications" / "ProB" / "probcli"
     return candidate if candidate.is_file() else None

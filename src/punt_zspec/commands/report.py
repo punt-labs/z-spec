@@ -34,6 +34,11 @@ class ReportCommand:
                 CommandError(
                     CommandFailure.report_missing,
                     f"No report found for {spec.name}",
+                    hint=(
+                        "If a saved report exists it could not be read; the z-spec"
+                        " log says why. Run test, animate or model-check to"
+                        " re-run ProB and save a new one."
+                    ),
                 )
             )
         return CommandResult.ok(report)
