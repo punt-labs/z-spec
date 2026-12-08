@@ -81,14 +81,24 @@ class ReportKind[T: _Saved]:
         return path
 
     # T | None (PY-TS-14): None is the documented "no usable report here" —
-    # absent, or corrupt and logged.
+    # absent, unreadable or corrupt, the last two logged.
     def load(self, tex_path: Path) -> T | None:
-        """Return the saved report, or None when it is missing or corrupt."""
+        """Return the saved report, or None if missing, unreadable or corrupt."""
         path = self.path(tex_path)
         if not path.exists():
             return None
+        try:  # PY-EH-5 exception: reading a user-writable file is an I/O boundary
+            text = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError) as exc:
+            logger.warning(
+                "%s file %s could not be read (%s); treating as absent",
+                self.suffix,
+                path,
+                exc,
+            )
+            return None
         try:
-            data = json.loads(path.read_text(encoding="utf-8"))
+            data = json.loads(text)
             if not isinstance(data, dict):
                 msg = f"expected a JSON object, found {type(data).__name__}"
                 raise ValueError(msg)

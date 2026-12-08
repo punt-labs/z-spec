@@ -183,11 +183,11 @@ class ZSpecLuxSession:
         session would register its entries in every repo. The drain runs even
         when the server body raises.
         """
-        await self.sync()
+        await self._leg.sync()
         try:
             yield
         finally:
-            await self.stop()
+            await self._leg.stop()
 
     async def stop(self) -> None:
         """Stop the receive leg and drain its task cleanly on shutdown."""

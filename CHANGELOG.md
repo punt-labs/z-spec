@@ -121,6 +121,9 @@ All notable changes to this project will be documented in this file.
 - A `$FUZZ` or `$PROBCLI` override that names no file now logs a warning
   naming the path before z-spec falls back to the binary on `PATH`. The CLI
   prints it on stderr; the MCP server writes it to the z-spec log.
+- A saved report that cannot be read, such as a directory where the
+  `.report.json` file belongs, is logged and treated as absent, so `report`
+  shows the hint to run `test` instead of raising `IsADirectoryError`.
 - An untitled spec whose file name contains a backslash keeps its whole stem
   as its title on macOS and Linux, where a backslash is not a separator.
 - The Lux subscription no longer starts listening if shutdown was requested

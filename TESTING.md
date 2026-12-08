@@ -254,9 +254,12 @@ has a characteristic failure:
   exploration actually hides, because `MAX_OPERATIONS` is a per-operation
   budget and transitions sharing a successor collapse. A check that has never
   been observed failing is a check whose passing means nothing.
-- **CLI and MCP must not drift.** Both surfaces run the same `Command` objects
-  from `commands/registry.py`. `test_parity.py` asserts that; a command added to
-  one surface only is a defect, not a partial feature.
+- **CLI and MCP must not drift.** Both surfaces build their commands from
+  `CommandSet` in `command_set.py`. `test_parity.py` asserts that every
+  capability in `commands/registry.py` has a CLI verb and an MCP tool, and that
+  neither surface registers a name the registry lacks; a command added to one
+  surface only is a defect, not a partial feature. The test compares names,
+  not the command each name runs.
 - **Lux code is tested with fakes at the port, and confirmed by eye.** The
   `adapters/lux/ports.py` protocols let unit tests drive session, menu, and subscription
   logic without a daemon. That covers the wiring. It does not cover whether the

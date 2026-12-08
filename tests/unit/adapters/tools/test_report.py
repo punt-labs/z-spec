@@ -190,6 +190,20 @@ def test_a_large_non_boolean_ok_is_named_by_type_not_copied_into_the_log(
     assert big not in logged
 
 
+def test_a_report_path_that_cannot_be_read_loads_as_absent_and_is_logged(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    tex = tmp_path / "spec.tex"
+    tex.write_text("dummy")
+    PROB_REPORT.path(tex).mkdir()
+
+    with caplog.at_level(logging.WARNING):
+        loaded = PROB_REPORT.load(tex)
+
+    assert loaded is None
+    assert any("could not be read" in record.message for record in caplog.records)
+
+
 def test_load_partition_corrupt_logs_warning(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:

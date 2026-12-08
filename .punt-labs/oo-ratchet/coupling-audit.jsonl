@@ -97,3 +97,5 @@
 {"ts":"2026-12-08T15:09:42Z","commit":"707862b","source":null,"files_scored":1,"files_improved":1,"files_regressed":0,"verdict":"rebaseline-files","reason":"record lux/ports.py public_names 5 -> 4, measured identically by 0.10.0 and 0.11.0; the baseline row predates a source change","deltas":{},"improved":{"src/punt_zspec/lux/ports.py":{"public_names":[5.0,4.0]}}}
 {"ts":"2026-12-08T15:10:01Z","commit":"707862b","source":null,"files_scored":71,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
 {"ts":"2026-12-08T22:03:58Z","commit":"f55f50c","source":null,"files_scored":81,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
+{"ts":"2026-12-08T22:19:37Z","commit":"f6e24b1","source":null,"files_scored":81,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
+{"ts":"2026-12-08T22:21:49Z","commit":"f6e24b1","source":null,"files_scored":81,"files_improved":1,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{"src/punt_zspec/adapters/lux/session.py":{"max_lcom":[0.533,0.267],"avg_lcom":[0.267,0.134]}}}
