@@ -166,7 +166,8 @@ class ZSpecSubscription:
         for entry in self._entries:
             await self._menu.register(entry.callback_id, entry.title, entry.scene_id)
 
-    async def on_event(self, topic: str, payload: Mapping[str, object]) -> None:
+    @staticmethod
+    async def on_event(topic: str, payload: Mapping[str, object]) -> None:
         """Ignore topic events: z-spec's scenes publish none; clicks are callbacks."""
         logger.debug("ignoring Lux topic event: reason=no_topic_subscriptions")
 
