@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Protocol, Self, final
 
 from punt_zspec.commands.result import CommandError, CommandFailure, CommandResult
-from punt_zspec.types import FuzzResult
+from punt_zspec.domain import FuzzResult
 
 
 class FuzzResolver(Protocol):

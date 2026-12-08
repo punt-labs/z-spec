@@ -8,7 +8,7 @@ from typing import Any, Protocol, Self, final
 
 from punt_zspec.commands.result import CommandError, CommandFailure, CommandResult
 from punt_zspec.commands.show import Display, DisplayError, SpecParser
-from punt_zspec.types import Collection, SpecModel
+from punt_zspec.domain import Collection, SpecModel
 
 
 class ManifestParser(Protocol):

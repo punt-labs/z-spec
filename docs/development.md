@@ -136,12 +136,12 @@ server's environment, set to `${CLAUDE_PLUGIN_ROOT}` — the plugin checkout
 that ships the tutorials, reference docs, and templates. Two call sites read
 it:
 
-- `lux/tutorial.py`'s `ShippedTutorial.manifest` resolves the shipped
+- `adapters/lux/tutorial.py`'s `ShippedTutorial.manifest` resolves the shipped
   `tutorials/intro/manifest.toml` through it, falling back to
   `plugin/tutorials/intro/manifest.toml` inside a dev checkout when the env
   var is unset (the installed server runs from site-packages, where the
   source tree holds no tutorials at all).
-- `lux/project.py`'s `ProjectRoot` reads it only to decide whether a warning
+- `adapters/lux/project.py`'s `ProjectRoot` reads it only to decide whether a warning
   is warranted: its presence means the server's cwd is the pinned plugin
   checkout, so a `CLAUDE_PROJECT_DIR` resolution failure falling back to
   `Path.cwd()` would silently name z-spec's own repo as the user's project
@@ -157,47 +157,73 @@ primary Claude Code plugin journey.
 
 ## Module map
 
+Each ring of the layer table in `pyproject.toml` is one folder. The package
+root holds only the entry ring; `domain/`, `commands/` and `adapters/` hold the
+other three. An import may point inward only: entry → commands → domain, with
+adapters reached by entry and implementing the Protocols that commands declare.
+Only `adapters/lux/` imports `punt_lux`.
+
+**Entry (package root)** — process wiring for the CLI, MCP server and hook.
+
 | Module | Responsibility |
 |--------|---------------|
 | `__main__.py` | Typer CLI — the verb surface |
 | `server.py` | FastMCP server (key: `zspec`) — the tool surface; owns the lux session lifespan |
-| `logging_config.py` | `DiagnosticLog.configure` — the one place entry points configure diagnostics, through `punt-observe` |
-| `usage.py` | `Usage` — the typed usage-event schemas and the per-call recorder both surfaces share |
 | `server_context.py` | `ServerContext` — the MCP server's one per-process state: project root, enablement gate, lux session |
-| `command_set.py` | `CommandSet` — builds each fuzz-, probcli- or report-backed command with its real adapters (entry ring) |
-| `enablement_wiring.py` | `RepoWiring` — builds `RepoEnablement` with its real files for a repository (entry ring) |
+| `command_set.py` | `CommandSet` — builds each fuzz-, probcli- or report-backed command with its real adapters |
+| `enablement_wiring.py` | `RepoWiring` — builds `RepoEnablement` with its real files for a repository |
+| `lux_menu.py` | `ZSpecMenuEntry`/`ZSpecMenuEntries` — the Tutorial and Browse menu entries, built for the project root |
+| `_hook_entry.py` | `PostToolUseLog` — the `z-spec-hook` entry point; records PostToolUse formatting diagnostics |
+
+**Domain (`domain/`)** — values and pure computation; no IO.
+
+| Module | Responsibility |
+|--------|---------------|
+| `domain/__init__.py` | Domain types: `spec`, `fuzz`, `prob`, `partition`, `audit`, `enablement`, `reports`, `trace`, `tutorial` |
+| `domain/parser.py` | LaTeX Z specification parser → `SpecModel`; `SchemaBox` draws a schema's box |
+| `domain/coverage.py` | probcli's operation census: which operations fired, and how often |
+| `domain/markdown_fence.py` | Classifies a Markdown document's lines as top-level or inside a code fence |
+
+**Application (`commands/`)** — one command per capability, written against Protocols.
+
+| Module | Responsibility |
+|--------|---------------|
 | `commands/registry.py` | The canonical capability list (`CAPABILITIES`) and each capability's name on each surface |
 | `commands/*.py` | One command per capability: `check`, `test`, `animate`, `model_check`, `report`, `doctor`, `partition`, `audit`, `show`, `browse`, `picker`, `enable`, `disable` |
 | `commands/enablement.py` | `RepoEnablement` — the one definition of `enable`/`disable` both surfaces route through, per punt-kit `tool-enable-disable.md` §2.14 |
 | `commands/guide_file.py`, `commands/import_line.py`, `commands/permission_rules.py` | The Protocols `RepoEnablement` writes through: the guide file, the `CLAUDE.md` import line, the settings rules |
+| `commands/gate.py` | `EnablementGate` — declines every gated MCP tool where the repo's `enabled` marker is absent |
 | `commands/result.py` | `CommandResult` — the envelope every command returns |
 | `commands/options.py` | Parameter bundles for the probcli-backed commands |
-| `fuzz.py` | Wrapper for the `fuzz` type-checker |
-| `prob.py` | Wrapper for the `probcli` model checker |
-| `prob_output.py` | probcli output parsing shared across commands |
-| `parser.py` | LaTeX Z specification parser → `SpecModel` |
-| `report.py` | Report I/O — `<stem>.<type>.json` beside the `.tex` |
-| `atomic_file.py` | Crash-safe file writes used by report and audit persistence |
-| `coverage.py` | Spec coverage accounting |
-| `gate.py` | `EnablementGate` — declines every gated MCP tool where the repo's `enabled` marker is absent |
-| `claude_md.py` | `ClaudeMdImport` — adds and prunes the `@`-import line in a repository's `CLAUDE.md` |
-| `claude_settings.py` | `SettingsRules` — adds and prunes z-spec's permission rules in `.claude/settings.json` |
-| `manifest.py` | Tutorial collection manifests (`manifest.toml`) |
-| `display.py` | `LuxDisplay` — the one module that publishes scenes to the lux Hub |
-| `applet.py` | Builds a single spec's tabbed lux scene: Spec, Fuzz, ProB and Counter-Example tabs |
-| `authored_tabs.py` | `AuthoredReportTabs` — the Partition and Audit tabs of that scene |
-| `browser.py` | Builds a tutorial collection's tabbed scene |
-| `picker_scene.py` | The spec-picker scene the Browse menu entry raises |
-| `lux/session.py` | `ZSpecLuxSession` — the per-process menu session the lifespan owns |
-| `lux/identity.py` | Per-session app identity: the name feeds the connection hash, the menu label comes from the repo |
-| `lux/clients.py` | REST and hub-listener clients built from one identity |
-| `lux/entry.py` | `ZSpecMenuEntry`/`ZSpecMenuEntries` — the Tutorial and Browse menu entries, built for the project root (entry ring) |
-| `lux/menu_entry.py` | `MenuEntry` — the Protocol the session, subscription and click runner read a menu entry through |
-| `lux/tutorial.py` | `ShippedTutorial` — where the shipped tutorial manifest is, honouring `ZSPEC_PLUGIN_ROOT` |
-| `lux/menu.py`, `lux/subscription.py`, `lux/command_ports.py`, `lux/ports.py` | Menu registration, the receive leg, and its transport protocols |
-| `lux/click.py` | Click-to-command dispatch shared by both menu entries |
-| `lux/project.py` | `ProjectRoot` — the user's open project for a plugin-launched server |
-| `types/` | Domain types: `spec`, `fuzz`, `prob`, `partition`, `audit`, `enablement`, `reports`, `trace`, `tutorial` |
+
+**Adapters (`adapters/`)** — every module that does file, process or lux IO.
+
+| Module | Responsibility |
+|--------|---------------|
+| `adapters/tools/fuzz.py` | Wrapper for the `fuzz` type-checker |
+| `adapters/tools/prob.py` | Wrapper for the `probcli` model checker |
+| `adapters/tools/prob_output.py` | probcli output parsing shared across commands |
+| `adapters/tools/spec_file.py` | Reads a `.tex` spec from disk and parses it |
+| `adapters/tools/report.py` | Report I/O — `<stem>.<type>.json` beside the `.tex` |
+| `adapters/tools/manifest.py` | Tutorial collection manifests (`manifest.toml`) |
+| `adapters/host/atomic_file.py` | Locked, atomic, byte-preserving writes to a shared host file |
+| `adapters/host/claude_md.py` | `ClaudeMdImport` — adds and prunes the `@`-import line in a repository's `CLAUDE.md` |
+| `adapters/host/claude_settings.py` | `SettingsRules` — adds and prunes z-spec's permission rules in `.claude/settings.json` |
+| `adapters/telemetry/logging_config.py` | `DiagnosticLog.configure` — the one place entry points configure diagnostics, through `punt-observe` |
+| `adapters/telemetry/usage.py` | `Usage` — the typed usage-event schemas and the per-call recorder both surfaces share |
+| `adapters/lux/display.py` | `LuxDisplay` — the one module that publishes scenes to the lux Hub |
+| `adapters/lux/applet.py` | Builds a single spec's tabbed lux scene: Spec, Fuzz, ProB and Counter-Example tabs |
+| `adapters/lux/authored_tabs.py` | `AuthoredReportTabs` — the Partition and Audit tabs of that scene |
+| `adapters/lux/browser.py` | Builds a tutorial collection's tabbed scene |
+| `adapters/lux/picker_scene.py` | The spec-picker scene the Browse menu entry raises |
+| `adapters/lux/session.py` | `ZSpecLuxSession` — the per-process menu session the lifespan owns |
+| `adapters/lux/identity.py` | Per-session app identity: the name feeds the connection hash, the menu label comes from the repo |
+| `adapters/lux/clients.py` | REST and hub-listener clients built from one identity |
+| `adapters/lux/menu_entry.py` | `MenuEntry` — the Protocol the session, subscription and click runner read a menu entry through |
+| `adapters/lux/tutorial.py` | `ShippedTutorial` — where the shipped tutorial manifest is, honouring `ZSPEC_PLUGIN_ROOT` |
+| `adapters/lux/menu.py`, `adapters/lux/subscription.py`, `adapters/lux/command_ports.py`, `adapters/lux/ports.py` | Menu registration, the receive leg, and its transport protocols |
+| `adapters/lux/click.py` | Click-to-command dispatch shared by both menu entries |
+| `adapters/lux/project.py` | `ProjectRoot` — the user's open project for a plugin-launched server |
 
 This table is refreshed by hand; when it drifts from `commands/registry.py`'s
 `CAPABILITIES` tuple or the `src/punt_zspec/` tree, the registry and the tree
@@ -208,8 +234,8 @@ are authoritative.
 The CLI, MCP server and hook adopt the shared `punt-observe` package, pinned to a PyPI
 release in `pyproject.toml`. Library modules only declare
 `logger = logging.getLogger(__name__)`; nothing under `src/` configures
-logging except `logging_config.py`, and
-`tests/test_observability.py` bans `basicConfig` and stdlib rotating
+logging except `adapters/telemetry/logging_config.py`, and
+`tests/subprocess/test_observability.py` bans `basicConfig` and stdlib rotating
 handlers there.
 
 | Process | Entry point | Role | Diagnostic sink | Usage capture |
@@ -228,7 +254,7 @@ processes whose output z-spec parses.
 Each usage event carries only closed enums and a duration: `outcome`
 (`ok`/`failed`/`error`), `failure` (a `CommandFailure` value) and
 `duration_ms`. A new attribute or capability changes the schema in
-`usage.py`; a changed meaning bumps `SCHEMA_VERSION`. The store, retention and
+`adapters/telemetry/usage.py`; a changed meaning bumps `SCHEMA_VERSION`. The store, retention and
 exporter belong to `punt-observe`; switching to OTLP export is
 `TelemetryConfig` configuration, not new instrumentation.
 

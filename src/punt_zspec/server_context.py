@@ -6,11 +6,11 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar, Self, final
 
+from punt_zspec.adapters.lux import ZSpecLuxSession
+from punt_zspec.adapters.lux.project import ProjectRoot
+from punt_zspec.commands.gate import EnablementGate
 from punt_zspec.enablement_wiring import RepoWiring
-from punt_zspec.gate import EnablementGate
-from punt_zspec.lux import ZSpecLuxSession
-from punt_zspec.lux.entry import ZSpecMenuEntries
-from punt_zspec.lux.project import ProjectRoot
+from punt_zspec.lux_menu import ZSpecMenuEntries
 
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator, Callable

@@ -14,7 +14,7 @@ z-spec is its own FastMCP server (`src/punt_zspec/server.py`), not a lux MCP
 session. It draws two things from the lux Hub:
 
 - **Rendering** (shipped, z-spec 0.17.1). `LuxDisplay.show` in
-  `src/punt_zspec/display.py:58` builds a `RenderRequest` and PUTs it via
+  `src/punt_zspec/adapters/lux/display.py:58` builds a `RenderRequest` and PUTs it via
   `LuxRestClient.connect().render` (`display.py:56`, `display.py:70`). This is
   push-only: the scene is attributed to the git repo through the connect-derived
   **cli identity**. Two MCP tools use it — `show_z_spec` (`server.py:159`) and

@@ -285,7 +285,7 @@ run_errexit() {
   set -e
 }
 
-# Mirror src/punt_zspec/prob.py's resolve_probcli() exactly: $PROBCLI (if it
+# Mirror src/punt_zspec/adapters/tools/prob.py's resolve_probcli() exactly: $PROBCLI (if it
 # names a file) wins, then PATH, then the conventional path -- in that order.
 # Checking only the conventional path here would let install.sh report a
 # state that disagrees with what the engine and every other z-spec command
@@ -308,7 +308,7 @@ resolve_probcli_path() {
   return 1
 }
 
-# Mirror src/punt_zspec/fuzz.py's resolve_fuzz(): $FUZZ (if a file), then
+# Mirror src/punt_zspec/adapters/tools/fuzz.py's resolve_fuzz(): $FUZZ (if a file), then
 # PATH. No conventional-path fallback -- fuzz has none, unlike probcli.
 resolve_fuzz_path() {
   if [ -n "${FUZZ:-}" ] && [ -f "$FUZZ" ]; then
@@ -610,7 +610,7 @@ install_fuzz() (
   set -eu
 
   # Already resolves ($FUZZ or PATH, same precedence as resolve_fuzz() in
-  # src/punt_zspec/fuzz.py) to something that actually runs? Skip the
+  # src/punt_zspec/adapters/tools/fuzz.py) to something that actually runs? Skip the
   # clone-and-build entirely. fuzz has no -version flag specifically, but
   # it does have a version-reporting one, -Dv, which only exits 0 when
   # fuzz can genuinely reach its prelude file -- a stale or corrupted
@@ -945,7 +945,7 @@ fi
 # HAVE_PROBCLI is not install_probcli's return code: that function only ever
 # manages $PROB_HOME. What matters is what the engine will actually resolve
 # to (resolve_probcli_path, same precedence as resolve_probcli() in
-# src/punt_zspec/prob.py) and whether that binary is genuinely 1.15.1 -- a
+# src/punt_zspec/adapters/tools/prob.py) and whether that binary is genuinely 1.15.1 -- a
 # stale or wrong-version probcli earlier on PATH would otherwise pass this
 # check while every command that shells out to probcli finds the wrong one.
 #

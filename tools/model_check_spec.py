@@ -13,7 +13,7 @@ from pathlib import Path
 
 from punt_zspec.command_set import CommandSet
 from punt_zspec.commands.options import ProbOptions
-from punt_zspec.types import ProbReport
+from punt_zspec.domain import ProbReport
 
 
 def _parse_args(argv: list[str] | None) -> argparse.Namespace:

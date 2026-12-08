@@ -14,7 +14,7 @@ import pytest
 
 _SHARED = frozenset({"Makefile", "install.sh", "pyproject.toml", "uv.lock"})
 _DOC_TESTS = {
-    Path("docs/prd/z-oracle.md"): Path("tests/commands/test_prompt_contracts.py"),
+    Path("docs/prd/z-oracle.md"): Path("tests/repo/test_prompt_contracts.py"),
 }
 _TEST_INFRA = frozenset(
     {".github", ".githooks", "examples", "plugin", "scripts", "tools"}

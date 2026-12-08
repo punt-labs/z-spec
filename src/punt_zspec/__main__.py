@@ -10,14 +10,18 @@ from typing import TYPE_CHECKING, Annotated
 import typer
 
 from punt_zspec import __version__
+from punt_zspec.adapters.telemetry.logging_config import (
+    DiagnosticLog,
+    LoggingSetupError,
+    Role,
+)
+from punt_zspec.adapters.telemetry.usage import Usage
 from punt_zspec.command_set import CommandSet
-from punt_zspec.logging_config import DiagnosticLog, LoggingSetupError, Role
-from punt_zspec.usage import Usage
 
 if TYPE_CHECKING:
+    from punt_zspec.adapters.telemetry.usage import Observation
     from punt_zspec.commands.result import CommandResult, JsonObject
-    from punt_zspec.types import Collection, EnablementReport, SpecModel
-    from punt_zspec.usage import Observation
+    from punt_zspec.domain import Collection, EnablementReport, SpecModel
 
 app = typer.Typer(
     name="z-spec",
@@ -225,8 +229,8 @@ def show(
     file: Annotated[Path, _TEX_ARG],
 ) -> None:
     """Display a Z specification and its reports in lux."""
-    from punt_zspec.applet import build_z_spec_scene
-    from punt_zspec.display import LuxDisplay
+    from punt_zspec.adapters.lux.applet import build_z_spec_scene
+    from punt_zspec.adapters.lux.display import LuxDisplay
 
     with _USAGE.observe("show") as observed:
         result = observed.result(
@@ -241,8 +245,8 @@ def browse(
     manifest: Annotated[Path, _TOML_ARG],
 ) -> None:
     """Open a Z spec collection in the tutorial browser."""
-    from punt_zspec.browser import build_browser_scene
-    from punt_zspec.display import LuxDisplay
+    from punt_zspec.adapters.lux.browser import build_browser_scene
+    from punt_zspec.adapters.lux.display import LuxDisplay
 
     def build(collection: Collection, specs: list[tuple[SpecModel, Path]]) -> object:
         return build_browser_scene(collection, specs)
@@ -266,8 +270,8 @@ def pick(
     ] = Path(),
 ) -> None:
     """Discover a directory's Z specs and display them in a picker."""
-    from punt_zspec.display import LuxDisplay
-    from punt_zspec.picker_scene import build_spec_picker
+    from punt_zspec.adapters.lux.display import LuxDisplay
+    from punt_zspec.adapters.lux.picker_scene import build_spec_picker
 
     # build_spec_picker satisfies PickerSceneBuilder structurally — pass it directly.
     with _USAGE.observe("pick") as observed:

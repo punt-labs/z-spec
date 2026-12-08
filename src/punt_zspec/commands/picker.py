@@ -9,7 +9,7 @@ from typing import Any, ClassVar, Protocol, Self, final
 
 from punt_zspec.commands.result import CommandError, CommandFailure, CommandResult
 from punt_zspec.commands.show import Display, DisplayError, SpecParser
-from punt_zspec.types import SpecModel
+from punt_zspec.domain import SpecModel
 
 __all__ = ["PickerCommand", "PickerResult", "PickerSceneBuilder", "SpecDirectory"]
 

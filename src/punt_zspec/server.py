@@ -11,17 +11,17 @@ from typing import TYPE_CHECKING, Literal
 from mcp.server.fastmcp import FastMCP
 
 from punt_zspec import __version__
+from punt_zspec.adapters.telemetry.usage import Usage
 from punt_zspec.command_set import CommandSet
 from punt_zspec.commands.enablement import RepoEnablement
+from punt_zspec.domain import EnablementAction
 from punt_zspec.enablement_wiring import RepoWiring
 from punt_zspec.server_context import ServerContext
-from punt_zspec.types import EnablementAction
-from punt_zspec.usage import Usage
 
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator
 
-    from punt_zspec.types import Collection, SpecModel
+    from punt_zspec.domain import Collection, SpecModel
 
 # The module's one public name: every tool is reached through the server, and
 # the lifespan is FastMCP's to call (PL-CU-3).
@@ -192,7 +192,7 @@ def show(file: str) -> str:
     Returns:
         JSON with ok (bool) and scene_id on success, or error.
     """
-    from punt_zspec.applet import build_z_spec_scene
+    from punt_zspec.adapters.lux.applet import build_z_spec_scene
 
     with _USAGE.observe("show") as observed:
         return observed.result(
@@ -249,7 +249,7 @@ def browse(manifest: str) -> str:
     Returns:
         JSON with ok (bool), total lessons, and collection title.
     """
-    from punt_zspec.browser import build_browser_scene
+    from punt_zspec.adapters.lux.browser import build_browser_scene
 
     def build(collection: Collection, specs: list[tuple[SpecModel, Path]]) -> object:
         return build_browser_scene(collection, specs)
@@ -275,7 +275,7 @@ def pick(directory: str = _ctx.project_dir) -> str:
     Returns:
         JSON with ok (bool), total specs, and scene_id on success, or error.
     """
-    from punt_zspec.picker_scene import build_spec_picker
+    from punt_zspec.adapters.lux.picker_scene import build_spec_picker
 
     # build_spec_picker satisfies PickerSceneBuilder structurally — pass it directly.
     command = CommandSet.picker(build_spec_picker, _ctx.display)

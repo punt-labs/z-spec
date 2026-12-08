@@ -18,10 +18,10 @@ inside the `punt-labs/` workspace meta-repo so org-wide configuration
 ## Architecture
 
 One engine, two thin client surfaces (CLI + MCP), both resolving the same
-`Command` objects from `commands/registry.py` — `tests/commands/test_parity.py`
+`Command` objects from `commands/registry.py` — `tests/unit/commands/test_parity.py`
 asserts they cannot drift. A command validates inputs, invokes the binary or
 store, and returns a `CommandResult`; it never prints and never knows which
-surface called it. `display.py` is the only module that publishes scenes to
+surface called it. `adapters/lux/display.py` is the only module that publishes scenes to
 the lux Hub.
 
 ## Build and test commands

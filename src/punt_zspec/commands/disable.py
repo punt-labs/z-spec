@@ -5,14 +5,14 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Self, final
 
 from punt_zspec.commands.enablement import RepoEnablement
-from punt_zspec.types import EnablementAction
+from punt_zspec.domain import EnablementAction
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
     from punt_zspec.commands.result import CommandResult
-    from punt_zspec.types import EnablementReport
+    from punt_zspec.domain import EnablementReport
 
 
 @final

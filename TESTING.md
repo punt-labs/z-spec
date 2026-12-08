@@ -112,8 +112,16 @@ wheel happens to be installed. Run it with `make test-e2e` or
 fail the suite rather than silently reducing the evidence. Tests copy the
 spec into temporary state and do not require ProB or a running Lux daemon.
 
-Tests mirror source: one `test_*.py` per module, `tests/commands/` and
-`tests/lux/` mirroring their packages, `conftest.py` for shared fixtures.
+Tests are laid out by kind, per punt-kit `standards/testing.md` TST-11:
+
+| Folder | Kind |
+|--------|------|
+| `tests/unit/` | Unit and component tests. Mirrors `src/punt_zspec/`: one test package per source package (`unit/domain/`, `unit/commands/`, `unit/adapters/tools/`, `unit/adapters/host/`, `unit/adapters/lux/`), one `test_*.py` per module |
+| `tests/subprocess/` | Tests that drive the CLI, MCP and hook entry points as separate processes |
+| `tests/e2e/` | The installed `z-spec` binary and MCP server |
+| `tests/repo/` | The repository's own tooling: `install.sh`, the CI workflows, `tools/`, the plugin manifest and prompts |
+| `tests/support/` | Shared harnesses and fakes the test folders import; product code never imports it |
+| `tests/fixtures/` | Captured probcli output |
 
 ### Coverage
 
@@ -235,7 +243,7 @@ has a characteristic failure:
   from `commands/registry.py`. `test_parity.py` asserts that; a command added to
   one surface only is a defect, not a partial feature.
 - **Lux code is tested with fakes at the port, and confirmed by eye.** The
-  `lux/ports.py` protocols let unit tests drive session, menu, and subscription
+  `adapters/lux/ports.py` protocols let unit tests drive session, menu, and subscription
   logic without a daemon. That covers the wiring. It does not cover whether the
   scene renders — that is manual UAT.
 
@@ -251,7 +259,7 @@ before they corresponded to whenever someone last ran `make spec-reports`.
 ```bash
 make check          # lint, types, fuzz, pytest, probcli, ratchets
 make test-py        # credential-free default pytest suite
-uv run pytest tests/commands/test_picker.py -v   # one file
+uv run pytest tests/unit/commands/test_picker.py -v   # one file
 uv run pytest -k picker                          # one pattern
 make coverage       # terminal + HTML coverage (htmlcov/index.html)
 make report         # every gate and metric, no fail-fast
