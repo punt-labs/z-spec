@@ -192,7 +192,7 @@ class ZSpecSubscription:
         callbacks on the one stream, so an id z-spec never registered is
         routine traffic rather than a fault.
         """
-        return next((e for e in self._entries if e.matches(callback_id)), None)
+        return next((e for e in self._entries if e.callback_id == callback_id), None)
 
     def _is_stopped(self) -> bool:
         """Whether ``stop()`` was requested.

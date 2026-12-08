@@ -60,14 +60,6 @@ def test_the_tutorial_entry_runs_the_browser_and_browse_runs_the_picker() -> Non
     assert isinstance(browse_command, PickerCommand)
 
 
-def test_an_entry_matches_only_its_own_callback_id() -> None:
-    tutorial, browse = _entries()
-
-    assert tutorial.matches("z-spec-tutorial")
-    assert not tutorial.matches("z-spec-browse")
-    assert browse.matches("z-spec-browse")
-
-
 def test_run_renders_the_target_into_its_own_scene() -> None:
     ran: list[tuple[Path, str, str]] = []
     outcome: ClickOutcome = CommandResult.ok(

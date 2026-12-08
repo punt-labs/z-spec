@@ -184,10 +184,10 @@
   },
   "src/punt_zspec/adapters/lux/menu_entry.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 0.5,
+    "avg_params": 0.4,
     "max_complexity": 1.0,
     "avg_complexity": 1.0,
-    "module_size": 24.0,
+    "module_size": 22.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -746,10 +746,10 @@
   },
   "src/punt_zspec/lux_menu.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.14,
+    "avg_params": 1.17,
     "max_complexity": 1.0,
     "avg_complexity": 1.0,
-    "module_size": 70.0,
+    "module_size": 68.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0

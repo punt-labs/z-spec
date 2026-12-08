@@ -52,10 +52,6 @@ class ZSpecMenuEntry:
     factory: ClickCommandFactory
     target: Path
 
-    def matches(self, callback_id: str) -> bool:
-        """Return whether a click's ``callback_id`` selects this entry."""
-        return self.callback_id == callback_id
-
     def run(self, display: Display) -> ClickOutcome:
         """Run this entry's command on ``display``, titled with its own label.
 

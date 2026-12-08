@@ -56,7 +56,7 @@ def _shipped_entry(callback_id: str) -> ZSpecMenuEntry:
     real files: the picker discovers the same specs the manifest lists.
     """
     entries = ZSpecMenuEntries.of(tutorial_manifest=_MANIFEST, browse_root=_TUTORIAL)
-    return next(entry for entry in entries if entry.matches(callback_id))
+    return next(entry for entry in entries if entry.callback_id == callback_id)
 
 
 @pytest.mark.parametrize("callback_id", ["z-spec-tutorial", "z-spec-browse"])
