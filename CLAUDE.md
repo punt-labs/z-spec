@@ -105,9 +105,9 @@ PR review follows punt-kit/standards/pr-review.md: local review (qodo review + s
 ## Code quality
 
 Three ratchets — OO, coupling, suppression — run from the pinned PyPI dev
-package `punt-oo-ratchet==0.10.0`. `make check-oo` passes only if no metric regressed
+package `punt-oo-ratchet==0.11.1`. `make check-oo` passes only if no metric regressed
 on touched files and at least one improved. Never edit `.punt-labs/oo-ratchet/oo-baseline.json` by
-hand except `--rebaseline` for structural refactors; never suppress the
+hand; a structural refactor uses `oo-ratchet oo rebaseline --file FILE --reason TEXT`; never suppress the
 ratchet. Org standards (see `../punt-kit/standards/python.md` above) override
 review-tool suggestions (Qodo, Bugbot, Copilot) when the two disagree.
 

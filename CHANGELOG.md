@@ -59,6 +59,14 @@ All notable changes to this project will be documented in this file.
   `oo-ratchet design --base-ref BASE --enforce`, which replaces the removed
   `--shadow-check` flag.
 
+- Upgrade the quality-gate dev dependency to `punt-oo-ratchet==0.11.1`. Its
+  CLI is noun-verb, so the make targets call `oo-ratchet <gate> check`,
+  `update` and `show --per-file`, and `make design-gate` calls
+  `oo-ratchet design check --base-ref BASE --json`. The coupling gate now
+  counts a `self.X()` call through a stored field as a use of that field
+  (PL-1951): LCOM falls for ten modules, recorded with one audited scoped
+  rebaseline, and the coupling allowance drops from 24 to 7 gaps.
+
 - Updated the repository's audit, PII scanning, and release instructions to
   use the new Punt CLI command tree.
 
