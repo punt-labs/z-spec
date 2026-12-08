@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import os
 import re
 import shutil
@@ -12,6 +13,9 @@ from typing import Self, final
 from punt_zspec.domain.fuzz import FuzzError, FuzzResult
 
 __all__ = ["Fuzz", "resolve_fuzz"]
+
+
+logger = logging.getLogger(__name__)
 
 # Error pattern: "file", line N, col N: message
 _ERROR_RE = re.compile(r'"[^"]*",\s*line\s+(\d+),\s*col\s+(\d+):\s*(.*)')
@@ -24,6 +28,7 @@ def resolve_fuzz() -> Path | None:
         p = Path(env)
         if p.is_file():
             return p
+        logger.warning("$FUZZ=%s names no file; looking for fuzz elsewhere", env)
     found = shutil.which("fuzz")
     if found:
         return Path(found)

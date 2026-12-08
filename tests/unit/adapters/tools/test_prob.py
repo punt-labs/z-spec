@@ -9,14 +9,18 @@ asked for it.
 
 from __future__ import annotations
 
+import logging
 import subprocess
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from unittest.mock import patch
 
 from punt_zspec.adapters.tools.prob import Probcli, resolve_probcli
 from punt_zspec.domain.prob import AnimateOptions, CheckStatus, ProbOptions
+
+if TYPE_CHECKING:
+    import pytest
 
 _FIXTURES = Path(__file__).resolve().parents[3] / "fixtures" / "probcli"
 
@@ -88,6 +92,25 @@ def test_resolve_probcli_not_found() -> None:
     ):
         result = resolve_probcli()
     assert result is None
+
+
+def test_an_override_naming_no_file_is_reported(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    # A wrong $PROBCLI must not silently hand the run to another probcli.
+    missing = tmp_path / "no-such-probcli"
+    with (
+        patch.dict("os.environ", {"PROBCLI": str(missing)}),
+        patch("shutil.which", return_value="/usr/local/bin/probcli"),
+        caplog.at_level(logging.WARNING),
+    ):
+        result = resolve_probcli()
+
+    assert result == Path("/usr/local/bin/probcli")
+    assert any(
+        "PROBCLI" in r.getMessage() and str(missing) in r.getMessage()
+        for r in caplog.records
+    )
 
 
 def test_resolve_probcli_without_a_home_directory_finds_nothing() -> None:

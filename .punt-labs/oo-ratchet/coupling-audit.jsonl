@@ -90,3 +90,4 @@
 {"ts":"2026-12-08T14:25:39Z","commit":"8b41369","source":null,"files_scored":80,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
 {"ts":"2026-12-08T14:28:23Z","commit":"6527cab","source":null,"files_scored":80,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
 {"ts":"2026-12-08T14:31:13Z","commit":"54eadcc","source":null,"files_scored":81,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{},"backfilled":["src/punt_zspec/commands/locators.py"]}
+{"ts":"2026-12-08T14:44:24Z","commit":"085b462","source":null,"files_scored":81,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}

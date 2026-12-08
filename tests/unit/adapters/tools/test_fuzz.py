@@ -2,11 +2,16 @@
 
 from __future__ import annotations
 
+import logging
 import subprocess
 from pathlib import Path
+from typing import TYPE_CHECKING
 from unittest.mock import patch
 
 from punt_zspec.adapters.tools.fuzz import Fuzz, resolve_fuzz
+
+if TYPE_CHECKING:
+    import pytest
 
 
 def test_resolve_fuzz_from_env(tmp_path: Path) -> None:
@@ -129,3 +134,22 @@ def test_fuzz_check_unstructured_error(tmp_path: Path) -> None:
     assert result.ok is False
     assert len(result.errors) == 1
     assert "Segmentation fault" in result.errors[0].message
+
+
+def test_an_override_naming_no_file_is_reported(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    # A wrong $FUZZ must not silently hand the run to whatever fuzz is on PATH.
+    missing = tmp_path / "no-such-fuzz"
+    with (
+        patch.dict("os.environ", {"FUZZ": str(missing)}),
+        patch("shutil.which", return_value="/usr/local/bin/fuzz"),
+        caplog.at_level(logging.WARNING),
+    ):
+        result = resolve_fuzz()
+
+    assert result == Path("/usr/local/bin/fuzz")
+    assert any(
+        "FUZZ" in r.getMessage() and str(missing) in r.getMessage()
+        for r in caplog.records
+    )

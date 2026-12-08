@@ -100,6 +100,13 @@ All notable changes to this project will be documented in this file.
   unreadable directory) can no longer hide the missing spec.
 - A saved ProB report whose checks were all skipped no longer reads as a
   pass: at least one check must have passed.
+- `z-spec report` prints its failure as the other verbs do
+  (`error: No report found for X.`), followed by a hint that a saved report
+  may exist but could not be read, that the z-spec log says why, and that
+  `test`, `animate` or `model-check` saves a new one. The MCP `report` tool
+  returns the same hint.
+- A `$FUZZ` or `$PROBCLI` override that names no file is logged as a warning
+  naming the path, instead of silently falling back to the binary on `PATH`.
 - An untitled spec whose file name contains a backslash keeps its whole stem
   as its title on macOS and Linux, where a backslash is not a separator.
 - The Lux subscription no longer starts listening if shutdown was requested
