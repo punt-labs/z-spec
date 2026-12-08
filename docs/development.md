@@ -194,6 +194,7 @@ Only `adapters/lux/` imports `punt_lux`.
 | `commands/guide_file.py`, `commands/import_line.py`, `commands/permission_rules.py` | The Protocols `RepoEnablement` writes through: the guide file, the `CLAUDE.md` import line, the settings rules |
 | `commands/report_store.py` | `ReportStore[T]` — the port a command decodes, saves and loads one kind of report through; `adapters/tools/report.py`'s `ReportKind` values implement it |
 | `commands/prob_tool.py` | `ProbTool` — the port the test, animate and model-check commands run probcli through; `adapters/tools/prob.py`'s `Probcli` implements it |
+| `commands/repo_locator.py` | `RepoLocator` — the port the enable and disable commands and the gate find a repository through; the `RepoWiring` class implements it |
 | `commands/gate.py` | `EnablementGate` — declines every gated MCP tool where the repo's `enabled` marker is absent |
 | `commands/result.py` | `CommandResult` — the envelope every command returns |
 
@@ -222,7 +223,7 @@ Only `adapters/lux/` imports `punt_lux`.
 | `adapters/lux/clients.py` | REST and hub-listener clients built from one identity |
 | `adapters/lux/menu_entry.py` | `MenuEntry` — the Protocol the session, subscription and click runner read a menu entry through |
 | `adapters/lux/tutorial.py` | `ShippedTutorial` — where the shipped tutorial manifest is, honouring `ZSPEC_PLUGIN_ROOT` |
-| `adapters/lux/menu.py`, `adapters/lux/subscription.py`, `adapters/lux/command_ports.py`, `adapters/lux/ports.py` | Menu registration, the receive leg, and its transport protocols |
+| `adapters/lux/menu.py`, `adapters/lux/subscription.py`, `adapters/lux/command_ports.py`, `adapters/lux/ports.py` | Menu registration, the receive leg, and its ports: `ListenerSource` and `RestSource` (`ZSpecLuxClients` is both) and `EnablementCheck` (`EnablementGate`) |
 | `adapters/lux/click.py` | Click-to-command dispatch shared by both menu entries |
 | `adapters/lux/project.py` | `ProjectRoot` — the user's open project for a plugin-launched server |
 

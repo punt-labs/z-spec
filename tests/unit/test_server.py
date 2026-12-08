@@ -590,7 +590,7 @@ def test_the_menu_follows_the_project_marker_without_a_reconnect(
     )
     project = _bare_repo(tmp_path / "project")
     session = ZSpecLuxSession(
-        EnablementGate(project, RepoWiring.for_directory).is_open,
+        EnablementGate(project, RepoWiring),
         ZSpecMenuEntries.for_project(project),
     )
 

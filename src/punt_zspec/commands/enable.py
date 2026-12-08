@@ -8,9 +8,9 @@ from punt_zspec.commands.enablement import RepoEnablement
 from punt_zspec.domain.enablement import EnablementAction
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
     from pathlib import Path
 
+    from punt_zspec.commands.repo_locator import RepoLocator
     from punt_zspec.commands.result import CommandResult
     from punt_zspec.domain.enablement import EnablementReport
 
@@ -25,13 +25,13 @@ class EnableCommand:
     user commits in a PR.
     """
 
-    _wire: Callable[[Path], RepoEnablement]
-    __slots__ = ("_wire",)
+    _repos: RepoLocator
+    __slots__ = ("_repos",)
 
-    def __new__(cls, wire: Callable[[Path], RepoEnablement]) -> Self:
-        """Act on the repository *wire* builds from the given directory."""
+    def __new__(cls, repos: RepoLocator) -> Self:
+        """Act on the repository *repos* finds for the given directory."""
         self = super().__new__(cls)
-        self._wire = wire
+        self._repos = repos
         return self
 
     def run(self, directory: Path) -> CommandResult[EnablementReport]:
@@ -40,4 +40,4 @@ class EnableCommand:
         Fails only when *directory* is outside a git repository, since
         enablement is repo-scoped and has nowhere to write.
         """
-        return RepoEnablement.apply(EnablementAction.enable, directory, self._wire)
+        return RepoEnablement.apply(EnablementAction.enable, directory, self._repos)

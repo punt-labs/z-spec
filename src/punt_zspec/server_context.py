@@ -54,11 +54,11 @@ class ServerContext:
             self._project_root = ProjectRoot.resolve().path
             # §2.3: the marker is re-read on every call, so no state outlives
             # an ``enable`` run.
-            self._gate = EnablementGate(self._project_root, RepoWiring.for_directory)
+            self._gate = EnablementGate(self._project_root, RepoWiring)
             # Lazily-connecting, so a down luxd never blocks import or the
             # check/test/animate surface; reads the same gate the tools do.
             self._session = ZSpecLuxSession(
-                self._gate.is_open, ZSpecMenuEntries.for_project(self._project_root)
+                self._gate, ZSpecMenuEntries.for_project(self._project_root)
             )
         except Exception:
             # A failed construction must not brick the singleton guard —

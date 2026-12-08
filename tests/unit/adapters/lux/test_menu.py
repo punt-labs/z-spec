@@ -12,11 +12,23 @@ import punt_zspec.adapters.lux.menu as menu
 from punt_zspec.adapters.lux.menu import ZSpecMenuRegistrar
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from pytest import MonkeyPatch
 
     from punt_zspec.adapters.lux.ports import MenuClient
 
 _TEST_CAP = 3
+
+
+class _Rest:
+    """A RestSource handing back one client, or the result of one factory."""
+
+    def __init__(self, connect: Callable[[], MenuClient]) -> None:
+        self._connect = connect
+
+    def rest(self) -> MenuClient:
+        return self._connect()
 
 
 class _RecordingClient:
@@ -53,7 +65,7 @@ def test_register_calls_register_callback_with_the_id_label_and_frame_id() -> No
     client = _RecordingClient(Ok())
 
     asyncio.run(
-        ZSpecMenuRegistrar(lambda: client).register(
+        ZSpecMenuRegistrar(_Rest(lambda: client)).register(
             "z-spec-tutorial", "Label", "z-spec-tutorial"
         )
     )
@@ -71,7 +83,9 @@ def test_register_retries_a_transient_rejection_then_succeeds(
     monkeypatch.setattr(menu, "_RETRY_BACKOFF_SECONDS", 0.0)
     client = _FlakyClient(fail_times=2)
 
-    asyncio.run(ZSpecMenuRegistrar(lambda: client).register("id", "Label", "scene"))
+    asyncio.run(
+        ZSpecMenuRegistrar(_Rest(lambda: client)).register("id", "Label", "scene")
+    )
 
     # Two refusals, then Ok — three calls total, then it stops (idempotent by id).
     assert client.calls == [("id", "Label", "scene")] * 3
@@ -86,7 +100,9 @@ def test_register_gives_up_after_the_cap_without_raising(
 
     # Every attempt is refused: it retries to the cap, logs, and returns — never
     # raising, so the receive leg survives a persistent rejection.
-    asyncio.run(ZSpecMenuRegistrar(lambda: client).register("id", "Label", "scene"))
+    asyncio.run(
+        ZSpecMenuRegistrar(_Rest(lambda: client)).register("id", "Label", "scene")
+    )
 
     assert client.calls == [("id", "Label", "scene")] * _TEST_CAP
 
@@ -96,7 +112,7 @@ def test_register_swallows_a_down_luxd() -> None:
         raise HubUnavailableError("luxd down")
 
     # Must return cleanly — a missing menu never crashes the daemon.
-    asyncio.run(ZSpecMenuRegistrar(connect).register("id", "Label", "scene"))
+    asyncio.run(ZSpecMenuRegistrar(_Rest(connect)).register("id", "Label", "scene"))
 
 
 def test_register_swallows_a_raising_client() -> None:
@@ -106,4 +122,4 @@ def test_register_swallows_a_raising_client() -> None:
         ) -> Ok | OpError:
             raise RuntimeError("transport blew up")
 
-    asyncio.run(ZSpecMenuRegistrar(lambda: _Boom()).register("id", "Label", "scene"))
+    asyncio.run(ZSpecMenuRegistrar(_Rest(_Boom)).register("id", "Label", "scene"))

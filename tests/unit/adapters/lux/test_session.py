@@ -16,6 +16,7 @@ from punt_zspec.adapters.lux.identity import ZSpecLuxIdentity
 from punt_zspec.adapters.lux.session import ZSpecLuxSession
 from punt_zspec.adapters.lux.subscription import ZSpecSubscription
 from punt_zspec.lux_menu import ZSpecMenuEntries, ZSpecMenuEntry
+from tests.support.switch import Switch
 
 if TYPE_CHECKING:
     from pytest import LogCaptureFixture, MonkeyPatch
@@ -41,7 +42,7 @@ def _entries(tmp_path: Path) -> tuple[ZSpecMenuEntry, ...]:
 
 def _session(tmp_path: Path, *, enabled: bool = True) -> ZSpecLuxSession:
     return ZSpecLuxSession(
-        lambda: enabled,
+        Switch(on=enabled),
         _entries(tmp_path),
         clients=ZSpecLuxClients(identity=ZSpecLuxIdentity(Path("/work/repo"))),
     )
@@ -157,9 +158,9 @@ def test_sync_stops_the_leg_where_the_marker_is_absent(
     monkeypatch.setattr(_FOR_IDENTITY, _luxd_down)
 
     async def scenario() -> object:
-        enabled = True
+        switch = Switch()
         session = ZSpecLuxSession(
-            lambda: enabled,
+            switch,
             _entries(tmp_path),
             clients=ZSpecLuxClients(identity=ZSpecLuxIdentity(Path("/work/repo"))),
         )
@@ -167,7 +168,7 @@ def test_sync_stops_the_leg_where_the_marker_is_absent(
         # `/z-spec:disable` removes the marker while the server runs. The next
         # sync must take the connection down, not leave the entries live on the
         # shared window with the tool surface already shut.
-        enabled = False
+        switch.on = False
         await session.sync()
         return _task_of(session)
 

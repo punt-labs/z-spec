@@ -23,9 +23,10 @@ from punt_zspec.adapters.lux.menu import ZSpecMenuRegistrar
 from punt_zspec.adapters.lux.subscription import ZSpecSubscription
 
 if TYPE_CHECKING:
-    from collections.abc import AsyncGenerator, Callable
+    from collections.abc import AsyncGenerator
 
     from punt_zspec.adapters.lux.menu_entry import MenuEntry
+    from punt_zspec.adapters.lux.ports import EnablementCheck
     from punt_zspec.commands.show import Display
 
 __all__ = ["ZSpecLuxSession"]
@@ -38,14 +39,14 @@ class ZSpecLuxSession:
     """Own the shared applet-identity display, the receive leg, and its task."""
 
     _display: LuxDisplay
-    _is_enabled: Callable[[], bool]
+    _gate: EnablementCheck
     _subscription: ZSpecSubscription
     _task: asyncio.Task[None] | None
-    __slots__ = ("_display", "_is_enabled", "_subscription", "_task")
+    __slots__ = ("_display", "_gate", "_subscription", "_task")
 
     def __new__(
         cls,
-        is_enabled: Callable[[], bool],
+        gate: EnablementCheck,
         entries: tuple[MenuEntry, ...],
         clients: ZSpecLuxClients | None = None,
     ) -> Self:
@@ -54,7 +55,7 @@ class ZSpecLuxSession:
         """Assemble the session around the menu entries the entry ring built.
 
         Args:
-            is_enabled: Reports whether the repository's ``enabled`` marker is present.
+            gate: Reports whether the repository's ``enabled`` marker is present.
             entries: The menu entries to register and route clicks to.
             clients: The Hub clients; None builds them for this session's identity.
         """
@@ -63,13 +64,13 @@ class ZSpecLuxSession:
         # Every render path shares this applet-identity display, so pushes and the
         # listen stream resolve to one session — the callback-delivery precondition.
         self._display = LuxDisplay(hub=lux)
-        self._is_enabled = is_enabled
+        self._gate = gate
         self._subscription = ZSpecSubscription(
             entries=entries,
-            menu=ZSpecMenuRegistrar(lux.rest),
-            listen=lux.listen,
+            menu=ZSpecMenuRegistrar(lux),
+            listeners=lux,
             click=ZSpecClickRunner(self._display),
-            is_enabled=is_enabled,
+            gate=gate,
         )
         self._task = None
         return self
@@ -95,7 +96,7 @@ class ZSpecLuxSession:
         *finished* task is a dead receive leg, not a live one, so it is replaced
         rather than leaving the menu down for the life of the process.
         """
-        if not self._is_enabled():
+        if not self._gate.is_open():
             logger.info("z-spec is not enabled here — the lux menu stays off")
             await self.stop()
             return

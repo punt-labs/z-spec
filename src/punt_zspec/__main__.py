@@ -329,7 +329,7 @@ def enable(
     from punt_zspec.enablement_wiring import RepoWiring
 
     with _USAGE.observe("enable") as observed:
-        result = observed.result(EnableCommand(RepoWiring.for_directory).run(directory))
+        result = observed.result(EnableCommand(RepoWiring).run(directory))
     _echo_enablement(result)
 
 
@@ -342,9 +342,7 @@ def disable(
     from punt_zspec.enablement_wiring import RepoWiring
 
     with _USAGE.observe("disable") as observed:
-        result = observed.result(
-            DisableCommand(RepoWiring.for_directory).run(directory)
-        )
+        result = observed.result(DisableCommand(RepoWiring).run(directory))
     _echo_enablement(result)
 
 

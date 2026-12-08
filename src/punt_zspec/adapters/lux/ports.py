@@ -6,9 +6,11 @@ REST surface the leg drives under the session's applet identity: registering a
 menu callback. The frame-raise leg is gone — a client may read the display but
 never mutate it (punt-lux DES-088), so ``register_callback`` now carries the
 entry's scene as ``frame_id`` and luxd raises that frame Display-locally on
-click. ``ListenerFactory`` builds the listener from that same identity so a
-callback registered over REST is delivered on the listener's stream. All are
-``Protocol``s (PY-TS-6) so the receive leg is driven with fakes in tests.
+click. ``ListenerSource`` builds the listener from that same identity so a
+callback registered over REST is delivered on the listener's stream, and
+``RestSource`` connects the REST client; ``ZSpecLuxClients`` is both.
+``EnablementCheck`` is the repository's ``enabled`` marker, read per use. All
+are ``Protocol``s (PY-TS-6) so the receive leg is driven with fakes in tests.
 """
 
 from __future__ import annotations
@@ -21,10 +23,12 @@ if TYPE_CHECKING:
     from punt_lux.operations import Ok
 
 __all__ = [
+    "EnablementCheck",
     "HubListener",
-    "ListenerFactory",
+    "ListenerSource",
     "LuxRestClient",
     "MenuClient",
+    "RestSource",
 ]
 
 
@@ -67,10 +71,10 @@ class LuxRestClient(MenuClient, Protocol):
 
 
 @runtime_checkable
-class ListenerFactory(Protocol):
+class ListenerSource(Protocol):
     """Build the persistent listener leg that shares the session's applet identity."""
 
-    def __call__(
+    def listen(
         self,
         *,
         on_callback: CallbackHandler,
@@ -78,4 +82,22 @@ class ListenerFactory(Protocol):
         on_connect: ConnectHandler,
     ) -> HubListener:
         """Return a listener wired to re-register callbacks on every handshake."""
+        ...
+
+
+@runtime_checkable
+class RestSource(Protocol):
+    """Connect the REST client the menu registrar drives."""
+
+    def rest(self) -> MenuClient:
+        """Return the REST client, raising ``HubUnavailableError`` if luxd is down."""
+        ...
+
+
+@runtime_checkable
+class EnablementCheck(Protocol):
+    """Report whether z-spec is enabled in the repository the server runs in."""
+
+    def is_open(self) -> bool:
+        """Return whether the repository's ``enabled`` marker is present."""
         ...

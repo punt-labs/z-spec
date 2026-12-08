@@ -314,7 +314,7 @@ async def enablement(
                 RepoEnablement.apply,
                 EnablementAction(action),
                 Path(directory),
-                RepoWiring.for_directory,
+                RepoWiring,
             )
         )
         await _ctx.session.sync()

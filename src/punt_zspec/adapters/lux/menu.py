@@ -17,9 +17,7 @@ from punt_lux import HubUnavailableError
 from punt_lux.operations import OpError
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
-
-    from punt_zspec.adapters.lux.ports import MenuClient
+    from punt_zspec.adapters.lux.ports import RestSource
 
 __all__ = ["ZSpecMenuRegistrar"]
 
@@ -37,13 +35,13 @@ _RETRY_BACKOFF_SECONDS = 1.5
 class ZSpecMenuRegistrar:
     """Register one menu callback over the REST client, failure-tolerant."""
 
-    _connect: Callable[[], MenuClient]
-    __slots__ = ("_connect",)
+    _source: RestSource
+    __slots__ = ("_source",)
 
-    def __new__(cls, connect: Callable[[], MenuClient]) -> Self:
-        """Inject the factory that connects the REST client."""
+    def __new__(cls, source: RestSource) -> Self:
+        """Inject the source that connects the REST client."""
         self = super().__new__(cls)
-        self._connect = connect
+        self._source = source
         return self
 
     async def register(self, callback_id: str, label: str, frame_id: str) -> None:
@@ -60,7 +58,7 @@ class ZSpecMenuRegistrar:
         """
         for attempt in range(1, _MAX_ATTEMPTS + 1):
             try:
-                client = await asyncio.to_thread(self._connect)
+                client = await asyncio.to_thread(self._source.rest)
                 result = await asyncio.to_thread(
                     client.register_callback, callback_id, label, frame_id
                 )

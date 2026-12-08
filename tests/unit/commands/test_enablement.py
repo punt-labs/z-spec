@@ -105,9 +105,7 @@ def test_perform_reports_an_open_fence_as_a_failure(tmp_path: Path) -> None:
     root = _repo(tmp_path)
     (root / "CLAUDE.md").write_text("```\nnever closed\n")
 
-    result = RepoEnablement.apply(
-        EnablementAction.enable, root, RepoWiring.for_directory
-    )
+    result = RepoEnablement.apply(EnablementAction.enable, root, RepoWiring)
 
     assert result.error is not None
     assert result.error.kind is CommandFailure.enablement_failed
@@ -218,9 +216,7 @@ def test_enable_reports_a_repo_that_refuses_the_write(tmp_path: Path) -> None:
     root = _repo(tmp_path)
     (root / ".punt-labs").write_text("not a directory\n")
 
-    result = RepoEnablement.apply(
-        EnablementAction.enable, root, RepoWiring.for_directory
-    )
+    result = RepoEnablement.apply(EnablementAction.enable, root, RepoWiring)
 
     assert not result.is_ok
     error = result.error
@@ -233,9 +229,7 @@ def test_disable_reports_a_repo_that_refuses_the_write(tmp_path: Path) -> None:
     root = _repo(tmp_path)
     (root / ".punt-labs").write_text("not a directory\n")
 
-    result = RepoEnablement.apply(
-        EnablementAction.disable, root, RepoWiring.for_directory
-    )
+    result = RepoEnablement.apply(EnablementAction.disable, root, RepoWiring)
 
     assert not result.is_ok
     assert "Failed to disable z-spec" in str(result.to_json())

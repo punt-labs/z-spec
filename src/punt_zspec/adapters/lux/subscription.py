@@ -6,7 +6,7 @@ both menu entries, so a luxd outage that lapses the lease heals the instant the
 listener rejoins (register-fresh). A click arrives as ``on_callback`` and is
 handed to the click runner, which owns everything the click then does.
 
-Both of those consult ``is_enabled`` first. The repo's ``enabled`` marker is the
+Both of those consult the enablement gate first. The repo's ``enabled`` marker is the
 menu's authority exactly as it is the tool surface's, and it is re-read at each
 of them rather than read once, because the marker outlives neither the process
 nor the connection: a ``disable`` (or a branch checkout) between two handshakes
@@ -28,12 +28,16 @@ from punt_lux import HubUnavailableError
 from punt_zspec.adapters.lux.outage import ZSpecLegOutage
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping
+    from collections.abc import Mapping
 
     from punt_zspec.adapters.lux.click import ZSpecClickRunner
     from punt_zspec.adapters.lux.command_ports import MenuRegistrar
     from punt_zspec.adapters.lux.menu_entry import MenuEntry
-    from punt_zspec.adapters.lux.ports import HubListener, ListenerFactory
+    from punt_zspec.adapters.lux.ports import (
+        EnablementCheck,
+        HubListener,
+        ListenerSource,
+    )
 
 __all__ = ["ZSpecSubscription"]
 
@@ -48,18 +52,18 @@ class ZSpecSubscription:
 
     _entries: tuple[MenuEntry, ...]
     _menu: MenuRegistrar
-    _listen: ListenerFactory
+    _listeners: ListenerSource
     _click: ZSpecClickRunner
-    _is_enabled: Callable[[], bool]
+    _gate: EnablementCheck
     _listener: HubListener | None
     _stopped: bool
     _outage: ZSpecLegOutage
     __slots__ = (
         "_click",
         "_entries",
-        "_is_enabled",
-        "_listen",
+        "_gate",
         "_listener",
+        "_listeners",
         "_menu",
         "_outage",
         "_stopped",
@@ -69,25 +73,25 @@ class ZSpecSubscription:
         cls,
         entries: tuple[MenuEntry, ...],
         menu: MenuRegistrar,
-        listen: ListenerFactory,
+        listeners: ListenerSource,
         click: ZSpecClickRunner,
-        is_enabled: Callable[[], bool],
+        gate: EnablementCheck,
     ) -> Self:
         """Assemble the subscription from its collaborators.
 
         Args:
             entries: The menu entries to register.
             menu: Registers each entry's callback with the Hub.
-            listen: Opens the listener connection that delivers clicks.
+            listeners: Opens the listener connection that delivers clicks.
             click: Runs the entry a click names.
-            is_enabled: Reports whether the repository's ``enabled`` marker is present.
+            gate: Reports whether the repository's ``enabled`` marker is present.
         """
         self = super().__new__(cls)
         self._entries = entries
         self._menu = menu
-        self._listen = listen
+        self._listeners = listeners
         self._click = click
-        self._is_enabled = is_enabled
+        self._gate = gate
         self._listener = None  # None until first connect / after stop
         self._stopped = False
         self._outage = ZSpecLegOutage()
@@ -141,7 +145,7 @@ class ZSpecSubscription:
         """
 
         def build_listener() -> HubListener:
-            return self._listen(
+            return self._listeners.listen(
                 on_callback=self.on_callback,
                 on_event=self.on_event,
                 on_connect=self.on_connect,
@@ -160,7 +164,7 @@ class ZSpecSubscription:
         A handshake also ends any outage the leg was retrying through.
         """
         self._outage.close("recovered")
-        if not self._is_enabled():
+        if not self._gate.is_open():
             logger.info("z-spec is not enabled here — registering no menu entries")
             return
         for entry in self._entries:
@@ -181,7 +185,7 @@ class ZSpecSubscription:
         if (entry := self._entry_for(callback_id)) is None:
             logger.debug("ignoring Lux callback: reason=unknown_menu_entry")
             return
-        if not self._is_enabled():
+        if not self._gate.is_open():
             logger.info("ignoring Lux callback: reason=z_spec_disabled")
             return
         await self._click.run(entry)

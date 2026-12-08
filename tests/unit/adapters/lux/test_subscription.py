@@ -24,6 +24,7 @@ from punt_zspec.adapters.lux.subscription import ZSpecSubscription
 from punt_zspec.commands.picker import PickerResult
 from punt_zspec.commands.result import CommandResult
 from punt_zspec.lux_menu import ZSpecMenuEntries, ZSpecMenuEntry
+from tests.support.switch import Switch
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -33,7 +34,7 @@ if TYPE_CHECKING:
     from pytest import LogCaptureFixture, MonkeyPatch
 
     from punt_zspec.adapters.lux.command_ports import ClickCommand, ClickOutcome
-    from punt_zspec.adapters.lux.ports import HubListener, ListenerFactory
+    from punt_zspec.adapters.lux.ports import HubListener
     from punt_zspec.commands.show import Display
 
 _MANIFEST = Path("plugin/tutorials/intro/manifest.toml")
@@ -61,13 +62,17 @@ class _RecordingMenu:
         self.registered.append((callback_id, label, frame_id))
 
 
-def _unused_listen(
-    *,
-    on_callback: CallbackHandler,
-    on_event: EventHandler,
-    on_connect: ConnectHandler,
-) -> HubListener:
-    raise AssertionError("the listener factory must not be called in these tests")
+class _UnusedListeners:
+    """A ListenerSource these tests must never ask for a listener."""
+
+    def listen(
+        self,
+        *,
+        on_callback: CallbackHandler,
+        on_event: EventHandler,
+        on_connect: ConnectHandler,
+    ) -> HubListener:
+        raise AssertionError("the listener source must not be called in these tests")
 
 
 class _RecordingListener:
@@ -92,20 +97,22 @@ class _RecordingListener:
         self._stopped.set()
 
 
-def _listen_factory(made: list[_RecordingListener]) -> ListenerFactory:
-    """Return a ListenerFactory that records every listener it builds."""
+class _RecordingListeners:
+    """A ListenerSource that records every listener it builds."""
 
-    def make(
+    def __init__(self, made: list[_RecordingListener]) -> None:
+        self._made = made
+
+    def listen(
+        self,
         *,
         on_callback: CallbackHandler,
         on_event: EventHandler,
         on_connect: ConnectHandler,
     ) -> HubListener:
         listener = _RecordingListener(on_connect)
-        made.append(listener)
+        self._made.append(listener)
         return listener
-
-    return make
 
 
 async def _until(predicate: Callable[[], bool], what: str) -> None:
@@ -166,9 +173,9 @@ def _subscription(
             browse_log if browse_log is not None else [],
         ),
         menu=menu if menu is not None else _RecordingMenu(),
-        listen=_unused_listen,
+        listeners=_UnusedListeners(),
         click=_runner(),
-        is_enabled=lambda: enabled,
+        gate=Switch(on=enabled),
     )
 
 
@@ -247,9 +254,9 @@ def test_on_connect_registers_both_entries_with_their_scene_as_frame_id() -> Non
                 tutorial_manifest=_MANIFEST, browse_root=_PROJECT
             ),
             menu=menu,
-            listen=_unused_listen,
+            listeners=_UnusedListeners(),
             click=_runner(),
-            is_enabled=lambda: True,
+            gate=Switch(),
         )
         await sub.on_connect()
         return menu.registered
@@ -309,18 +316,18 @@ def test_enablement_is_re_read_per_click_not_captured_at_registration() -> None:
     """Turning z-spec off mid-session must silence the entries already on screen."""
 
     async def scenario() -> tuple[int, int]:
-        enabled = True
+        switch = Switch()
         brw: list[tuple[Path, str]] = []
         sub = ZSpecSubscription(
             entries=_entries([], brw),
             menu=_RecordingMenu(),
-            listen=_unused_listen,
+            listeners=_UnusedListeners(),
             click=_runner(),
-            is_enabled=lambda: enabled,
+            gate=switch,
         )
         await sub.on_callback("z-spec-browse")
         before = len(brw)
-        enabled = False
+        switch.on = False
         await sub.on_callback("z-spec-browse")
         return before, len(brw)
 
@@ -359,9 +366,9 @@ def test_a_stopped_subscription_runs_again_when_restarted() -> None:
         sub = ZSpecSubscription(
             entries=_entries([], []),
             menu=menu,
-            listen=_listen_factory(made),
+            listeners=_RecordingListeners(made),
             click=_runner(),
-            is_enabled=lambda: True,
+            gate=Switch(),
         )
 
         first = asyncio.create_task(sub.run())
@@ -391,36 +398,39 @@ def test_a_stopped_subscription_runs_again_when_restarted() -> None:
 _LOGGER = "punt_zspec.adapters.lux.outage"
 
 
-def _failing_then_listening(
-    failures: int, made: list[_RecordingListener], fault: Exception
-) -> ListenerFactory:
-    """Return a ListenerFactory that raises *fault* *failures* times, then connects."""
-    attempts = 0
+class _FailingThenListening:
+    """A ListenerSource that raises *fault* *failures* times, then connects."""
 
-    def make(
+    def __init__(
+        self, failures: int, made: list[_RecordingListener], fault: Exception
+    ) -> None:
+        self._failures = failures
+        self._made = made
+        self._fault = fault
+        self._attempts = 0
+
+    def listen(
+        self,
         *,
         on_callback: CallbackHandler,
         on_event: EventHandler,
         on_connect: ConnectHandler,
     ) -> HubListener:
-        nonlocal attempts
-        attempts += 1
-        if attempts <= failures:
-            raise fault
+        self._attempts += 1
+        if self._attempts <= self._failures:
+            raise self._fault
         listener = _RecordingListener(on_connect)
-        made.append(listener)
+        self._made.append(listener)
         return listener
 
-    return make
 
-
-def _outage_subscription(listen: ListenerFactory) -> ZSpecSubscription:
+def _outage_subscription(listen: _FailingThenListening) -> ZSpecSubscription:
     return ZSpecSubscription(
         entries=_entries([], []),
         menu=_RecordingMenu(),
-        listen=listen,
+        listeners=listen,
         click=_runner(),
-        is_enabled=lambda: True,
+        gate=Switch(),
     )
 
 
@@ -436,7 +446,7 @@ def test_an_outage_that_recovers_warns_once_and_summarizes_once(
     caplog.set_level(logging.DEBUG, logger=_LOGGER)
     made: list[_RecordingListener] = []
     sub = _outage_subscription(
-        _failing_then_listening(4, made, HubUnavailableError("luxd not running"))
+        _FailingThenListening(4, made, HubUnavailableError("luxd not running"))
     )
 
     async def scenario() -> None:
@@ -470,7 +480,7 @@ def test_an_outage_cut_short_by_shutdown_summarizes_as_terminated(
     caplog.set_level(logging.DEBUG, logger=_LOGGER)
     made: list[_RecordingListener] = []
     sub = _outage_subscription(
-        _failing_then_listening(10**9, made, HubUnavailableError("luxd not running"))
+        _FailingThenListening(10**9, made, HubUnavailableError("luxd not running"))
     )
 
     async def scenario() -> None:
@@ -494,7 +504,7 @@ def test_an_unexpected_fault_opens_the_outage_at_error_with_its_traceback(
     monkeypatch.setattr(subscription_mod, "_RETRY_SECONDS", 0.0)
     caplog.set_level(logging.DEBUG, logger=_LOGGER)
     made: list[_RecordingListener] = []
-    sub = _outage_subscription(_failing_then_listening(3, made, RuntimeError("boom")))
+    sub = _outage_subscription(_FailingThenListening(3, made, RuntimeError("boom")))
 
     async def scenario() -> None:
         task = asyncio.create_task(sub.run())
@@ -517,9 +527,9 @@ def test_stop_during_listener_handoff(monkeypatch: MonkeyPatch) -> None:
     sub = ZSpecSubscription(
         entries=_entries([], []),
         menu=menu,
-        listen=_listen_factory(made),
+        listeners=_RecordingListeners(made),
         click=_runner(),
-        is_enabled=lambda: True,
+        gate=Switch(),
     )
     to_thread = asyncio.to_thread
 

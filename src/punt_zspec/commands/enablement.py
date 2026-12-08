@@ -26,11 +26,10 @@ from punt_zspec.commands.result import CommandError, CommandFailure, CommandResu
 from punt_zspec.domain.enablement import EnablementAction, EnablementReport
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
-
     from punt_zspec.commands.guide_file import GuideFile
     from punt_zspec.commands.import_line import ImportLine
     from punt_zspec.commands.permission_rules import PermissionRules
+    from punt_zspec.commands.repo_locator import RepoLocator
 
 __all__ = ["DepositedGuide", "EnabledMarker", "RepoEnablement"]
 
@@ -195,17 +194,17 @@ class RepoEnablement:
     def apply(
         action: EnablementAction,
         directory: Path,
-        wire: Callable[[Path], RepoEnablement],
+        repos: RepoLocator,
     ) -> CommandResult[EnablementReport]:
         """Run *action* on the repository containing *directory*, and report.
 
         The one entry point both verb commands call, so a marker written by
         ``z-spec enable`` and one written by the MCP tool are identical (§2.14).
-        *wire* builds the repository's enablement from *directory*, raising
+        *repos* finds the repository containing *directory*, raising
         ``ValueError`` outside a git repository.
         """
         try:
-            enablement = wire(directory)
+            enablement = repos.for_directory(directory)
         except ValueError as exc:
             return CommandResult[EnablementReport].failed(
                 CommandError(
