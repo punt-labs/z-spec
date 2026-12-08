@@ -37,42 +37,44 @@ class CommandSet:
     def check() -> CheckCommand:
         """Return the fuzz type-check command, persisting beside the spec."""
         from punt_zspec.adapters.tools.fuzz import resolve_fuzz, run_fuzz
-        from punt_zspec.adapters.tools.report import save_fuzz
+        from punt_zspec.adapters.tools.report import FUZZ_RESULT
         from punt_zspec.commands.check import CheckCommand
 
-        return CheckCommand(persist=save_fuzz, resolve=resolve_fuzz, run=run_fuzz)
+        return CheckCommand(
+            persist=FUZZ_RESULT.save, resolve=resolve_fuzz, run=run_fuzz
+        )
 
     @staticmethod
     def test() -> TestCommand:
         """Return the full ProB suite command, persisting beside the spec."""
         from punt_zspec.adapters.tools.prob import resolve_probcli, run_full_suite
-        from punt_zspec.adapters.tools.report import save_report
+        from punt_zspec.adapters.tools.report import PROB_REPORT
         from punt_zspec.commands.test import TestCommand
 
         return TestCommand(
-            persist=save_report, resolve=resolve_probcli, run=run_full_suite
+            persist=PROB_REPORT.save, resolve=resolve_probcli, run=run_full_suite
         )
 
     @staticmethod
     def animate() -> AnimateCommand:
         """Return the ProB animation command, persisting beside the spec."""
         from punt_zspec.adapters.tools.prob import resolve_probcli, run_animate
-        from punt_zspec.adapters.tools.report import save_report
+        from punt_zspec.adapters.tools.report import PROB_REPORT
         from punt_zspec.commands.animate import AnimateCommand
 
         return AnimateCommand(
-            persist=save_report, resolve=resolve_probcli, run=run_animate
+            persist=PROB_REPORT.save, resolve=resolve_probcli, run=run_animate
         )
 
     @staticmethod
     def model_check() -> ModelCheckCommand:
         """Return the ProB model-check command, persisting beside the spec."""
         from punt_zspec.adapters.tools.prob import resolve_probcli, run_model_check
-        from punt_zspec.adapters.tools.report import save_report
+        from punt_zspec.adapters.tools.report import PROB_REPORT
         from punt_zspec.commands.model_check import ModelCheckCommand
 
         return ModelCheckCommand(
-            persist=save_report, resolve=resolve_probcli, run=run_model_check
+            persist=PROB_REPORT.save, resolve=resolve_probcli, run=run_model_check
         )
 
     @staticmethod
@@ -90,26 +92,28 @@ class CommandSet:
     @staticmethod
     def report() -> ReportCommand:
         """Return the command that reads a spec's saved ProB report."""
-        from punt_zspec.adapters.tools.report import load_report
+        from punt_zspec.adapters.tools.report import PROB_REPORT
         from punt_zspec.commands.report import ReportCommand
 
-        return ReportCommand(load=load_report)
+        return ReportCommand(load=PROB_REPORT.load)
 
     @staticmethod
     def partition() -> PartitionCommand:
         """Return the command that validates and saves a partition report."""
-        from punt_zspec.adapters.tools.report import partition_from_dict, save_partition
+        from punt_zspec.adapters.tools.report import PARTITION_REPORT
         from punt_zspec.commands.partition import PartitionCommand
 
-        return PartitionCommand(parse=partition_from_dict, persist=save_partition)
+        return PartitionCommand(
+            parse=PARTITION_REPORT.decode, persist=PARTITION_REPORT.save
+        )
 
     @staticmethod
     def audit() -> AuditCommand:
         """Return the command that validates and saves an audit report."""
-        from punt_zspec.adapters.tools.report import audit_from_dict, save_audit
+        from punt_zspec.adapters.tools.report import AUDIT_REPORT
         from punt_zspec.commands.audit import AuditCommand
 
-        return AuditCommand(parse=audit_from_dict, persist=save_audit)
+        return AuditCommand(parse=AUDIT_REPORT.decode, persist=AUDIT_REPORT.save)
 
     @staticmethod
     def show(build: SpecSceneBuilder, display: Display) -> ShowCommand:

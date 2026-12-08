@@ -1,4 +1,4 @@
-"""Report I/O — save/load <stem>.<type>.json alongside .tex files.
+"""Report I/O: each kind of report is saved and loaded as <stem>.<kind>.json.
 
 Convention:
     <stem>.report.json    — ProB verification report
@@ -11,8 +11,8 @@ from __future__ import annotations
 
 import json
 import logging
-from pathlib import Path
-from typing import Any
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Any, Protocol, final
 
 from punt_zspec.domain.audit import (
     AuditConfidence,
@@ -36,75 +36,79 @@ from punt_zspec.domain.prob import (
 from punt_zspec.domain.reports import SpecReports
 from punt_zspec.domain.trace import CounterExample, TraceStep
 
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
+
+__all__ = [
+    "AUDIT_REPORT",
+    "FUZZ_RESULT",
+    "PARTITION_REPORT",
+    "PROB_REPORT",
+    "ReportKind",
+    "load_all_reports",
+]
+
 logger = logging.getLogger(__name__)
 
+
+class _Saved(Protocol):
+    """A report that serialises itself to its JSON wire form."""
+
+    # dict[str, Any] (PY-TS-14): the JSON wire form, decoded back by a ReportKind.
+    def to_dict(self) -> dict[str, Any]:
+        """Return the report's JSON wire form."""
+        ...
+
+
+@final
+@dataclass(frozen=True, slots=True)
+class ReportKind[T: _Saved]:
+    """One kind of report, saved beside its spec as ``<stem>.<suffix>.json``."""
+
+    suffix: str
+    # dict[str, Any] (PY-TS-14): JSON as loaded, before it is narrowed to T.
+    decode: Callable[[dict[str, Any]], T]
+
+    def path(self, tex_path: Path) -> Path:
+        """Return where this kind of report for ``tex_path`` lives."""
+        return tex_path.parent / f"{tex_path.stem}.{self.suffix}.json"
+
+    def save(self, tex_path: Path, report: T) -> Path:
+        """Write ``report`` beside ``tex_path`` and return the written path."""
+        path = self.path(tex_path)
+        path.write_text(json.dumps(report.to_dict(), indent=2) + "\n", encoding="utf-8")
+        return path
+
+    # T | None (PY-TS-14): None is the documented "no usable report here" —
+    # absent, or corrupt and logged.
+    def load(self, tex_path: Path) -> T | None:
+        """Return the saved report, or None when it is missing or corrupt."""
+        path = self.path(tex_path)
+        if not path.exists():
+            return None
+        try:
+            return self.decode(json.loads(path.read_text(encoding="utf-8")))
+        except (json.JSONDecodeError, KeyError, TypeError, ValueError) as exc:
+            logger.warning(
+                "%s file %s is corrupt (%s); treating as absent", self.suffix, path, exc
+            )
+            return None
+
+    def is_stale(self, tex_path: Path) -> bool:
+        """Return whether the report is missing or older than ``tex_path``."""
+        path = self.path(tex_path)
+        if not path.exists():
+            return True
+        return tex_path.stat().st_mtime > path.stat().st_mtime
+
+
 # ---------------------------------------------------------------------------
-# Path helpers
+# Decoders: each kind's JSON wire form back to its domain type
 # ---------------------------------------------------------------------------
 
 
-def report_path(tex_path: Path) -> Path:
-    """Return the ProB report path for a given .tex file."""
-    return tex_path.parent / (tex_path.stem + ".report.json")
-
-
-def fuzz_path(tex_path: Path) -> Path:
-    """Return the fuzz result path for a given .tex file."""
-    return tex_path.parent / (tex_path.stem + ".fuzz.json")
-
-
-def partition_path(tex_path: Path) -> Path:
-    """Return the partition report path for a given .tex file."""
-    return tex_path.parent / (tex_path.stem + ".partition.json")
-
-
-def audit_path(tex_path: Path) -> Path:
-    """Return the audit report path for a given .tex file."""
-    return tex_path.parent / (tex_path.stem + ".audit.json")
-
-
-def is_stale(tex_path: Path) -> bool:
-    """Check if the ProB report is older than the .tex source."""
-    rpt = report_path(tex_path)
-    if not rpt.exists():
-        return True
-    return tex_path.stat().st_mtime > rpt.stat().st_mtime
-
-
-# ---------------------------------------------------------------------------
-# Save helpers
-# ---------------------------------------------------------------------------
-
-
-def _save_json(path: Path, data: dict[str, Any]) -> Path:
-    path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
-    return path
-
-
-# ---------------------------------------------------------------------------
-# ProB report
-# ---------------------------------------------------------------------------
-
-
-def save_report(tex_path: Path, report: ProbReport) -> Path:
-    """Save a ProbReport as JSON alongside the .tex file."""
-    return _save_json(report_path(tex_path), report.to_dict())
-
-
-def load_report(tex_path: Path) -> ProbReport | None:
-    """Load a ProbReport from disk. Returns None if missing or corrupt."""
-    rpt = report_path(tex_path)
-    if not rpt.exists():
-        return None
-    try:
-        data: dict[str, Any] = json.loads(rpt.read_text(encoding="utf-8"))
-        return prob_from_dict(data)
-    except (json.JSONDecodeError, KeyError, TypeError, ValueError) as exc:
-        logger.warning("report file %s is corrupt (%s); treating as absent", rpt, exc)
-        return None
-
-
-def prob_from_dict(data: dict[str, Any]) -> ProbReport:
+def _prob_from_dict(data: dict[str, Any]) -> ProbReport:
     """Reconstruct a ProbReport from a JSON-loaded dict."""
     checks = [
         CheckResult(
@@ -147,30 +151,7 @@ def prob_from_dict(data: dict[str, Any]) -> ProbReport:
     )
 
 
-# ---------------------------------------------------------------------------
-# Fuzz result
-# ---------------------------------------------------------------------------
-
-
-def save_fuzz(tex_path: Path, result: FuzzResult) -> Path:
-    """Save a FuzzResult as JSON alongside the .tex file."""
-    return _save_json(fuzz_path(tex_path), result.to_dict())
-
-
-def load_fuzz(tex_path: Path) -> FuzzResult | None:
-    """Load a FuzzResult from disk. Returns None if missing or corrupt."""
-    fp = fuzz_path(tex_path)
-    if not fp.exists():
-        return None
-    try:
-        data: dict[str, Any] = json.loads(fp.read_text(encoding="utf-8"))
-        return fuzz_from_dict(data)
-    except (json.JSONDecodeError, KeyError, TypeError, ValueError) as exc:
-        logger.warning("fuzz file %s is corrupt (%s); treating as absent", fp, exc)
-        return None
-
-
-def fuzz_from_dict(data: dict[str, Any]) -> FuzzResult:
+def _fuzz_from_dict(data: dict[str, Any]) -> FuzzResult:
     """Build a FuzzResult from its saved JSON form.
 
     Raises:
@@ -183,30 +164,7 @@ def fuzz_from_dict(data: dict[str, Any]) -> FuzzResult:
     return FuzzResult(ok=data["ok"], errors=errors)
 
 
-# ---------------------------------------------------------------------------
-# Partition report
-# ---------------------------------------------------------------------------
-
-
-def save_partition(tex_path: Path, report: PartitionReport) -> Path:
-    """Save a PartitionReport as JSON alongside the .tex file."""
-    return _save_json(partition_path(tex_path), report.to_dict())
-
-
-def load_partition(tex_path: Path) -> PartitionReport | None:
-    """Load a PartitionReport from disk. Returns None if missing or corrupt."""
-    pp = partition_path(tex_path)
-    if not pp.exists():
-        return None
-    try:
-        data: dict[str, Any] = json.loads(pp.read_text(encoding="utf-8"))
-        return partition_from_dict(data)
-    except (json.JSONDecodeError, KeyError, TypeError, ValueError) as exc:
-        logger.warning("partition file %s is corrupt (%s); treating as absent", pp, exc)
-        return None
-
-
-def partition_from_dict(data: dict[str, Any]) -> PartitionReport:
+def _partition_from_dict(data: dict[str, Any]) -> PartitionReport:
     """Build a PartitionReport from its saved or authored JSON form.
 
     Raises:
@@ -245,30 +203,7 @@ def partition_from_dict(data: dict[str, Any]) -> PartitionReport:
     )
 
 
-# ---------------------------------------------------------------------------
-# Audit report
-# ---------------------------------------------------------------------------
-
-
-def save_audit(tex_path: Path, report: AuditReport) -> Path:
-    """Save an AuditReport as JSON alongside the .tex file."""
-    return _save_json(audit_path(tex_path), report.to_dict())
-
-
-def load_audit(tex_path: Path) -> AuditReport | None:
-    """Load an AuditReport from disk. Returns None if missing or corrupt."""
-    ap = audit_path(tex_path)
-    if not ap.exists():
-        return None
-    try:
-        data: dict[str, Any] = json.loads(ap.read_text(encoding="utf-8"))
-        return audit_from_dict(data)
-    except (json.JSONDecodeError, KeyError, TypeError, ValueError) as exc:
-        logger.warning("audit file %s is corrupt (%s); treating as absent", ap, exc)
-        return None
-
-
-def audit_from_dict(data: dict[str, Any]) -> AuditReport:
+def _audit_from_dict(data: dict[str, Any]) -> AuditReport:
     """Build an AuditReport from its saved or authored JSON form.
 
     Raises:
@@ -307,19 +242,24 @@ def audit_from_dict(data: dict[str, Any]) -> AuditReport:
 
 
 # ---------------------------------------------------------------------------
-# Aggregate loader
+# The four kinds
 # ---------------------------------------------------------------------------
+
+PROB_REPORT = ReportKind("report", _prob_from_dict)
+FUZZ_RESULT = ReportKind("fuzz", _fuzz_from_dict)
+PARTITION_REPORT = ReportKind("partition", _partition_from_dict)
+AUDIT_REPORT = ReportKind("audit", _audit_from_dict)
 
 
 def load_all_reports(tex_path: Path) -> SpecReports:
     """Load every persisted report beside a spec into one bundle.
 
-    Each field is None when that report is missing or corrupt — the individual
-    loaders already treat absence and corruption as "not present".
+    Each field is None when that report is missing or corrupt — each kind's
+    ``load`` already treats absence and corruption as "not present".
     """
     return SpecReports(
-        report=load_report(tex_path),
-        fuzz=load_fuzz(tex_path),
-        partition=load_partition(tex_path),
-        audit=load_audit(tex_path),
+        report=PROB_REPORT.load(tex_path),
+        fuzz=FUZZ_RESULT.load(tex_path),
+        partition=PARTITION_REPORT.load(tex_path),
+        audit=AUDIT_REPORT.load(tex_path),
     )

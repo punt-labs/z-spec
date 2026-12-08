@@ -8,20 +8,11 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from punt_zspec.adapters.tools.report import (
-    audit_path,
-    fuzz_path,
-    is_stale,
+    AUDIT_REPORT,
+    FUZZ_RESULT,
+    PARTITION_REPORT,
+    PROB_REPORT,
     load_all_reports,
-    load_audit,
-    load_fuzz,
-    load_partition,
-    load_report,
-    partition_path,
-    report_path,
-    save_audit,
-    save_fuzz,
-    save_partition,
-    save_report,
 )
 from punt_zspec.domain.audit import (
     AuditConfidence,
@@ -70,7 +61,7 @@ def _make_report() -> ProbReport:
 
 
 def test_report_path() -> None:
-    p = report_path(Path("examples/claude-code.tex"))
+    p = PROB_REPORT.path(Path("examples/claude-code.tex"))
     assert p == Path("examples/claude-code.report.json")
 
 
@@ -79,10 +70,10 @@ def test_save_and_load_roundtrip(tmp_path: Path) -> None:
     tex.write_text("dummy")
     report = _make_report()
 
-    saved = save_report(tex, report)
+    saved = PROB_REPORT.save(tex, report)
     assert saved.exists()
 
-    loaded = load_report(tex)
+    loaded = PROB_REPORT.load(tex)
     assert loaded is not None
     assert loaded.ok
     assert loaded.timestamp == "2026-03-12T00:00:00Z"
@@ -99,7 +90,7 @@ def test_save_and_load_roundtrip(tmp_path: Path) -> None:
 
 def test_load_report_missing(tmp_path: Path) -> None:
     tex = tmp_path / "missing.tex"
-    assert load_report(tex) is None
+    assert PROB_REPORT.load(tex) is None
 
 
 def test_load_report_corrupt_logs_warning(
@@ -107,10 +98,10 @@ def test_load_report_corrupt_logs_warning(
 ) -> None:
     tex = tmp_path / "spec.tex"
     tex.write_text("dummy")
-    report_path(tex).write_text("{ this is not valid json", encoding="utf-8")
+    PROB_REPORT.path(tex).write_text("{ this is not valid json", encoding="utf-8")
 
     with caplog.at_level(logging.WARNING):
-        loaded = load_report(tex)
+        loaded = PROB_REPORT.load(tex)
 
     assert loaded is None
     assert any("corrupt" in record.message for record in caplog.records)
@@ -121,10 +112,10 @@ def test_load_fuzz_corrupt_logs_warning(
 ) -> None:
     tex = tmp_path / "spec.tex"
     tex.write_text("dummy")
-    fuzz_path(tex).write_text("{ not valid json", encoding="utf-8")
+    FUZZ_RESULT.path(tex).write_text("{ not valid json", encoding="utf-8")
 
     with caplog.at_level(logging.WARNING):
-        loaded = load_fuzz(tex)
+        loaded = FUZZ_RESULT.load(tex)
 
     assert loaded is None
     assert any("corrupt" in record.message for record in caplog.records)
@@ -135,10 +126,10 @@ def test_load_partition_corrupt_logs_warning(
 ) -> None:
     tex = tmp_path / "spec.tex"
     tex.write_text("dummy")
-    partition_path(tex).write_text("{ not valid json", encoding="utf-8")
+    PARTITION_REPORT.path(tex).write_text("{ not valid json", encoding="utf-8")
 
     with caplog.at_level(logging.WARNING):
-        loaded = load_partition(tex)
+        loaded = PARTITION_REPORT.load(tex)
 
     assert loaded is None
     assert any("corrupt" in record.message for record in caplog.records)
@@ -149,10 +140,10 @@ def test_load_audit_corrupt_logs_warning(
 ) -> None:
     tex = tmp_path / "spec.tex"
     tex.write_text("dummy")
-    audit_path(tex).write_text("{ not valid json", encoding="utf-8")
+    AUDIT_REPORT.path(tex).write_text("{ not valid json", encoding="utf-8")
 
     with caplog.at_level(logging.WARNING):
-        loaded = load_audit(tex)
+        loaded = AUDIT_REPORT.load(tex)
 
     assert loaded is None
     assert any("corrupt" in record.message for record in caplog.records)
@@ -161,29 +152,29 @@ def test_load_audit_corrupt_logs_warning(
 def test_is_stale_when_no_report(tmp_path: Path) -> None:
     tex = tmp_path / "spec.tex"
     tex.write_text("dummy")
-    assert is_stale(tex) is True
+    assert PROB_REPORT.is_stale(tex) is True
 
 
 def test_is_stale_when_tex_newer(tmp_path: Path) -> None:
     tex = tmp_path / "spec.tex"
     tex.write_text("dummy")
-    save_report(tex, _make_report())
+    PROB_REPORT.save(tex, _make_report())
     # Set tex mtime 10 seconds ahead of report to guarantee staleness
     rpt_path = tmp_path / "spec.report.json"
     rpt_mtime = rpt_path.stat().st_mtime
     os.utime(tex, (rpt_mtime + 10, rpt_mtime + 10))
-    assert is_stale(tex) is True
+    assert PROB_REPORT.is_stale(tex) is True
 
 
 def test_is_stale_when_report_newer(tmp_path: Path) -> None:
     tex = tmp_path / "spec.tex"
     tex.write_text("dummy")
-    save_report(tex, _make_report())
+    PROB_REPORT.save(tex, _make_report())
     # Set tex mtime 10 seconds before report to guarantee freshness
     rpt_path = tmp_path / "spec.report.json"
     rpt_mtime = rpt_path.stat().st_mtime
     os.utime(tex, (rpt_mtime - 10, rpt_mtime - 10))
-    assert is_stale(tex) is False
+    assert PROB_REPORT.is_stale(tex) is False
 
 
 def test_counter_example_roundtrip(tmp_path: Path) -> None:
@@ -210,8 +201,8 @@ def test_counter_example_roundtrip(tmp_path: Path) -> None:
         transitions_fired=8,
     )
 
-    save_report(tex, report)
-    loaded = load_report(tex)
+    PROB_REPORT.save(tex, report)
+    loaded = PROB_REPORT.load(tex)
     assert loaded is not None
     assert not loaded.ok
     assert loaded.counter_example is not None
@@ -226,7 +217,7 @@ def test_counter_example_roundtrip(tmp_path: Path) -> None:
 
 
 def test_fuzz_path() -> None:
-    p = fuzz_path(Path("examples/claude-code.tex"))
+    p = FUZZ_RESULT.path(Path("examples/claude-code.tex"))
     assert p == Path("examples/claude-code.fuzz.json")
 
 
@@ -237,8 +228,8 @@ def test_fuzz_roundtrip(tmp_path: Path) -> None:
         ok=False,
         errors=[FuzzError(line=10, column=5, message="undeclared identifier")],
     )
-    save_fuzz(tex, result)
-    loaded = load_fuzz(tex)
+    FUZZ_RESULT.save(tex, result)
+    loaded = FUZZ_RESULT.load(tex)
     assert loaded is not None
     assert not loaded.ok
     assert len(loaded.errors) == 1
@@ -246,7 +237,7 @@ def test_fuzz_roundtrip(tmp_path: Path) -> None:
 
 
 def test_load_fuzz_missing(tmp_path: Path) -> None:
-    assert load_fuzz(tmp_path / "missing.tex") is None
+    assert FUZZ_RESULT.load(tmp_path / "missing.tex") is None
 
 
 # ---------------------------------------------------------------------------
@@ -255,7 +246,7 @@ def test_load_fuzz_missing(tmp_path: Path) -> None:
 
 
 def test_partition_path() -> None:
-    p = partition_path(Path("examples/claude-code.tex"))
+    p = PARTITION_REPORT.path(Path("examples/claude-code.tex"))
     assert p == Path("examples/claude-code.partition.json")
 
 
@@ -296,8 +287,8 @@ def test_partition_roundtrip(tmp_path: Path) -> None:
             )
         ],
     )
-    save_partition(tex, report)
-    loaded = load_partition(tex)
+    PARTITION_REPORT.save(tex, report)
+    loaded = PARTITION_REPORT.load(tex)
     assert loaded is not None
     assert loaded.specification == "spec.tex"
     assert len(loaded.operations) == 1
@@ -312,7 +303,7 @@ def test_partition_roundtrip(tmp_path: Path) -> None:
 
 
 def test_load_partition_missing(tmp_path: Path) -> None:
-    assert load_partition(tmp_path / "missing.tex") is None
+    assert PARTITION_REPORT.load(tmp_path / "missing.tex") is None
 
 
 # ---------------------------------------------------------------------------
@@ -321,7 +312,7 @@ def test_load_partition_missing(tmp_path: Path) -> None:
 
 
 def test_audit_path() -> None:
-    p = audit_path(Path("examples/claude-code.tex"))
+    p = AUDIT_REPORT.path(Path("examples/claude-code.tex"))
     assert p == Path("examples/claude-code.audit.json")
 
 
@@ -351,8 +342,8 @@ def test_audit_roundtrip(tmp_path: Path) -> None:
             ),
         ],
     )
-    save_audit(tex, report)
-    loaded = load_audit(tex)
+    AUDIT_REPORT.save(tex, report)
+    loaded = AUDIT_REPORT.load(tex)
     assert loaded is not None
     assert loaded.specification == "spec.tex"
     assert loaded.test_directory == "tests/"
@@ -365,7 +356,7 @@ def test_audit_roundtrip(tmp_path: Path) -> None:
 
 
 def test_load_audit_missing(tmp_path: Path) -> None:
-    assert load_audit(tmp_path / "missing.tex") is None
+    assert AUDIT_REPORT.load(tmp_path / "missing.tex") is None
 
 
 # ---------------------------------------------------------------------------
@@ -384,8 +375,8 @@ def test_load_all_reports_all_absent(tmp_path: Path) -> None:
 def test_load_all_reports_loads_each_present(tmp_path: Path) -> None:
     tex = tmp_path / "spec.tex"
     tex.write_text("dummy")
-    save_report(tex, _make_report())
-    save_fuzz(tex, FuzzResult(ok=True))
+    PROB_REPORT.save(tex, _make_report())
+    FUZZ_RESULT.save(tex, FuzzResult(ok=True))
 
     bundle = load_all_reports(tex)
 

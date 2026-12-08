@@ -8,7 +8,7 @@ from typing import Any
 
 import pytest
 
-from punt_zspec.adapters.tools.report import audit_from_dict
+from punt_zspec.adapters.tools.report import AUDIT_REPORT
 from punt_zspec.commands.audit import AuditCommand
 from punt_zspec.commands.partition import SavedReport
 from punt_zspec.commands.result import CommandFailure
@@ -89,7 +89,7 @@ def test_audit_invalid_schema(spec: Path) -> None:
 def test_audit_non_dict_json_is_invalid(spec: Path, payload: str) -> None:
     # The real parser calls .get() on the parsed value; a non-dict raises
     # AttributeError, which the command must classify as invalid_report.
-    cmd = AuditCommand(parse=audit_from_dict, persist=_unreachable_persist)
+    cmd = AuditCommand(parse=AUDIT_REPORT.decode, persist=_unreachable_persist)
 
     result = cmd.run(spec, payload)
 

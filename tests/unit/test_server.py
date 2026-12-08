@@ -110,7 +110,7 @@ def test_report_missing() -> None:
 
 
 def test_report_found(tmp_path: Path) -> None:
-    from punt_zspec.adapters.tools.report import save_report
+    from punt_zspec.adapters.tools.report import PROB_REPORT
     from punt_zspec.domain.prob import CheckResult, CheckStatus, ProbReport
 
     tex = tmp_path / "spec.tex"
@@ -125,7 +125,7 @@ def test_report_found(tmp_path: Path) -> None:
         states_analysed=10,
         transitions_fired=20,
     )
-    save_report(tex, report)
+    PROB_REPORT.save(tex, report)
 
     from punt_zspec.server import report as report_tool
 

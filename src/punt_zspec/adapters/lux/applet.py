@@ -19,7 +19,7 @@ from punt_lux.protocol.elements import Tab
 from punt_lux.protocol.elements.table_flags import TableFlags
 
 from punt_zspec.adapters.lux.authored_tabs import AuthoredReportTabs
-from punt_zspec.adapters.tools.report import is_stale
+from punt_zspec.adapters.tools.report import PROB_REPORT
 from punt_zspec.domain.fuzz import FuzzResult
 from punt_zspec.domain.parser import SchemaBox
 from punt_zspec.domain.prob import ProbReport
@@ -143,7 +143,7 @@ class _SpecSceneBuilder:
         p = self._prefix
         elements: list[Element] = []
 
-        if is_stale(self._tex_path):
+        if PROB_REPORT.is_stale(self._tex_path):
             elements.append(
                 TextElement(
                     id=f"{p}stale-warning",
