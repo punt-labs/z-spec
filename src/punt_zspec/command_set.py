@@ -36,13 +36,11 @@ class CommandSet:
     @staticmethod
     def check() -> CheckCommand:
         """Return the fuzz type-check command, persisting beside the spec."""
-        from punt_zspec.adapters.tools.fuzz import resolve_fuzz, run_fuzz
+        from punt_zspec.adapters.tools.fuzz import Fuzz
         from punt_zspec.adapters.tools.report import FUZZ_RESULT
         from punt_zspec.commands.check import CheckCommand
 
-        return CheckCommand(
-            persist=FUZZ_RESULT.save, resolve=resolve_fuzz, run=run_fuzz
-        )
+        return CheckCommand(fuzz=Fuzz.locate(), store=FUZZ_RESULT)
 
     @staticmethod
     def test() -> TestCommand:

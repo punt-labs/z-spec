@@ -6,7 +6,7 @@ import subprocess
 from pathlib import Path
 from unittest.mock import patch
 
-from punt_zspec.adapters.tools.fuzz import resolve_fuzz, run_fuzz
+from punt_zspec.adapters.tools.fuzz import Fuzz, resolve_fuzz
 
 
 def test_resolve_fuzz_from_env(tmp_path: Path) -> None:
@@ -32,7 +32,33 @@ def test_resolve_fuzz_not_found() -> None:
     assert result is None
 
 
-def test_run_fuzz_success(tmp_path: Path) -> None:
+def test_locate_returns_none_when_fuzz_is_absent() -> None:
+    with (
+        patch.dict("os.environ", {}, clear=True),
+        patch("shutil.which", return_value=None),
+    ):
+        assert Fuzz.locate() is None
+
+
+def test_locate_binds_the_binary_resolve_fuzz_finds(tmp_path: Path) -> None:
+    binary = tmp_path / "fuzz"
+    binary.write_text("#!/bin/sh\n")
+    tex = tmp_path / "spec.tex"
+    tex.write_text("dummy")
+    clean = subprocess.CompletedProcess(args=[], returncode=0, stdout="", stderr="")
+
+    with (
+        patch.dict("os.environ", {"FUZZ": str(binary)}),
+        patch("subprocess.run", return_value=clean) as run,
+    ):
+        fuzz = Fuzz.locate()
+        assert fuzz is not None
+        fuzz.check(tex)
+
+    assert run.call_args.args[0] == [str(binary), "-t", str(tex)]
+
+
+def test_fuzz_check_success(tmp_path: Path) -> None:
     tex = tmp_path / "spec.tex"
     tex.write_text("dummy")
     binary = Path("/usr/local/bin/fuzz")
@@ -41,13 +67,13 @@ def test_run_fuzz_success(tmp_path: Path) -> None:
         args=[], returncode=0, stdout="0 type errors\n", stderr=""
     )
     with patch("subprocess.run", return_value=mock_result):
-        result = run_fuzz(tex, binary)
+        result = Fuzz(binary).check(tex)
 
     assert result.ok is True
     assert len(result.errors) == 0
 
 
-def test_run_fuzz_type_error(tmp_path: Path) -> None:
+def test_fuzz_check_type_error(tmp_path: Path) -> None:
     tex = tmp_path / "spec.tex"
     tex.write_text("dummy")
     binary = Path("/usr/local/bin/fuzz")
@@ -59,7 +85,7 @@ def test_run_fuzz_type_error(tmp_path: Path) -> None:
         stderr='"spec.tex", line 42, col 5: Type mismatch: expected NAT, got INT\n',
     )
     with patch("subprocess.run", return_value=mock_result):
-        result = run_fuzz(tex, binary)
+        result = Fuzz(binary).check(tex)
 
     assert result.ok is False
     assert len(result.errors) == 1
@@ -68,7 +94,7 @@ def test_run_fuzz_type_error(tmp_path: Path) -> None:
     assert "Type mismatch" in result.errors[0].message
 
 
-def test_run_fuzz_multiple_errors(tmp_path: Path) -> None:
+def test_fuzz_check_multiple_errors(tmp_path: Path) -> None:
     tex = tmp_path / "spec.tex"
     tex.write_text("dummy")
     binary = Path("/usr/local/bin/fuzz")
@@ -83,13 +109,13 @@ def test_run_fuzz_multiple_errors(tmp_path: Path) -> None:
         ),
     )
     with patch("subprocess.run", return_value=mock_result):
-        result = run_fuzz(tex, binary)
+        result = Fuzz(binary).check(tex)
 
     assert result.ok is False
     assert len(result.errors) == 2
 
 
-def test_run_fuzz_unstructured_error(tmp_path: Path) -> None:
+def test_fuzz_check_unstructured_error(tmp_path: Path) -> None:
     tex = tmp_path / "spec.tex"
     tex.write_text("dummy")
     binary = Path("/usr/local/bin/fuzz")
@@ -98,7 +124,7 @@ def test_run_fuzz_unstructured_error(tmp_path: Path) -> None:
         args=[], returncode=1, stdout="", stderr="Segmentation fault\n"
     )
     with patch("subprocess.run", return_value=mock_result):
-        result = run_fuzz(tex, binary)
+        result = Fuzz(binary).check(tex)
 
     assert result.ok is False
     assert len(result.errors) == 1

@@ -2,62 +2,43 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-from typing import Protocol, Self, final
+from typing import TYPE_CHECKING, Protocol, Self, final
 
 from punt_zspec.commands.result import CommandError, CommandFailure, CommandResult
 from punt_zspec.domain.fuzz import FuzzResult
 
+if TYPE_CHECKING:
+    from pathlib import Path
 
-class FuzzResolver(Protocol):
-    """Locate the fuzz binary, or return None when it is absent."""
-
-    def __call__(self) -> Path | None:
-        """Return the fuzz path, or None when fuzz is not installed."""
-        ...
+    from punt_zspec.commands.report_store import ReportStore
 
 
-class FuzzRunner(Protocol):
-    """Run fuzz on a spec and return its structured result."""
+class FuzzTool(Protocol):
+    """The fuzz type-checker, already located."""
 
-    def __call__(self, spec: Path, binary: Path, /) -> FuzzResult:
-        """Type-check ``spec`` with the fuzz executable at ``binary``."""
-        ...
-
-
-class FuzzPersister(Protocol):
-    """Persist a fuzz result alongside its spec and return the written path."""
-
-    def __call__(self, spec: Path, result: FuzzResult, /) -> Path:
-        """Write ``result`` beside ``spec`` and return the written path."""
+    def check(self, spec: Path, /) -> FuzzResult:
+        """Type-check ``spec`` and return the structured result."""
         ...
 
 
 @final
 class CheckCommand:
-    """Resolve fuzz, type-check a spec, and persist the result."""
+    """Type-check a spec with fuzz and persist the result."""
 
-    _resolve: FuzzResolver
-    _run: FuzzRunner
-    _persist: FuzzPersister
-    __slots__ = ("_persist", "_resolve", "_run")
+    # FuzzTool | None (PY-TS-14): None is the documented "fuzz is not installed".
+    _fuzz: FuzzTool | None
+    _store: ReportStore[FuzzResult]
+    __slots__ = ("_fuzz", "_store")
 
-    def __new__(
-        cls,
-        *,
-        persist: FuzzPersister,
-        resolve: FuzzResolver,
-        run: FuzzRunner,
-    ) -> Self:
-        """Inject the collaborators.
+    def __new__(cls, *, fuzz: FuzzTool | None, store: ReportStore[FuzzResult]) -> Self:
+        """Inject fuzz (None when it is not installed) and the result store.
 
-        None has a default: the fuzz wrapper and the report store are adapters
-        the application ring may not import, so the caller supplies them.
+        Both are adapters the application ring may not import, so the caller
+        supplies them.
         """
         self = super().__new__(cls)
-        self._resolve = resolve
-        self._run = run
-        self._persist = persist
+        self._fuzz = fuzz
+        self._store = store
         return self
 
     def run(self, spec: Path) -> CommandResult[FuzzResult]:
@@ -68,8 +49,7 @@ class CheckCommand:
                     CommandFailure.spec_not_found, f"Spec file not found: {spec}"
                 )
             )
-        binary = self._resolve()
-        if binary is None:
+        if self._fuzz is None:
             return CommandResult[FuzzResult].failed(
                 CommandError(
                     CommandFailure.binary_missing,
@@ -77,6 +57,6 @@ class CheckCommand:
                     hint="Set $FUZZ or add fuzz to PATH.",
                 )
             )
-        result = self._run(spec, binary)
-        self._persist(spec, result)
+        result = self._fuzz.check(spec)
+        self._store.save(spec, result)
         return CommandResult.checked(result)
