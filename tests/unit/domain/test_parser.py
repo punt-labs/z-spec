@@ -231,6 +231,32 @@ def test_spec_text_model_prefers_the_authored_title() -> None:
     assert model.title == "Orders"
 
 
+def test_spec_text_model_names_a_gendef_by_its_formal_parameters() -> None:
+    text = (
+        "\\begin{gendef}[X]\n  first : X\n\\where\n  true\n\\end{gendef}\n"
+        "\\begin{gendef}\n  id : X\n\\end{gendef}\n"
+    )
+
+    blocks = SpecText(text, "g.tex").model().blocks
+
+    assert [(b.kind, b.name, b.declarations, b.predicates) for b in blocks] == [
+        (BlockKind.gendef, "X", "first : X", "true"),
+        (BlockKind.gendef, "", "id : X", ""),
+    ]
+
+
+def test_spec_text_model_keeps_a_zed_body_whole_across_where() -> None:
+    text = "\\begin{zed}\n  A == B\n\\where\n  C\n\\end{zed}\n"
+
+    (block,) = SpecText(text, "z.tex").model().blocks
+
+    assert (block.kind, block.declarations, block.predicates) == (
+        BlockKind.zed,
+        "A == B\n\\where\n  C",
+        "",
+    )
+
+
 def test_spec_file_reads_the_file_and_records_its_path(tmp_path: Path) -> None:
     spec = tmp_path / "ledger.tex"
     spec.write_text("\\section{Types}", encoding="utf-8")

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass
 from typing import Self, final
 
 from punt_zspec.domain import BlockKind, SpecModel, ZBlock
@@ -151,31 +152,69 @@ class SchemaBox:
 _SECTION_RE = re.compile(r"\\section\{([^}]+)\}")
 _TITLE_RE = re.compile(r"\\title\{([^}]+)\}")
 
-# Block patterns — capture the begin tag line number
-_BLOCK_PATTERNS: list[tuple[BlockKind, re.Pattern[str]]] = [
-    (
-        BlockKind.schema,
-        re.compile(
-            r"\\begin\{schema\}\{([^}]+)\}(.*?)\\end\{schema\}",
-            re.DOTALL,
+
+@final
+@dataclass(frozen=True, slots=True)
+class _BlockForm:
+    """One Z environment's pattern and where its match keeps each block field."""
+
+    kind: BlockKind
+    pattern: re.Pattern[str]
+    body_group: int
+    # None: the environment carries no name (zed, axdef).
+    name_group: int | None
+    splits_where: bool
+
+    def block(self, match: re.Match[str], section: str, line_number: int) -> ZBlock:
+        """Return the block ``match`` found, placed in ``section`` at a line."""
+        name = (match.group(self.name_group) or "") if self.name_group else ""
+        body = match.group(self.body_group)
+        decls, preds = _split_where(body) if self.splits_where else (body.strip(), "")
+        return ZBlock(
+            kind=self.kind,
+            name=name,
+            declarations=decls,
+            predicates=preds,
+            section=section,
+            line_number=line_number,
+        )
+
+
+_BLOCK_FORMS: tuple[_BlockForm, ...] = (
+    _BlockForm(
+        kind=BlockKind.schema,
+        pattern=re.compile(
+            r"\\begin\{schema\}\{([^}]+)\}(.*?)\\end\{schema\}", re.DOTALL
         ),
+        body_group=2,
+        name_group=1,
+        splits_where=True,
     ),
-    (
-        BlockKind.zed,
-        re.compile(r"\\begin\{zed\}(.*?)\\end\{zed\}", re.DOTALL),
+    _BlockForm(
+        kind=BlockKind.zed,
+        pattern=re.compile(r"\\begin\{zed\}(.*?)\\end\{zed\}", re.DOTALL),
+        body_group=1,
+        name_group=None,
+        splits_where=False,
     ),
-    (
-        BlockKind.axdef,
-        re.compile(r"\\begin\{axdef\}(.*?)\\end\{axdef\}", re.DOTALL),
+    _BlockForm(
+        kind=BlockKind.axdef,
+        pattern=re.compile(r"\\begin\{axdef\}(.*?)\\end\{axdef\}", re.DOTALL),
+        body_group=1,
+        name_group=None,
+        splits_where=True,
     ),
-    (
-        BlockKind.gendef,
-        re.compile(
-            r"\\begin\{gendef\}(?:\[([^\]]*)\])?(.*?)\\end\{gendef\}",
-            re.DOTALL,
+    # A gendef's formal parameters, in optional [], are its name.
+    _BlockForm(
+        kind=BlockKind.gendef,
+        pattern=re.compile(
+            r"\\begin\{gendef\}(?:\[([^\]]*)\])?(.*?)\\end\{gendef\}", re.DOTALL
         ),
+        body_group=2,
+        name_group=1,
+        splits_where=True,
     ),
-]
+)
 
 
 def _line_number_at(text: str, pos: int) -> int:
@@ -246,46 +285,18 @@ class SpecText:
             section_positions.append((m.start(), name))
             sections.append(name)
 
-        # Extract blocks
-        blocks: list[ZBlock] = []
-
-        for kind, pattern in _BLOCK_PATTERNS:
-            for m in pattern.finditer(text):
-                line_num = _line_number_at(text, m.start())
-                section = _current_section(m.start(), section_positions)
-
-                if kind == BlockKind.schema:
-                    name = m.group(1)
-                    body = m.group(2)
-                    decls, preds = _split_where(body)
-                elif kind == BlockKind.gendef:
-                    # gendef may have optional type params in []
-                    name = m.group(1) or ""
-                    body = m.group(2)
-                    decls, preds = _split_where(body)
-                elif kind == BlockKind.zed:
-                    name = ""
-                    body = m.group(1)
-                    decls = body.strip()
-                    preds = ""
-                else:  # axdef
-                    name = ""
-                    body = m.group(1)
-                    decls, preds = _split_where(body)
-
-                blocks.append(
-                    ZBlock(
-                        kind=kind,
-                        name=name,
-                        declarations=decls,
-                        predicates=preds,
-                        section=section,
-                        line_number=line_num,
-                    )
+        blocks = sorted(
+            (
+                form.block(
+                    m,
+                    _current_section(m.start(), section_positions),
+                    _line_number_at(text, m.start()),
                 )
-
-        # Sort blocks by line number
-        blocks.sort(key=lambda b: b.line_number)
+                for form in _BLOCK_FORMS
+                for m in form.pattern.finditer(text)
+            ),
+            key=lambda b: b.line_number,
+        )
 
         return SpecModel(
             title=title,
