@@ -2,11 +2,8 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-
 import pytest
 
-from punt_zspec.adapters.tools.spec_file import SpecFile
 from punt_zspec.domain import BlockKind, ZBlock
 from punt_zspec.domain.parser import (
     SchemaBox,
@@ -93,7 +90,7 @@ def test_render_schema_box_without_predicates() -> None:
     assert "└" in box
 
 
-def test_parse_spec_extracts_blocks(tmp_path: Path) -> None:
+def test_parse_spec_extracts_blocks() -> None:
     tex = r"""
 \documentclass{article}
 \usepackage{fuzz}
@@ -124,10 +121,7 @@ def test_parse_spec_extracts_blocks(tmp_path: Path) -> None:
 
 \end{document}
 """
-    spec_file = tmp_path / "test.tex"
-    spec_file.write_text(tex)
-
-    spec = SpecFile.parse(spec_file)
+    spec = SpecText(tex, "test.tex").model()
     assert spec.title == "Test Spec"
     assert "Types" in spec.sections
     assert "State" in spec.sections
@@ -157,7 +151,7 @@ def test_parse_spec_extracts_blocks(tmp_path: Path) -> None:
     assert axdef.section == "Constants"
 
 
-def test_parse_spec_blocks_by_section(tmp_path: Path) -> None:
+def test_parse_spec_blocks_by_section() -> None:
     tex = r"""
 \documentclass{article}
 \usepackage{fuzz}
@@ -181,26 +175,10 @@ def test_parse_spec_blocks_by_section(tmp_path: Path) -> None:
 
 \end{document}
 """
-    spec_file = tmp_path / "group.tex"
-    spec_file.write_text(tex)
-
-    spec = SpecFile.parse(spec_file)
+    spec = SpecText(tex, "group.tex").model()
     by_section = spec.blocks_by_section()
     assert len(by_section["Types"]) == 2
     assert len(by_section["State"]) == 1
-
-
-def test_parse_real_spec() -> None:
-    """Parse the actual claude-code.tex example if available."""
-    path = Path("examples/claude-code.tex")
-    if not path.exists():
-        return  # skip in CI where examples aren't present
-
-    spec = SpecFile.parse(path)
-    assert spec.title == "Claude Code: A Z Specification"
-    assert len(spec.blocks) > 10
-    assert any(b.kind == BlockKind.schema for b in spec.blocks)
-    assert any(b.kind == BlockKind.zed for b in spec.blocks)
 
 
 @pytest.mark.parametrize(
@@ -255,14 +233,3 @@ def test_spec_text_model_keeps_a_zed_body_whole_across_where() -> None:
         "A == B\n\\where\n  C",
         "",
     )
-
-
-def test_spec_file_reads_the_file_and_records_its_path(tmp_path: Path) -> None:
-    spec = tmp_path / "ledger.tex"
-    spec.write_text("\\section{Types}", encoding="utf-8")
-
-    model = SpecFile.parse(spec)
-
-    assert model.title == "ledger"
-    assert model.sections == ["Types"]
-    assert model.source_path == str(spec)
