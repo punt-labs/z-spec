@@ -237,7 +237,7 @@ exporter belong to `punt-observe`; switching to OTLP export is
 `../punt-kit/standards/python.md` states the OO/coupling/suppression ratchet's
 staging discipline: `make check-oo` passes only if no metric regressed on a
 touched file and at least one metric improved, and `.punt-labs/oo-ratchet/oo-baseline.json` is
-never hand-edited except via `--rebaseline` for a structural refactor. This
+never hand-edited; a structural refactor uses `oo-ratchet oo rebaseline --file FILE --reason TEXT`. This
 section adds the operational nuance the standard states tersely and this repo
 has needed spelled out in practice.
 
@@ -248,7 +248,7 @@ addition — the correct response is a **genuine improvement** elsewhere:
 extract a god-method, split an oversized module, collapse a conditional
 forest, in a touched file or in unrelated nearby debt. Find the nearest
 candidate with `radon cc -s -n C -o SCORE src/punt_zspec/`. **Never** reach
-for a blanket `--rebaseline` to escape the gate — `--rebaseline` for a
+for a blanket `oo rebaseline` to escape the gate — a scoped `oo rebaseline --file` for a
 structural refactor is not a substitute for the paydown; even a large
 feature commit must leave at least one metric genuinely better.
 

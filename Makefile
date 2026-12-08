@@ -147,28 +147,28 @@ design-gate: ## Gate design changes against DESIGN_BASE
 	fi; \
 	report=$$(mktemp); trap 'rm -f "$$report"' EXIT HUP INT TERM; \
 	status=0; \
-	uv run oo-ratchet design src/punt_zspec --base-ref "$(DESIGN_BASE)" --enforce --json > "$$report" || status=$$?; \
+	uv run oo-ratchet design check src/punt_zspec --base-ref "$(DESIGN_BASE)" --json > "$$report" || status=$$?; \
 	cat "$$report"; \
 	if [ "$$status" -ne 0 ]; then exit "$$status"; fi; \
 	python3 -c 'import json, sys; verdict = json.load(sys.stdin)["verdict"]; sys.exit(0 if verdict in ("neutral", "good-deed", "good-deed: trade") else "Design gate rejected verdict: " + str(verdict))' < "$$report"
 
 check-oo: ## OO ratchet — must improve over baseline, never regress
-	uv run oo-ratchet oo src/punt_zspec/ --check $(OO_BASE)
+	uv run oo-ratchet oo check src/punt_zspec/ $(OO_BASE)
 
 update-oo: ## Update OO baseline (stage .punt-labs/oo-ratchet/oo-baseline.json and oo-audit.jsonl)
-	uv run oo-ratchet oo src/punt_zspec/ --update $(OO_BASE)
+	uv run oo-ratchet oo update src/punt_zspec/ $(OO_BASE)
 
 check-coupling: ## Coupling ratchet — merge-base scoped, must not regress
-	uv run oo-ratchet coupling src/punt_zspec/ --check $(COUPLING_BASE)
+	uv run oo-ratchet coupling check src/punt_zspec/ $(COUPLING_BASE)
 
 update-coupling: ## Update coupling baseline (stage baseline and audit jsonl)
-	uv run oo-ratchet coupling src/punt_zspec/ --update $(COUPLING_BASE)
+	uv run oo-ratchet coupling update src/punt_zspec/ $(COUPLING_BASE)
 
 check-suppressions: ## Suppression ratchet — base-commit scoped, count must not rise
-	uv run oo-ratchet suppressions src/punt_zspec/ --check $(SUPPRESSION_BASE)
+	uv run oo-ratchet suppressions check src/punt_zspec/ $(SUPPRESSION_BASE)
 
 update-suppressions: ## Update suppression baseline
-	uv run oo-ratchet suppressions src/punt_zspec/ --update
+	uv run oo-ratchet suppressions update src/punt_zspec/
 
 format: ## Auto-format code
 	uv run ruff format .
@@ -228,11 +228,11 @@ assert-%: examples/%.tex
 
 report: ## Full diagnostics — every gate and metric, no fail-fast
 	@echo "── OO score ─────────────────────────────────────────────"
-	-uv run oo-ratchet oo src/punt_zspec/ --threshold
+	-uv run oo-ratchet oo show src/punt_zspec/ --per-file
 	@echo "── Coupling ─────────────────────────────────────────────"
-	-uv run oo-ratchet coupling src/punt_zspec/ --threshold
+	-uv run oo-ratchet coupling show src/punt_zspec/ --per-file
 	@echo "── Suppressions ─────────────────────────────────────────"
-	-uv run oo-ratchet suppressions src/punt_zspec/ --threshold
+	-uv run oo-ratchet suppressions show src/punt_zspec/ --per-file
 	@echo "── Types (mypy) ─────────────────────────────────────────"
 	-uv run mypy src/ tests/
 	@echo "── Types (pyright) ──────────────────────────────────────"

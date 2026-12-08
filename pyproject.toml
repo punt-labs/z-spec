@@ -159,7 +159,7 @@ precision = 2
 
 [dependency-groups]
 dev = [
-    "punt-oo-ratchet==0.10.0",
+    "punt-oo-ratchet==0.11.0",
     "docstring-parser>=0.17,<1",
     "markdown==3.11.4",
     "types-markdown>=3.10,<4",
@@ -206,7 +206,7 @@ allow = 1
 
 [tool.oo-ratchet.goal.coupling]
 mode = "advise"
-allow = 24
+allow = 7
 
 [tool.oo-ratchet.goal.suppressions]
 mode = "advise"
