@@ -31,7 +31,7 @@ def _luxd_down(*_a: object, **_k: object) -> object:
 
 def _task_of(session: ZSpecLuxSession) -> asyncio.Task[None] | None:
     """Return the session's listener task — the only handle on the receive leg."""
-    return session._task  # pyright: ignore[reportPrivateUsage]
+    return session._leg._task  # pyright: ignore[reportPrivateUsage]
 
 
 def _entries(tmp_path: Path) -> tuple[ZSpecMenuEntry, ...]:
