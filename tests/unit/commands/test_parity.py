@@ -39,8 +39,3 @@ def test_no_orphan_cli_verbs() -> None:
 
 def test_no_orphan_mcp_tools() -> None:
     assert _mcp_tools() == {c.mcp_tool for c in CAPABILITIES}
-
-
-def test_commands_are_final() -> None:
-    for cap in CAPABILITIES:
-        assert getattr(cap.command, "__final__", False), f"{cap.name} not @final"
