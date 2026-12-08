@@ -195,11 +195,7 @@ def report(
     """Load and display an existing report."""
     with _USAGE.observe("report") as observed:
         result = observed.result(CommandSet.report().run(file))
-    err = result.error
-    if err is not None:
-        typer.echo(err.message, err=True)
-        raise typer.Exit(1)
-    typer.echo(json.dumps(result.unwrap().to_dict(), indent=2))
+    typer.echo(json.dumps(_payload(result, hint=True).to_dict(), indent=2))
 
 
 @app.command()

@@ -112,6 +112,19 @@ def test_partition_non_utf8_report_file_is_clean_error(
 # ---------------------------------------------------------------------------
 
 
+def test_report_on_an_unreadable_saved_report_says_why_it_is_missing(
+    spec: Path,
+) -> None:
+    spec.with_suffix(".report.json").write_text("[]", encoding="utf-8")
+
+    result = _RUNNER.invoke(app, ["report", str(spec)])
+
+    assert result.exit_code == 1
+    assert f"error: No report found for {spec.name}." in result.stderr
+    assert "could not be read" in result.stderr
+    assert "Traceback" not in result.stderr
+
+
 def test_partition_invalid_json_is_clean_error(spec: Path) -> None:
     result = _RUNNER.invoke(app, ["partition", str(spec)], input="not json")
 
