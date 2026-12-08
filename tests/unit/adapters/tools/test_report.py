@@ -204,6 +204,35 @@ def test_a_report_path_that_cannot_be_read_loads_as_absent_and_is_logged(
     assert any("could not be read" in record.message for record in caplog.records)
 
 
+def test_a_report_whose_existence_cannot_be_checked_loads_as_absent(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    # Python 3.13's Path.exists raises PermissionError for a path inside a
+    # directory the process cannot search; 3.14 returns False instead.
+    tex = tmp_path / "spec.tex"
+    tex.write_text("dummy")
+    report_path = PROB_REPORT.path(tex)
+
+    def unsearchable(path: Path, *, follow_symlinks: bool = True) -> bool:
+        if path == report_path:
+            raise PermissionError(13, "Permission denied", str(path))
+        return True
+
+    def unreadable(path: Path, encoding: str | None = None) -> str:
+        raise PermissionError(13, "Permission denied", str(path))
+
+    monkeypatch.setattr(Path, "exists", unsearchable)
+    monkeypatch.setattr(Path, "read_text", unreadable)
+
+    with caplog.at_level(logging.WARNING):
+        loaded = PROB_REPORT.load(tex)
+
+    assert loaded is None
+    assert any("could not be read" in record.message for record in caplog.records)
+
+
 def test_load_partition_corrupt_logs_warning(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:

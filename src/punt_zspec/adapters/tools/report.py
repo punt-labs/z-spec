@@ -85,10 +85,10 @@ class ReportKind[T: _Saved]:
     def load(self, tex_path: Path) -> T | None:
         """Return the saved report, or None if missing, unreadable or corrupt."""
         path = self.path(tex_path)
-        if not path.exists():
-            return None
         try:  # PY-EH-5 exception: reading a user-writable file is an I/O boundary
             text = path.read_text(encoding="utf-8")
+        except FileNotFoundError:
+            return None
         except (OSError, UnicodeDecodeError) as exc:
             logger.warning(
                 "%s file %s could not be read (%s); treating as absent",

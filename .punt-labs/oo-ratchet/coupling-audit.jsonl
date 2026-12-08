@@ -99,3 +99,4 @@
 {"ts":"2026-12-08T22:03:58Z","commit":"f55f50c","source":null,"files_scored":81,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
 {"ts":"2026-12-08T22:19:37Z","commit":"f6e24b1","source":null,"files_scored":81,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
 {"ts":"2026-12-08T22:21:49Z","commit":"f6e24b1","source":null,"files_scored":81,"files_improved":1,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{"src/punt_zspec/adapters/lux/session.py":{"max_lcom":[0.533,0.267],"avg_lcom":[0.267,0.134]}}}
+{"ts":"2026-12-08T22:30:03Z","commit":"92f566a","source":null,"files_scored":81,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
