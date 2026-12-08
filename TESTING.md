@@ -271,7 +271,7 @@ missing or unresolvable base ref. In a clean tree on main, HEAD and the default
 base are the same commit, so the comparison is neutral.
 
 The OO, coupling and suppression ratchets run from the pinned PyPI dev package
-`punt-oo-ratchet==0.11.0`, installed by `uv sync`.
+`punt-oo-ratchet==0.11.1`, installed by `uv sync`.
 `check-oo` passes only if no metric regressed on touched files **and at least
 one improved** — see the OO ratchet section of [`CLAUDE.md`](CLAUDE.md) for what
 that demands and what it forbids. Review coverage changes when adding or

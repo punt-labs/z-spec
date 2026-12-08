@@ -37,7 +37,7 @@ All notable changes to this project will be documented in this file.
   `oo-ratchet design --base-ref BASE --enforce`, which replaces the removed
   `--shadow-check` flag.
 
-- Upgrade the quality-gate dev dependency to `punt-oo-ratchet==0.11.0`. Its
+- Upgrade the quality-gate dev dependency to `punt-oo-ratchet==0.11.1`. Its
   CLI is noun-verb, so the make targets call `oo-ratchet <gate> check`,
   `update` and `show --per-file`, and `make design-gate` calls
   `oo-ratchet design check --base-ref BASE --json`. The coupling gate now
