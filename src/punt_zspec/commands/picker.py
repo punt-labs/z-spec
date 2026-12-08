@@ -35,8 +35,9 @@ class SpecDirectory:
 
     A recursive ``**/*.tex`` glob picks up files nobody wrote as a spec: those
     under hidden dirs (``.tmp/``, ``.venv/``, ``.git/``, ``.pytest_cache/`` —
-    scratch and tooling), ``templates/preamble.tex``, and LaTeX includes with no
-    Z blocks. All three are skipped here, so one stray file never fails a search.
+    scratch and tooling) or a ``fixtures/`` dir (test inputs, often broken on
+    purpose), ``templates/preamble.tex``, and LaTeX includes with no Z blocks.
+    All of these are skipped here, so one stray file never fails a search.
     """
 
     _root: Path
@@ -63,7 +64,7 @@ class SpecDirectory:
         """
         found: list[tuple[Path, SpecModel]] = []
         for tex in sorted(self._root.rglob("*.tex")):
-            if self._is_template(tex) or self._is_hidden(tex):
+            if self._is_template(tex) or self._is_set_aside(tex):
                 continue
             try:  # PY-EH-5 exception: parse/read is an I/O boundary; skip a bad .tex
                 model = self._parse(tex)
@@ -79,14 +80,15 @@ class SpecDirectory:
         """Return whether ``tex`` is a preamble/template rather than a Z spec."""
         return tex.name == "preamble.tex" or "templates" in tex.parts
 
-    def _is_hidden(self, tex: Path) -> bool:
-        """Return whether ``tex`` sits under a hidden dir below the root.
+    def _is_set_aside(self, tex: Path) -> bool:
+        """Return whether ``tex`` sits under a hidden or fixtures dir below the root.
 
         Only ancestors below the root are checked, so explicitly searching a
-        hidden directory still lists its specs.
+        hidden or fixtures directory still lists its specs.
         """
         return any(
-            part.startswith(".") for part in tex.relative_to(self._root).parent.parts
+            part.startswith(".") or part == "fixtures"
+            for part in tex.relative_to(self._root).parent.parts
         )
 
 

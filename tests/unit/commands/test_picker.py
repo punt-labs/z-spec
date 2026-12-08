@@ -68,6 +68,7 @@ def _failing_display(message: str) -> Display:
 
 
 def _write(path: Path, text: str) -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text, encoding="utf-8")
     return path
 
@@ -91,6 +92,28 @@ def test_spec_directory_skips_hidden_dirs_templates_and_blockless_includes(
     found = SpecDirectory(tmp_path, _fake_parse).specs()
 
     assert [tex.name for tex, _ in found] == ["real.tex"]
+
+
+def test_spec_directory_skips_test_fixture_specs(tmp_path: Path) -> None:
+    # Fixture specs are deliberately broken inputs for tests, not specs anyone
+    # wrote to read; the picker lists only the repo's real specs.
+    _write(tmp_path / "examples" / "real.tex", "SPEC real")
+    _write(tmp_path / "tests" / "fixtures" / "specs" / "deadlock-bad.tex", "SPEC bad")
+
+    found = SpecDirectory(tmp_path, _fake_parse).specs()
+
+    assert [tex.name for tex, _ in found] == ["real.tex"]
+
+
+def test_a_fixtures_directory_searched_explicitly_still_lists_its_specs(
+    tmp_path: Path,
+) -> None:
+    fixtures = tmp_path / "fixtures"
+    _write(fixtures / "a.tex", "SPEC a")
+
+    found = SpecDirectory(fixtures, _fake_parse).specs()
+
+    assert [tex.name for tex, _ in found] == ["a.tex"]
 
 
 def test_a_hidden_directory_searched_explicitly_still_lists_its_specs(

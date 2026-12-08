@@ -105,6 +105,11 @@ All notable changes to this project will be documented in this file.
   may exist but could not be read, that the z-spec log says why, and that
   `test`, `animate` or `model-check` saves a new one. The MCP `report` tool
   returns the same hint.
+- `z-spec pick` and the Z-Spec Browser skip specs under a `fixtures/`
+  directory below the searched root, as they skip hidden directories: those
+  are test inputs, not specs to read. In this repo the picker lists the 19
+  specs in `examples/` and `plugin/tutorials/`, no longer the 8 probcli test
+  fixtures. Searching a `fixtures/` directory directly still lists its specs.
 - A `$FUZZ` or `$PROBCLI` override that names no file now logs a warning
   naming the path before z-spec falls back to the binary on `PATH`. The CLI
   prints it on stderr; the MCP server writes it to the z-spec log.
