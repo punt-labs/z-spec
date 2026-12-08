@@ -62,8 +62,10 @@ mcp = FastMCP(
     ),
     lifespan=lifespan,
 )
-if hasattr(mcp, "_mcp_server") and hasattr(mcp._mcp_server, "version"):  # pyright: ignore[reportPrivateUsage]
-    mcp._mcp_server.version = __version__  # pyright: ignore[reportPrivateUsage]
+# FastMCP takes no version, and without one the initialize reply names the mcp
+# library's version as the server's. Its low-level server is the only place to
+# set it.
+mcp._mcp_server.version = __version__  # pyright: ignore[reportPrivateUsage]
 
 
 # ---------------------------------------------------------------------------

@@ -20,7 +20,7 @@ class FuzzResult:
     """Result of running fuzz -t."""
 
     ok: bool
-    errors: list[FuzzError] = field(default_factory=list)  # pyright: ignore[reportUnknownVariableType]
+    errors: list[FuzzError] = field(default_factory=list[FuzzError])
     raw_output: str = ""
 
     def to_dict(self) -> dict[str, Any]:

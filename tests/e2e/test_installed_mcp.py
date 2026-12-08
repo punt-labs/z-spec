@@ -19,6 +19,7 @@ from typing import IO, TYPE_CHECKING, Any, NoReturn, Self, final
 
 import pytest
 
+from punt_zspec import __version__
 from punt_zspec.commands.registry import CAPABILITIES
 
 if TYPE_CHECKING:
@@ -162,10 +163,18 @@ class StdioClient:
         raise AssertionError(f"{reason}\n--- server stderr ---\n{self._err.text()}")
 
 
+_INITIALIZE: dict[str, Any] = {
+    "protocolVersion": _PROTOCOL_VERSION,
+    "capabilities": {},
+    "clientInfo": {"name": "z-spec-e2e", "version": "0"},
+}
+
+
 @contextmanager
-def _connect(
+def _spawned(
     z_spec: str, directory: Path, env: dict[str, str]
 ) -> Generator[StdioClient]:
+    """Start ``z-spec mcp`` and yield a client before any handshake."""
     with subprocess.Popen(
         [z_spec, "mcp"],
         stdin=subprocess.PIPE,
@@ -177,17 +186,7 @@ def _connect(
         env=env,
     ) as proc:
         try:
-            client = StdioClient(proc)
-            client.request(
-                "initialize",
-                {
-                    "protocolVersion": _PROTOCOL_VERSION,
-                    "capabilities": {},
-                    "clientInfo": {"name": "z-spec-e2e", "version": "0"},
-                },
-            )
-            client.notify("notifications/initialized")
-            yield client
+            yield StdioClient(proc)
         finally:
             proc.terminate()
             try:
@@ -195,6 +194,27 @@ def _connect(
             except subprocess.TimeoutExpired:
                 proc.kill()
                 proc.wait()
+
+
+@contextmanager
+def _connect(
+    z_spec: str, directory: Path, env: dict[str, str]
+) -> Generator[StdioClient]:
+    """Start ``z-spec mcp`` and complete the JSON-RPC handshake."""
+    with _spawned(z_spec, directory, env) as client:
+        client.request("initialize", _INITIALIZE)
+        client.notify("notifications/initialized")
+        yield client
+
+
+def test_installed_server_reports_its_own_version(
+    z_spec: str, tmp_path: Path, child_env: dict[str, str]
+) -> None:
+    with _spawned(z_spec, tmp_path, child_env) as client:
+        result = client.request("initialize", _INITIALIZE)
+
+    server = result["serverInfo"]
+    assert (server["name"], server["version"]) == ("zspec", __version__)
 
 
 def test_installed_server_exposes_every_registry_tool(
