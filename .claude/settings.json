@@ -1,7 +1,6 @@
 {
   "permissions": {
     "allow": [
-      "Bash(bash:*)",
       "Bash(cat:*)",
       "Bash(chmod +x:*)",
       "Bash(claude mcp:*)",
@@ -78,6 +77,7 @@
       "Edit(.envrc)"
     ],
     "ask": [
+      "Bash(bash:*)",
       "Bash(git branch --force:*)",
       "Bash(git branch -D:*)",
       "Bash(git branch -f:*)",
