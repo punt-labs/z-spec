@@ -1,0 +1,55 @@
+mission_id: m-2026-10-22-006
+status: failed
+type: implement
+created_at: "2026-10-22T08:15:37Z"
+updated_at: "2026-10-22T09:56:00Z"
+closed_at: "2026-10-22T09:56:00Z"
+leader: claude
+worker: adb
+evaluator:
+    handle: rmh
+    pinned_at: "2026-10-22T08:15:37Z"
+    hash: 050735aac8e4415ce403c64acfb8c8b7d29c32acad560a15ff1824fbc37d5ae1
+inputs:
+    ticket: z-spec-v1g
+write_set:
+    - .github/workflows/test.yml
+    - install.sh
+    - tests/
+success_criteria:
+    - specs job (ubuntu-latest and macos-latest) in .github/workflows/test.yml restores the ProB archive from actions/cache keyed on runner OS + PROB_VERSION, and only downloads from stups.hhu-hosting.de on a cache miss; a cache hit performs zero network requests to the HHU host
+    - The existing zip-slip/tar-slip guard, -f/--fail, and archive-type checks still run on the archive whether it came from cache or a fresh download - a cached archive is never trusted more than a downloaded one
+    - Every curl that fetches ProB (the specs-job download on a cache miss, and install.sh's install_probcli) retries transient failures including connect timeouts/refusals (e.g. --retry N --retry-connrefused --retry-all-errors or equivalent, with a bounded --connect-timeout and --retry-max-time) so a single dropped connection does not fail the step, while a sustained outage still fails loudly with a nonzero exit
+    - 'installer jobs are NOT given the cache: they must keep exercising install.sh''s real live download path exactly as a user would. Operator decision 2026-10-22: no Z_SPEC_PROB_ARCHIVE-style override is to be added to install.sh'
+    - If install.sh's curl invocation is covered by any test (e.g. tests/test_fuzz_ref_pin.py or a new test), it is updated/added so the retry flags are asserted and cannot silently regress
+    - shellcheck clean on install.sh; make check passes in full (read the full output, never truncated)
+    - 'Verification: run install.sh''s probcli download path by hand on this machine and record the result. NOTE: stups.hhu-hosting.de is currently DOWN (operator confirmed curl (28) timeout on 2026-10-22), so record the observed retry behaviour (retries attempted, total elapsed, final nonzero exit + error message) as evidence that a sustained outage fails loudly rather than hanging or succeeding silently. Report honestly that the success path could not be exercised live if the host is still down'
+    - Commit incrementally - one commit per logical step (file group, single concern, or single PR-equivalent slice). Each commit must pass make check. Do not accumulate more than 30 minutes of uncommitted changes.
+    - Commit and push the ci/cache-probcli feature branch only; do not create, update, or merge any pull request and do not push to main - the leader does that
+budget:
+    rounds: 2
+    reflection_after_each: true
+current_round: 2
+context: |-
+    Work in the worktree /home/jfreeman/Coding/punt-labs/z-spec/.worktrees/cache-probcli
+    on branch ci/cache-probcli (already fast-forwarded to origin/main c094e2f).
+
+    Bead z-spec-v1g: every CI leg downloads ProB.{linux64.tar.gz,macos.zip}
+    fresh from https://stups.hhu-hosting.de/downloads/prob/tcltk/releases/<PROB_VERSION>/.
+    First seen 2026-08-30 as a single flaky leg. On 2026-10-22 the host went
+    fully unreachable: every specs and installer leg on main failed with
+    "curl: (28) Failed to connect to stups.hhu-hosting.de port 443 after
+    133426 ms" (e.g. run 39738959145), and the operator reproduced the timeout
+    locally. unit/e2e/lint/docs were all green - only the ProB fetch fails.
+
+    Operator-ratified design (2026-10-22):
+      - specs jobs: actions/cache for the archive, keyed on OS + PROB_VERSION,
+        so a host outage cannot red them once the cache is warm. Cache the
+        downloaded archive (not the extracted tree) so the existing slip guard
+        and extraction logic run unchanged on every run.
+      - installer jobs: no cache, no local-archive override. They prove the
+        real user install path, so an outage reddening them is an honest
+        signal. They get curl retries via install.sh, which also helps users
+        on flaky networks.
+    Note the cache cannot be warmed while the host is down - that is expected
+    and fine; it takes effect after the first successful fetch.

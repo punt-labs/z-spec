@@ -1,0 +1,45 @@
+results:
+    - mission: m-2026-08-30-001
+      round: 1
+      created_at: "2026-08-30T00:47:10Z"
+      author: rmh
+      verdict: escalate
+      confidence: 1
+      files_changed: []
+      evidence:
+        - name: src/punt_zspec/commands/registry.py + src/punt_zspec/server.py rename applied (uncommitted, working tree)
+          status: pass
+        - name: uv run pytest tests/commands/test_parity.py -v
+          status: pass
+        - name: make test-py
+          status: fail
+        - name: uv run mypy src/ tests/
+          status: fail
+        - name: make check-oo (src/punt_zspec/)
+          status: fail
+      open_questions:
+        - 'Request write_set expansion: tests/test_server.py imports the four renamed functions by literal name (`from punt_zspec.server import get_report/show_z_spec/save_partition_report/save_audit_report` inside 9 test bodies). Renaming server.py without touching this file leaves those 9 tests failing with ImportError (make test-py: 9 failed, 490 passed) and mypy reporting 9 attr-defined errors against punt_zspec.server. The rename cannot reach a green make check without also updating these 9 import statements and their call sites to the new names (report/show/partition/audit) — there is no back-compat shim available per the org''s no-migration rule, so the old names are simply gone from server.py. Recommend adding tests/test_server.py to the write_set.'
+        - 'OO ratchet: `make check-oo` reports ''FAIL: no metric improved on any touched file'' for this change. A pure symbol rename (registry.py''s Capability tuple values + server.py''s four function names) changes zero AST-shape metrics — method_ratio, complexity, module_size, param counts are byte-for-byte identical before and after on both files (confirmed: after re-tightening a docstring I''d initially let grow by one line, `oo_score.py commands/registry.py` shows ''all metrics unchanged'' against baseline). server.py separately already fails method_ratio/class_to_func_ratio against its own *target* thresholds (0.00 vs >=0.8/>=0.5) but that is the committed *baseline* for this file, unchanged by the rename — server.py is a FastMCP tool-function module, which is architecturally a thin-client presentation layer of module-level functions by design (python.md''s package architecture: CLI/MCP are thin adapters, not domain classes), so forcing a class extraction there to move the needle would fight the intended architecture rather than pay down real debt. I found no proportionate, genuine improvement available in either touched file that wouldn''t be gaming a metric (CLAUDE.md explicitly forbids trimming comments/docstrings to shrink module_size). Requesting guidance: is a narrow PL-OA-1 exception appropriate for a pure-rename commit that provably changes no measured shape, or should I find/accept a substantive unrelated improvement elsewhere in one of the two touched files as the required paydown?'
+        - 'Secondary (informational, not blocking this mission''s write_set, not my domain): plugin/commands/{check,test,partition,audit}.md and their -dev twins reference the exact old MCP tool names both in `allowed-tools:` frontmatter (e.g. `mcp__plugin_z-spec_zspec__save_partition_report`) and in prose instructing the model to call `save_partition_report`/`save_audit_report`/`show_z_spec`/`get_report`. Once this rename lands, those slash commands reference tool names that no longer exist. README.md, docs/testing/manual-tests.md, docs/design/*.md, .punt-labs/z-spec/CLAUDE.md, and src/punt_zspec/assets/enablement-guide.md also mention the old names in prose. None of this blocks `make check` (check-dev-commands only diffs prod/-dev twin pairs against each other, not against the registry), so it is not a hard gate on this mission, but it is a real functional break for the plugin surface and is outside both this mission''s write_set and my domain (skill prompts are jms/adt territory per CLAUDE.md''s specialist table, not rmh). Flagging for a follow-up mission once this rename merges.'
+      prose: |
+        Stopped at the write_set boundary per `ethos mission --help`'s guidance
+        ("submit a result with verdict: escalate ... put the reason in
+        open_questions"). The rename itself (registry.py's four Capability.mcp_tool
+        values, server.py's four @mcp.tool() function names, all internal
+        references) is complete, self-consistent, and verified: test_parity.py's
+        16 parametrized cases all pass against the renamed pair, confirming the
+        CLI-verb/MCP-tool vocabulary now matches exactly for report/show/partition/
+        audit, and enable/disable/enablement were left untouched as instructed.
+
+        Two things block reaching the "make check green before every commit"
+        bar the contract requires, both detailed in open_questions above:
+        (1) tests/test_server.py imports the four old names directly and is not
+        in the write_set -- a hard blocker; and (2) the OO ratchet reports no
+        metric improved on a change that is a provably pure rename -- I need a
+        ruling on how to satisfy PL-OA-1 here rather than guess at an
+        out-of-proportion refactor or a rebaseline that doesn't fit the
+        documented scoped-rebaseline shape (nothing actually grew).
+
+        The uncommitted working-tree diff for registry.py and server.py is left
+        in place (not reverted) so the leader/evaluator can inspect it directly;
+        nothing has been committed, so files_changed is empty above.

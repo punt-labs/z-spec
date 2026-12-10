@@ -1,0 +1,113 @@
+results:
+    - mission: m-2026-10-22-007
+      round: 1
+      created_at: "2026-10-22T10:31:44Z"
+      author: adb
+      verdict: pass
+      confidence: 0.9
+      files_changed:
+        - path: .github/workflows/test.yml
+          added: 29
+          removed: 11
+        - path: install.sh
+          added: 34
+          removed: 17
+        - path: tests/install_sh_source.py
+          added: 178
+          removed: 49
+        - path: tests/test_install_probcli_fetch.py
+          added: 287
+          removed: 129
+        - path: tests/test_workflow_probcli_cache.py
+          added: 433
+          removed: 14
+      evidence:
+        - name: 'make check on b5c2efc and on 71f6438: exit 0, 559 then 592 passed, mypy/pyright/ruff/shellcheck/rulesync/oo/coupling/suppression clean'
+          status: pass
+        - name: 'actionlint .github/workflows/test.yml (shellchecks every run block): clean; shellcheck of extracted Install/Verify step scripts: clean'
+          status: pass
+        - name: 'rmh mutate_pin.py ported as .tmp/adb-v1g-r3/mutate_pin_r3.py: control PASS, 15/15 KILLED incl wf-a wf-b wf-c wf-e x3 wf-self-compare sh-a sh-c x2 sh-keep-unverified'
+          status: pass
+        - name: 'rmh mutate_pin.py unmodified: 13/16 KILLED; sh-c x2 SURVIVE as equivalent mutants (format check now precedes download); sh-keep-unverified anchor gone (ported)'
+          status: pass
+        - name: 'pr-test-analyzer mutate.py ported as .tmp/adb-v1g-r3/mutate_r3.py: control PASS, 12/12 KILLED'
+          status: pass
+        - name: 'pr-test-analyzer mutate.py unmodified (driven per mutant): 10/12 KILLED, 2 anchors moved (sh_placeholder_keeps_archive, sh_shasum_fallback_sha1), both KILLED in the port'
+          status: pass
+        - name: 'round-1 port .tmp/v1g-r2/mutate_r2.py unmodified: control PASS, curl-always save-early probe-weak KILLED'
+          status: pass
+        - name: branch ci/cache-probcli pushed 574409b..71f6438
+          status: pass
+      open_questions:
+        - Pins remain fail-closed placeholders (out of scope; ProB host down). Once real pins land, test_step_shipped_pin_never_installs_the_fixture and test_shipped_pin_never_installs_the_served_fixture already accept 'SHA-256 mismatch' and need no change.
+        - rmh's shipped_placeholder.py imports the removed run_install_probcli; ported as .tmp/adb-v1g-r3/shipped_placeholder_r3.py (Scenario(...).run).
+      prose: |
+        Commits:
+          b5c2efc fix(install): reject a non-hex ProB pin before download; behavioural tests
+          71f6438 ci(specs): run the ProB install step in tests; pin in the cache key
+
+        install.sh now checks pin format before curl ("pin is not 64 lowercase
+        hex digits (value: ...)", nothing fetched), hashes from stdin, and
+        reports an empty hash as "could not compute SHA-256 (sha tool failed)".
+        The workflow carries the per-OS pin in the cache key, hashes from stdin,
+        adds the empty-hash FATAL, the format message, PROB_URL in the miss log,
+        "FATAL: ProB download failed: <url>", and probcli -version 2>&1 with a
+        FATAL. The specs Install and Verify run: blocks are executed by the test
+        suite under bash -e offline on both OS branches with logging stubs.
+        Test helpers are classes (InstallSh, CurlFlags, ProbArchive, Scenario,
+        Run, InstallStep, StepRun, VerifyStep); install_sh_source raises
+        ValueError instead of asserting; fixtures are byte-deterministic.
+    - mission: m-2026-10-22-007
+      round: 2
+      created_at: "2026-10-22T11:13:42Z"
+      author: adb
+      verdict: pass
+      confidence: 0.9
+      files_changed:
+        - path: .github/workflows/test.yml
+          added: 61
+          removed: 22
+        - path: install.sh
+          added: 18
+          removed: 10
+        - path: tests/install_probcli_runner.py
+          added: 238
+          removed: 0
+        - path: tests/test_install_probcli_fetch.py
+          added: 86
+          removed: 233
+        - path: tests/test_workflow_probcli_cache.py
+          added: 105
+          removed: 640
+        - path: tests/test_workflow_probcli_steps.py
+          added: 236
+          removed: 0
+        - path: tests/workflow_source.py
+          added: 173
+          removed: 0
+        - path: tests/workflow_step_runner.py
+          added: 202
+          removed: 0
+      evidence:
+        - name: make check exit 0 on 966a8f3 (596 passed), fda9522 (614), b915e07 (614); full output read each time
+          status: pass
+        - name: 'actionlint .github/workflows/test.yml (shellchecks every run block): clean'
+          status: pass
+        - name: 'rmh mutate_r3_new.py ported (.tmp/adb-v1g-r4/mutate_r3_new_port.py): control PASS, 28/29 KILLED; sh-fmt-allow-empty SURVIVES, accepted equivalent per spec'
+          status: pass
+        - name: 'pr-test-analyzer extra.py ported (.tmp/adb-v1g-r4/extra_port.py) plus sh_insecure: control PASS, 15/15 KILLED'
+          status: pass
+        - name: 'previously killed stay killed: mutate_pin_r4.py 15/15, mutate_r4.py 12/12, mutate_r2_r4.py 3/3, controls PASS'
+          status: pass
+        - name: branch ci/cache-probcli pushed 71f6438..b915e07
+          status: pass
+      open_questions:
+        - Item 2 adopted (prob-pin select step). The step also refuses a multi-line pin, since one would add its own line to GITHUB_OUTPUT; the full format check stays in the install step.
+        - 'Real install.sh bug found by item 9: GNU tar unquotes the -C argument, so a HOME containing a backslash failed extraction. Fixed by extracting from inside DEST.'
+        - 'install.sh diagnostics use echo, which in dash interprets backslash escapes, so a path with a backslash prints mangled in messages (behaviour is correct). Not changed: it spans many echo lines outside this mission''s scope; worth a bead.'
+        - All harness ports add the new helper modules to their copy list and run test_workflow_probcli_steps.py; reviewer harness files were not edited.
+      prose: |
+        Commits:
+          966a8f3 fix(install): drop partial downloads; HOME with a backslash; exact curl argv
+          fda9522 ci(specs): select the ProB pin once; check its format before any download
+          b915e07 refactor(tests): move the install_probcli runner into its own module

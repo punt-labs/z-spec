@@ -1,0 +1,92 @@
+results:
+    - mission: m-2026-10-22-006
+      round: 1
+      created_at: "2026-10-22T09:00:36Z"
+      author: adb
+      verdict: pass
+      confidence: 0.85
+      files_changed:
+        - path: .github/workflows/test.yml
+          added: 63
+          removed: 9
+        - path: install.sh
+          added: 22
+          removed: 1
+        - path: tests/test_install_probcli_fetch.py
+          added: 131
+          removed: 0
+        - path: tests/test_workflow_probcli_cache.py
+          added: 110
+          removed: 0
+      evidence:
+        - name: 'make check (full, untruncated) exit 0 on both commits: lint, shellcheck, mypy, pyright, 529 pytest passed, fuzz + probcli corpus, oo/coupling/suppression ratchets'
+          status: pass
+        - name: 'actionlint .github/workflows/test.yml: clean'
+          status: pass
+        - name: 'Mutation check: removing --retry-connrefused from install.sh fails test_fetch_carries_bounded_retry_flags (both probe branches)'
+          status: pass
+        - name: 'Live install_probcli against down stups.hhu-hosting.de: 6 attempts x curl (28) after 20000ms, backoff 1/2/4/8/16s, elapsed 151s, exit 1, ''download failed: https://stups.hhu-hosting.de/.../1.15.1/ProB.linux64.tar.gz'''
+          status: pass
+        - name: 'Success path (real archive download + extraction) NOT exercised live: host still down'
+          status: fail
+        - name: 'Cache restore/save path NOT exercised: only runs on GitHub Actions; cannot warm while host is down'
+          status: fail
+        - name: 'Pushed ci/cache-probcli: 0d4be49, acdee32'
+          status: pass
+      open_questions:
+        - Cache hit path is unverified until the HHU host returns and one specs run on main saves the entry.
+      prose: |
+        install.sh install_probcli: curl -fL --connect-timeout 20 --retry 5
+        --retry-connrefused --retry-max-time 300 --speed-limit 1024 --speed-time 60,
+        plus --retry-all-errors when `curl --retry-all-errors --version` succeeds
+        (curl >= 7.71; older curl gets the narrower set instead of an unknown-option
+        failure). specs job: same flags unconditionally (runner curl is modern),
+        archive dir ${runner.temp}/prob-archive cached via actions/cache/restore +
+        actions/cache/save @55cc8345863c7cc4c66a329aec7e433d2d1c52a9 (v6.1.0), key
+        prob-archive-${runner.os}-${env.PROB_VERSION}; save only on miss, after
+        probcli -version succeeds. installer job untouched apart from a comment.
+    - mission: m-2026-10-22-006
+      round: 2
+      created_at: "2026-10-22T09:49:57Z"
+      author: adb
+      verdict: pass
+      confidence: 0.85
+      files_changed:
+        - path: .github/workflows/test.yml
+          added: 86
+          removed: 33
+        - path: install.sh
+          added: 63
+          removed: 6
+        - path: tests/install_sh_source.py
+          added: 69
+          removed: 0
+        - path: tests/test_install_probcli_fetch.py
+          added: 211
+          removed: 64
+        - path: tests/test_workflow_probcli_cache.py
+          added: 253
+          removed: 55
+      evidence:
+        - name: make check full, untruncated, exit 0 on working tree at 574409b (545 passed) and on 05be004 alone in a detached worktree (538 passed)
+          status: pass
+        - name: actionlint .github/workflows/test.yml clean
+          status: pass
+        - name: 'Mutants (ported harness .tmp/v1g-r2/mutate_r2.py): control none PASS; curl-always KILLED by test_host_and_curl_appear_only_in_the_miss_branch; save-early KILLED by test_save_step_order_condition_key_and_path; probe-weak KILLED by test_old_curl_downloads_without_the_unknown_option_and_warns'
+          status: pass
+        - name: 'rmh''s original mutate.py not runnable unchanged: its verbatim round-1 CURL_BLOCK/SAVE_BLOCK anchors no longer exist; ported with identical semantics'
+          status: pass
+        - name: 'Live install_probcli against still-down host with round-2 flags (incl --proto): 6 attempts x curl (28) 20s, backoff 1..16s, 151s, exit 1, download failed'
+          status: pass
+        - name: 'Real SHA-256 pins NOT set: host down; placeholders fail closed; checksum publication on HHU could not be checked (stups.hhu-hosting.de and prob.hhu.de both curl (28) at 09:4xZ)'
+          status: fail
+        - name: 'Pushed ci/cache-probcli: 05be004, 574409b'
+          status: pass
+      open_questions:
+        - 'Real pins pending host return: compute here + cross-check on a CI runner, record provenance; until then specs/installer CI and install.sh probcli fail closed by design.'
+        - Cache restore/save path still only exercisable on GitHub Actions after real pins land.
+      prose: |
+        Placeholder pins (value PLACEHOLDER-unverified-awaiting-download-from-prob-host):
+        install.sh PROB_SHA256_LINUX / PROB_SHA256_MACOS (just after PROB_VERSION=1.15.1),
+        and .github/workflows/test.yml specs job env PROB_SHA256_LINUX / PROB_SHA256_MACOS.
+        A test gates parity of both pins, PROB_VERSION and the curl flag set between the files.

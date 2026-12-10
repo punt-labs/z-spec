@@ -1,0 +1,119 @@
+results:
+    - mission: m-2026-08-28-003
+      round: 1
+      created_at: "2026-08-28T12:30:58Z"
+      author: jms
+      verdict: pass
+      confidence: 0.88
+      files_changed:
+        - path: plugin/commands/setup.md
+          added: 254
+          removed: 103
+      evidence:
+        - name: macOS + Linux install blocks driven against fixture archives in both layouts (flat, wrapped in top-level ProB/); probcli lands at ~/Applications/ProB/probcli in all four cases
+          status: pass
+        - name: 'seven failure paths driven by hand: HTML error page saved under the archive name, missing download, probcli nested two levels deep, probcli extracted non-executable, probcli present but exiting nonzero, extraction into a read-only directory, stale file blocking ~/Applications/ProB - each exits 1 with a message naming what failed'
+          status: pass
+        - name: elan install block driven through success, installer-exits-nonzero, and download-404 via a file:// URL
+          status: pass
+        - name: 'CommonMark parse of the finished file: sections run 1-7 with no repeats, Lean 4 at 5 precedes Verify at 6, the elan curl command parses as a real bash fence again, the report template is one text fence correctly nesting its ```bash block'
+          status: pass
+        - name: 'untagged-fence census, HEAD vs working tree: 2 -> 0, both of them the malformed fences'
+          status: pass
+        - name: make lint (markdownlint 77 files, ruff check, ruff format, shellcheck)
+          status: pass
+        - name: make type (mypy 115 files, pyright, fuzz on all 8 example specs)
+          status: pass
+        - name: make test-py
+          status: pass
+        - name: make check-oo / check-coupling / check-suppressions
+          status: pass
+        - name: make test (probcli model-check tier) - probcli is not installed on this host and the network is blocked, so this tier could not be run
+          status: skip
+        - name: make check-dev-commands - setup-dev.md is stale and outside the write-set; leader runs make gen-dev-commands
+          status: skip
+      open_questions:
+        - 'The real ProB.macos.zip was never downloaded and inspected: curl to stups.hhu-hosting.de is denied in this environment, as is any other network fetch. Rather than assert the layout again, both blocks now read it out of the archive''s own listing and choose the extraction directory accordingly, so probcli reaches ~/Applications/ProB/probcli whether the archive is flat or wrapped. Both branches are exercised against fixtures. This is a stronger resolution than an observation would have been - a download confirming today''s layout would still leave the document wrong the day upstream repackages - but the empirical question itself remains open, and the Common Issues entry tells a user what to do if a third layout appears.'
+        - The unit-test count moves 498 -> 496. No test was deleted. test_untagged_fence_holds_no_json_example is parametrized over the corpus of untagged fenced blocks, and setup.md held exactly two, both of them the malformed fences repaired here. Fixing the document shrinks the population that test iterates over. Flagging it because WORKFLOW.md's ExitMission carries testCount' >= testCount, and this is a legitimate exception rather than lost coverage. Regenerating setup-dev.md will drop two more for the same reason.
+        - 'Two items outside the contract''s named findings were fixed under the no-pre-existing-excuse rule, both the same class of defect as the findings themselves: the elan installer was curl | sh, where a transfer dropping mid-body feeds the shell a truncated script before curl reports failure; and the Common Issues paragraph enumerating the download defences had gone out of date the moment the post-extraction test -x check was added earlier in this branch.'
+        - 'allowed-tools: Bash(mktemp:*) removed as vestigial, per the contract. Bash(test:*), Bash(grep:*), Bash(sh:*) and Bash(rm:*) added, because the new guards and the elan block genuinely use them.'
+      prose: |
+        The three named silent-failure findings and the layout finding are one
+        problem seen from four angles, and they are fixed as one. Every step of both
+        probcli install blocks is now guarded - mkdir, download, archive type,
+        extraction, and a test -x check that the binary actually arrived where the
+        other nine commands look for it - and the final -version call fails loudly
+        and points at Common Issues instead of leaving a bare shell error to speak
+        for itself.
+
+        The layout question is answered structurally rather than empirically. The
+        document used to assert that the macOS zip is packed flat while the Linux
+        tarball carries a top-level ProB/. That asymmetry was never checked, and the
+        reviewer was right to doubt it. It is no longer asserted: each block reads
+        the archive's listing and picks its extraction directory from what it finds,
+        so a flat archive and a wrapped one both put probcli at the one path the
+        plugin expects, and anything else is a hard failure naming the mismatch.
+        This also closes the type-versus-layout finding, since it is the same
+        post-extraction structural check.
+
+        Both prior rounds were reviewed against a list of named findings, which is
+        how the file came to have three separate defences against a bad download and
+        no defence at all against a bad extraction. I have therefore read the
+        finished file end to end rather than only the lines I touched, which is where
+        the two additional items in open_questions came from.
+    - mission: m-2026-08-28-003
+      round: 2
+      created_at: "2026-08-28T12:42:44Z"
+      author: jms
+      verdict: pass
+      confidence: 0.9
+      files_changed:
+        - path: plugin/commands/setup.md
+          added: 290
+          removed: 112
+      evidence:
+        - name: 'status check driven through all six states: probcli absent, 1.15.1, 1.16.0, -version printing no recognisable number, present-but-non-executable, and 1.16.0 found on PATH - each reports correctly, only 1.15.1 passes without a warning'
+          status: pass
+        - name: 'section 6 path forms compared with PATH holding neither fuzz nor probcli (the state right after an install): the old bare-name form fails rc=127 with three ''command not found'' lines, the new absolute-path form succeeds rc=0'
+          status: pass
+        - name: make lint (markdownlint 77 files, ruff check, ruff format, shellcheck)
+          status: pass
+        - name: make type (mypy 115 files, pyright, fuzz clean on all 8 example specs)
+          status: pass
+        - name: make test-py (494 passed)
+          status: pass
+        - name: make check-oo / check-coupling / check-suppressions
+          status: pass
+        - name: 'fence tally across HEAD~2..working tree: 24 fences, 23 bash + 1 text, unchanged this round - the round-1 fence repair is intact and this round added no new blocks'
+          status: pass
+        - name: make test (probcli model-check tier) - probcli is not installed on this host and the network is blocked, unchanged from round 1
+          status: skip
+        - name: make check-dev-commands - setup-dev.md is stale again after this round's edits; outside the write-set, leader regenerates
+          status: skip
+      open_questions:
+        - 'The 498 -> 496 -> 494 test-count sequence is now fully accounted for and needs no further explanation. Round 1 removed setup.md''s two malformed untagged fences (-2); the leader''s 6e4c09c regenerated setup-dev.md and removed its two (-2), which is the drop I predicted in the round-1 report. Round 2 changed no fences at all - verified by tallying with the same regex test_prompt_contracts.py uses, across HEAD~2, HEAD~1, HEAD and the working tree: 24 fences, 23 bash and 1 text, identical at every point.'
+        - Two incidental defects in the status line came out with the rewrite and are fixed. The old `which probcli || test -x ... && echo` bound the `&& echo` to the whole `||` chain, so the absent case printed nothing whatever - a status check silent about the state it most needs to report. And a file that exists but lacks the executable bit was reported as not found, which is confusing advice for someone looking straight at the file; it now says NOT EXECUTABLE and names the path.
+        - 'allowed-tools gained Bash(head:*) this round: the version check pipes through `head -1`, as does the archive-listing command in the Common Issues entry added in round 1.'
+      prose: |
+        Both findings are the same failure this mission has been chasing throughout,
+        in the two places it had not yet been looked for: a surface that reports
+        success over an installation that will not work.
+
+        The status check answered the wrong question. Presence was never the issue -
+        a 1.16.x probcli is present, runs, animates, model-checks, and then fails
+        the coverage tier of every specification. Telling a user "probcli found" and
+        letting them discover the rest one command later is precisely the pattern
+        the install blocks were hardened against. The check now reports the version
+        and names the mismatch, so the three states a user can be in are three
+        states in the report rather than two.
+
+        Section 6 was the mirror image: a correct installation reported as a
+        failure. Section 4 uses absolute paths deliberately, because the PATH
+        exports are profile instructions that are not live in the installing
+        session. Section 6 did not, so the command immediately after a successful
+        install said "command not found". I reproduced that before fixing it - rc
+        127, three not-found lines - and confirmed the absolute-path form succeeds
+        against the same empty PATH.
+
+        adt was right to keep reading. Both of these sat in sections I had already
+        passed over twice.

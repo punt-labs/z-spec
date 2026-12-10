@@ -1,0 +1,54 @@
+mission_id: m-2026-10-22-009
+status: closed
+type: implement
+created_at: "2026-10-22T12:18:15Z"
+updated_at: "2026-10-22T14:14:34Z"
+closed_at: "2026-10-22T14:14:34Z"
+leader: claude
+worker: adb
+evaluator:
+    handle: rmh
+    pinned_at: "2026-10-22T12:18:15Z"
+    hash: 050735aac8e4415ce403c64acfb8c8b7d29c32acad560a15ff1824fbc37d5ae1
+inputs:
+    ticket: z-spec-v1g
+write_set:
+    - .github/workflows/test.yml
+    - install.sh
+    - tests/
+success_criteria:
+    - 'MERGE BLOCKER 1 (rmh B1): the tar.gz damage mode must be rejected by BOTH GNU tar and bsdtar/libarchive. Replace the gzip CRC-trailer flip in ProbArchive with truncation of the gzip stream (rmh verified half-length truncation fails on both: libarchive ''truncated gzip input'', GNU tar ''unexpected end of file''). Rename the mode (e.g. ''truncated'') and correct the docstring. Prove it with rmh''s /home/jfreeman/Coding/punt-labs/z-spec/.tmp/rmh-eval-v1g-r5/bsdtar_probe.py (or an equivalent libarchive check) as well as GNU tar, and record the result'
+    - 'MERGE BLOCKER 2 (djb): move the HOME guard to the top of install.sh, directly after `set -eu` and before any use of $HOME, using `case "${HOME-}" in /*) ;; *) ... exit 1 ;; esac` so an unset HOME gets the same clear message; keep a copy inside install_probcli only if tests source that function directly (use ${HOME-} there too). Add a test that a relative HOME never runs ./<HOME>/Applications/ProB/probcli, never sources HOME-relative env files, and never prepends a relative directory to PATH. Pin the guard''s ordering (it runs before any other check)'
+    - 'Stub call logs are self-delimiting: each call is written in ONE printf as `printf ''%s\0'' "$#" "$@"` and parsed by count, via a single shared helper used by both tests/install_probcli_runner.py and tests/workflow_step_runner.py; a zero-argument call reads back as [] and one empty argument as [''''] (silent-failure-hunter)'
+    - 'Self-tests for each runner''s calls() parser: a logged call with an empty argument, an argument with a space, and an argument beginning with a newline reads back as the exact argv; a zero-argument call reads back as []; a partial record fails loudly (rmh, silent-failure-hunter)'
+    - 'Extraction-failure tests are uid-independent: replace the read-only-directory mechanism with an extraction-only failing tar/unzip stub (list/test flags exec the real tool; -xzf / unzip -q ... -d / -oq exit 1), on the workflow surface AND a new install.sh extraction-failure test asserting its ''could not extract ... into ...'' message (pr-test-analyzer, rmh)'
+    - 'install.sh cleanup after every failure path is consistent and pinned by tests: the downloaded archive is removed on every failure (verified-but-unreadable, no probcli inside, extraction failure, version mismatch); the extracted tree under DEST is NOT deleted (DEST may be a pre-existing ProB install) and a comment says why; tests assert archive_left() is false on each of those paths (pr-test-analyzer)'
+    - 'The install.sh gap-A test asserts the URL and the ''did not return a ... (got: '' text on the same line (pr-test-analyzer); the prob-pin step''s third FATAL line (''no cache restored, nothing downloaded'') is asserted (rmh)'
+    - probcli's -version output is printed with control characters stripped (LC_ALL=C tr -d '\000-\010\013-\037\177') at install.sh's version-mismatch message and at the pre-existing probcli-on-PATH report, with a test that an escape sequence in probcli output does not reach the terminal verbatim (djb INFO, optional hygiene accepted)
+    - 'Python rules on test code: tests/install_sh_source.py holds only collaborating classes (move ProbArchive to its own module, PL-CO-3); tests/test_install_probcli_fetch.py and tests/test_workflow_probcli_steps.py each under 300 lines (split by concern) (code-reviewer)'
+    - 'Account for every collected test id before and after (97 -> 128 at edc135a is the baseline): list every removed id and its successor in the commit message that removes it'
+    - 'Acceptance: rmh''s /home/jfreeman/Coding/punt-labs/z-spec/.tmp/rmh-eval-v1g-r5/mutate_r5.py and mutate_r4.py, and pr-test-analyzer''s /home/jfreeman/Coding/punt-labs/z-spec/.tmp/pta-r4/scripts/extra4.py: every non-equivalent mutant KILLED, including h-wf-split-space, h-sh-split-space, wf-pin-no-line3 and sh-home-before-mkdir. Declared equivalents: wf-sel-output-truncate, wf-fmt-range-locale, sh-extract-semicolon, sh-fmt-range-locale, wf-pin-hexset-range, sh_pin_range_class, h-damage-crc-isize (moot after blocker 1). Do not edit reviewer harness files; port copies if anchors move and say which. Report per-harness tables'
+    - make check passes in full on every commit (read the full output); shellcheck and actionlint clean
+    - Commit incrementally - one commit per logical step (file group, single concern, or single PR-equivalent slice). Each commit must pass make check. Do not accumulate more than 30 minutes of uncommitted changes.
+    - Commit and push ci/cache-probcli only; no PR operations, no push to main, no CHANGELOG edits; pins stay fail-closed placeholders
+    - 'OUT OF SCOPE: echo -> printf across install.sh (bead z-spec-dps); symlink-target slip-guard hardening (bead z-spec-hqi)'
+budget:
+    rounds: 1
+    reflection_after_each: true
+current_round: 1
+context: |-
+    Final fix mission for bead z-spec-v1g after m-2026-10-22-008 (closed
+    failed: one-round budget used; a criterion fails on macOS). Production
+    code is correct; djb approves the integrity design.
+
+    Worktree /home/jfreeman/Coding/punt-labs/z-spec/.worktrees/cache-probcli,
+    branch ci/cache-probcli, HEAD edc135a.
+
+    Key lesson from m-008: every local check so far ran on Linux only, and
+    the macOS leg uses bsdtar/libarchive and Info-ZIP. Any test fixture or
+    stub must behave the same on both. After this mission the leader opens a
+    draft PR to get real macOS CI signal on the unit/e2e jobs.
+
+    Reviewer artefacts:
+      - rmh: /home/jfreeman/Coding/punt-labs/z-spec/.tmp/rmh-eval-v1g-r5/ (mutate_r5.py, bsdtar_probe.py) and ../rmh-eval-v1g-r4/mutate_r4.py
+      - pr-test-analyzer: /home/jfreeman/Coding/punt-labs/z-spec/.tmp/pta-r4/scripts/extra4.py

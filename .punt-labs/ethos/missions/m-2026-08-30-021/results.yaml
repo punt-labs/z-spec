@@ -1,0 +1,49 @@
+results:
+    - mission: m-2026-08-30-021
+      round: 1
+      created_at: "2026-08-30T11:38:58Z"
+      author: jms
+      verdict: pass
+      confidence: 0.9
+      files_changed:
+        - path: plugin/commands/setup.md
+          added: 183
+          removed: 24
+        - path: plugin/commands/setup-dev.md
+          added: 183
+          removed: 24
+        - path: docs/testing/manual-tests.md
+          added: 8
+          removed: 0
+      evidence:
+        - name: built fuzz from source (git clone Spivoxity/fuzz, ./configure --prefix=$HOME/.local, make, make install) to confirm the sudo-free flow before documenting it
+          status: pass
+        - name: confirmed via kpsewhich that $HOME/.local/share/texmf is not on the TEXMF search path, and that copying tex/fuzz.sty + tex/*.mf into TEXMFHOME + mktexlsr makes kpsewhich find it, sudo-free
+          status: pass
+        - name: found and fixed a real bug (fuzz has no -version flag; confirmed by reading src/main.c) in the pre-existing Check Current Status block, replaced with -Dv
+          status: pass
+        - name: make check
+          status: pass
+        - name: make check-dev-commands (21 twins in sync, zero drift)
+          status: pass
+      prose: |
+        Rewrote setup.md's "Install fuzz" section for the sudo-free flow
+        (git clone, ./configure --prefix="$HOME/.local", make, make install,
+        then a TEXMFHOME copy + mktexlsr for fuzz.sty discoverability), with
+        failure guards matching the probcli section's rigor for each step
+        (missing build tool, failed clone, failed configure, failed make,
+        failed make install, and the final fuzz.sty discoverability check).
+        Confirmed gwv's "Check Current Status" 3-state fuzz check was already
+        present -- no structural change needed there. Rewrote "Common Issues"
+        for the real new failure modes (TEXMFHOME not on kpsewhich's path,
+        missing cpp, permission denied from a --prefix-less configure).
+        Corrected the stale line-24 note (/z-spec:create doesn't exist;
+        check/test don't copy TeX files). Regenerated setup-dev.md and
+        confirmed zero drift. Added three manual-tests.md rows (S1/S2/S3)
+        for /z-spec:setup against the new flow. All verification was done by
+        actually building fuzz from source in this sandbox, not by trusting
+        the mission brief's description of the Makefile -- this also
+        surfaced the -version bug, which was fixed in the same touched file
+        per the "no pre-existing excuse" rule. Scratch build artifacts
+        cleaned from $HOME and .tmp/ afterward. make check is fully green;
+        install.sh (the parallel adb mission) was left untouched.

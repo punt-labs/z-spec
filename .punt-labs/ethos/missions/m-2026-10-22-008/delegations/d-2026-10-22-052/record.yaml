@@ -1,0 +1,9 @@
+id: d-2026-10-22-052
+tier: B
+mission: m-2026-10-22-008
+parent_session: 9db436fd-2708-4fa6-a751-f5f1487db3d9
+agent_type: adb
+created_at: "2026-10-22T11:25:13Z"
+closed_at: "2026-10-22T12:18:15Z"
+verdict: pass
+bound_via: active_mission_sidecar_dispatch

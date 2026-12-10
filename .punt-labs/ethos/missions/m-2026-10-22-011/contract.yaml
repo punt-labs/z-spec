@@ -1,0 +1,48 @@
+mission_id: m-2026-10-22-011
+status: abandoned
+type: implement
+created_at: "2026-10-22T15:32:59Z"
+updated_at: "2026-10-22T17:30:53Z"
+closed_at: "2026-10-22T17:30:53Z"
+leader: claude
+worker: adb
+evaluator:
+    handle: rmh
+    pinned_at: "2026-10-22T15:32:59Z"
+    hash: 050735aac8e4415ce403c64acfb8c8b7d29c32acad560a15ff1824fbc37d5ae1
+inputs:
+    ticket: z-spec-v1g
+write_set:
+    - install.sh
+    - tests/
+success_criteria:
+    - 'Archive cleanup survives a failed message write (djb LOW, a regression from run_errexit): after ARCHIVE is set in install_probcli, install an EXIT trap that removes the downloaded archive on any non-success exit and preserves the exit status (same pattern as install_fuzz''s trap); remove the per-handler rm -f calls it supersedes, keeping the success-path removal-with-warning semantics; the DEST tree is still never deleted. Test: a SHA-256 mismatch run with stderr closed (2>&-) leaves no archive. Same treatment for install_fuzz''s mktemp/cd failure branch so the empty scratch dir is always removed'
+    - 'CDPATH-proof absolutizing (djb INFO, rmh follow-up 2): install.sh:682 becomes `CDPATH= cd -P -- "$FUZZ_BUILD_DIR" && pwd -P` (inside the existing $(...) and handler); test with CDPATH exported containing ''.'' and a relative TMPDIR asserts a single absolute path and no leaked scratch dir'
+    - 'run_errexit failure warnings name the exit status and admit a missing message (silent-failure LOW): both call sites warn e.g. ''probcli install failed (exit N) -- see the error above; if none is shown, an unhandled command failed: re-run with sh -x install.sh'', with a test'
+    - 'DEST preservation asserted on the chmod-refused and unreadable-version paths too (pr-test-analyzer 5/10): plant the earlier install and assert it survives; kills chmod_branch_loses_earlier and unreadable_version_loses_earlier in <repo>/.tmp/pta-r7/dest_mutants.py'
+    - 'Structural errexit test rejects an enclosing block that disables -e (pr-test-analyzer 4/10): assert no block closer (fi, }, done, esac) between each run_errexit call and its enclosing scope''s end is followed by || or &&, or add a whole-install test that injects an unhandled failure through the real ./install.sh; kills the `fi || true` mutant; make the RC-check assertion robust to reformatting'
+    - 'The inserted-false tests assert the -e backstop fired: returncode == 1 and no ''  ! '' handler line in stderr (pr-test-analyzer 3/10)'
+    - 'install_fuzz''s own set -e is tested (rmh follow-up 1): an inserted false in install_fuzz fails the fuzz install via WholeInstall(build=True); kills rmh''s set -eu -> set -u mutants in <repo>/.tmp/rmh-eval-v1g-r7/fuzz_errexit_mutants.py'
+    - install_fuzz's scratch-dir resolution failure branch (cd/pwd -P failing) is tested (pr-test-analyzer 3/10)
+    - 'Nits (rmh): rename the `tmpdir` parametrize argument in tests/test_install_fuzz_scratch.py so it does not shadow pytest''s fixture; add PY-TS-14 justification comments to the `str | None` annotations at test_install_fuzz_scratch.py:29 and test_install_sh_home.py:25'
+    - Account for every collected test id before/after in the commit messages; baseline 729 at 5301ffa
+    - 'Acceptance: every mutant killed in m-2026-10-22-010''s harnesses stays killed (adb-v1g-r7 ports, rmh mutate_r6 port, pta port_z1), the new mutants named above are KILLED, under GNU tar AND bsdtar (<repo>/.tmp/adb-v1g-r6/deb/x/usr/bin/bsdtar). Do not edit reviewer harness files; port copies if anchors move and say which'
+    - make check passes in full on every commit (read the full output); shellcheck clean
+    - Commit incrementally - one commit per logical step (file group, single concern, or single PR-equivalent slice). Each commit must pass make check. Do not accumulate more than 30 minutes of uncommitted changes.
+    - 'Commit and push ci/cache-probcli only; draft PR #220 is open, so every push runs CI - never push a commit that fails make check; no PR operations, no push to main, no CHANGELOG edits; pins stay fail-closed placeholders'
+    - 'OUT OF SCOPE: echo -> printf (bead z-spec-dps); symlink-target slip-guard hardening (bead z-spec-hqi); proving the pr-no-lc-all mutant on a macOS runner (leader files a bead)'
+budget:
+    rounds: 1
+    reflection_after_each: true
+current_round: 1
+round_decisions:
+    version: 1
+    entries: []
+context: |-
+    Final small fix mission for bead z-spec-v1g after m-2026-10-22-010
+    (closed pass; rmh ruled the run_errexit deviation safe). Every item here
+    was rated non-blocking by its reviewer; they are fixed because they are
+    visible and cheap.
+
+    Worktree <repo>/.worktrees/cache-probcli,
+    branch ci/cache-probcli, HEAD 5301ffa. Draft PR #220.

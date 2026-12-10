@@ -1,0 +1,44 @@
+mission_id: m-2026-08-29-013
+status: closed
+type: implement
+created_at: "2026-08-29T15:30:20Z"
+updated_at: "2026-08-29T16:15:57Z"
+closed_at: "2026-08-29T16:15:57Z"
+leader: claude
+worker: rmh
+evaluator:
+    handle: edt
+    pinned_at: "2026-08-29T15:30:20Z"
+    hash: f394095fc7599ee89a83bc9bb539e835c022b141fdca0f5dd156705c385aa808
+inputs: {}
+write_set:
+    - src/punt_zspec/lux/entry.py
+    - src/punt_zspec/lux/click.py
+    - src/punt_zspec/lux/menu.py
+    - src/punt_zspec/lux/subscription.py
+    - src/punt_zspec/commands/picker.py
+    - plugin/tutorials/intro/manifest.toml
+    - tests/lux
+    - tests/commands
+    - .oo-baseline.json
+    - .oo-audit.jsonl
+    - .oo-coupling-baseline.json
+    - .oo-coupling-audit.jsonl
+    - .suppression-baseline.json
+    - .suppression-audit.jsonl
+success_criteria:
+    - ZSpecMenuEntry carries one title field used for menu registration, error_scene, and the click path's frame title; the separate label/scene_title pair is deleted (no aliases, no compat)
+    - Menu registers exactly 'Z-Spec Tutorial' and 'Z-Spec Browser'; clicking each renders a frame whose title is byte-identical to the clicked label
+    - PickerCommand titles the z-spec-picker frame statically 'Z-Spec Browser' on every surface (menu, MCP pick, CLI); _frame_title(directory) is deleted
+    - plugin/tutorials/intro/manifest.toml collection title is 'Z-Spec Tutorial'; BrowseCommand continues titling by collection.title
+    - A test asserts the invariant that each registered entry's title equals the frame title its click produces (tutorial manifest title == entry title; picker frame title == entry title); existing tests updated; test count does not decrease
+    - make check passes on every commit; OO/coupling/suppression ratchets hold (no regression, at least one metric improved); baselines staged with the commit if they move
+    - Commit incrementally — one commit per logical step (file group, single concern, or single PR-equivalent slice). Each commit must pass make check. Do not accumulate more than 30 minutes of uncommitted changes.
+budget:
+    rounds: 2
+    reflection_after_each: true
+current_round: 1
+round_decisions:
+    version: 1
+    entries: []
+context: 'Operator ruling: each z-spec lux Clients-menu entry''s label and its launched frame title must be ONE identical, static, Z-Spec-prefixed string. Tutorial entry: ''Z-Spec Tutorial''. Browse entry: ''Z-Spec Browser''. No repo name in the string — the repo is already the submenu (Clients > <repo> > <entry>). Today entry.py registers bare labels (''Tutorial'', ''Browse'') while frames are titled separately (collection.title from the tutorial manifest; ''Z Specs: <dir>'' from PickerCommand._frame_title). Approved plan: ~/.claude/plans/read-about-lux-applets-scalable-spring.md. Design intent: collapse ZSpecMenuEntry.label and .scene_title into one ''title'' field so divergence is unrepresentable; PickerCommand titles its frame statically ''Z-Spec Browser'' (drop _frame_title(directory)); BrowseCommand keeps titling by collection.title and the shipped manifest''s collection title becomes ''Z-Spec Tutorial'' so label == manifest title == frame title with no override path. Retire the entry.py docstring rationale ''a leaf is named for its command alone''. OO rules: ../.claude/rules/python-*.md apply; one field replacing two is the PY-OO ''make illegal states unrepresentable'' move.'

@@ -1,0 +1,66 @@
+mission_id: m-2026-10-22-008
+status: failed
+type: implement
+created_at: "2026-10-22T11:24:46Z"
+updated_at: "2026-10-22T12:18:15Z"
+closed_at: "2026-10-22T12:18:15Z"
+leader: claude
+worker: adb
+evaluator:
+    handle: rmh
+    pinned_at: "2026-10-22T11:24:46Z"
+    hash: 050735aac8e4415ce403c64acfb8c8b7d29c32acad560a15ff1824fbc37d5ae1
+inputs:
+    ticket: z-spec-v1g
+write_set:
+    - .github/workflows/test.yml
+    - install.sh
+    - tests/
+success_criteria:
+    - 'MERGE BLOCKER 1 (rmh): behavioural test in tests/test_workflow_probcli_steps.py, parametrized over both OSes, serving a non-archive pinned to its own sha256 on the cache-hit path AND the miss path: nonzero exit; stderr contains ''is not a valid archive'' and ''file -b:''; on hit it names ''cache key prob-archive-'' and ''gh cache delete'', on miss the download URL; run.extractions() == []. Kills wf-not-archive-no-file-b, wf-not-archive-no-hint, wf-not-archive-no-source, wf-tar-list-no-guard'
+    - 'MERGE BLOCKER 2 (rmh): test_cache_miss_logs_the_url_it_fetches asserts "cache-hit=''false''" in stdout. Kills wf-miss-log-no-cache-hit'
+    - 'MERGE BLOCKER 3 (rmh): workflow _BAD_PINS gains ''long'' (''0''*65) and ''non-hex'' (''g''*64), matching install.sh''s list. Kills wf-fmt-allow-long and wf-fmt-allow-nonhex-g'
+    - 'Corrupt-but-pinned archive in install.sh (pr-test-analyzer gap A): test that a hash-matching non-archive fails with the ''did not return a zip archive / gzip tarball (got: ...)'' message and extracts nothing'
+    - 'Archive with no probcli inside (pr-test-analyzer gap B): tests on both surfaces with an archive whose only member is ProB/README; workflow fails with its ''no probcli in the ProB ... archive from <source>'' FATAL, install.sh with its message'
+    - 'Workflow extraction failure gets a FATAL naming the archive, source and that the SHA-256 was verified (silent-failure #3), with a behavioural test'
+    - 'prob-pin step performs the FULL format check (non-hex set + length 64) and fails with the same FATAL wording, so a malformed pin can never reach the actions/cache key; keep the install step''s check as defence in depth; update the comment (silent-failure #2) and add a test that a malformed pin fails in the select step with no GITHUB_OUTPUT written'
+    - 'install.sh version mismatch prints ''got: ${PROB_VER:-unreadable}'' and probcli''s output indented, matching the workflow (silent-failure #4), with a test for no-version output'
+    - install.sh rejects a non-absolute HOME at the top of install_probcli with a clear message (djb LOW), with a test
+    - test_unknown_archive_name_fails gets a well-formed pin and asserts curl is never called (rmh wf-allow-no-exit)
+    - Stub call logging preserves argument boundaries (one arg per line or NUL-separated) in tests/install_probcli_runner.py and tests/workflow_step_runner.py, so the exact-argv comparison sees empty or space-containing arguments (rmh sh-curl-empty-arg)
+    - 'No assert for validation in public helper methods of tests/install_probcli_runner.py (Run.fetch, Run.fetch_flags, Scenario.run): use pytest.fail with a message (rmh, PY-EH-3)'
+    - 'Shipped-pin tests: keep exactly one per surface; the workflow one keeps the ''PROBCLI= not in GITHUB_ENV'' assertion (pr-test-analyzer)'
+    - CACHE_KEY in tests/workflow_step_runner.py derived from PROB_VERSION, not a hard-coded 1.15.1; InstallStep boolean parameters passed by keyword (pr-test-analyzer)
+    - test_verify_names_a_missing_fuzz controls PATH so it cannot depend on fuzz being installed in /usr/bin or /bin (pr-test-analyzer)
+    - test_sha256_check_runs_on_both_paths_before_the_archive_is_read also recognises the extraction 'unzip -q ... -d' as a read (code-reviewer)
+    - 'Acceptance: every non-equivalent survivor in <repo>/.tmp/rmh-eval-v1g-r4/mutate_r4.py is KILLED (equivalents per rmh: wf-fmt-range-locale, sh-fmt-range-locale, wf-sel-output-truncate, sh-extract-semicolon); pr-test-analyzer''s <repo>/.tmp/pta-r4/scripts/extra4.py survivors wf_tar_list_no_diag, wf_unzip_test_dropped, wf_not_an_archive_no_source, wf_no_probcli_check_dropped, wf_miss_log_no_cache_hit are KILLED; everything previously killed in .tmp/adb-v1g-r4/ ports stays killed. Do not edit reviewer harness files; port copies if anchors move and say which. Report per-harness tables'
+    - make check passes in full on every commit (read the full output); shellcheck and actionlint clean
+    - Commit incrementally - one commit per logical step (file group, single concern, or single PR-equivalent slice). Each commit must pass make check. Do not accumulate more than 30 minutes of uncommitted changes.
+    - Commit and push ci/cache-probcli only; no PR operations, no push to main, no CHANGELOG edits; pins stay fail-closed placeholders
+    - 'OUT OF SCOPE (separate PR, bead z-spec-dps): replacing echo with printf across install.sh; do not start it here. Symlink-target slip-guard hardening is also out of scope (bead to be filed)'
+budget:
+    rounds: 1
+    reflection_after_each: true
+current_round: 1
+round_decisions:
+    version: 1
+    entries: []
+context: |-
+    Final local-review fix round for bead z-spec-v1g, after m-2026-10-22-006
+    (closed failed: budget exhausted) and m-2026-10-22-007 (closed pass: all
+    contract criteria met per evaluator rmh). Production code is correct and
+    fails closed everywhere; djb has signed off on the integrity design.
+
+    Worktree <repo>/.worktrees/cache-probcli,
+    branch ci/cache-probcli, HEAD b915e07.
+
+    The fda9522 test split silently deleted
+    test_corrupt_archive_diagnostics_name_source_and_file_type and
+    test_cache_miss_is_logged_with_the_cache_hit_value; the leader confirmed
+    this by diffing collected node ids at 71f6438 (75) vs HEAD (97). Blockers
+    1 and 2 restore that coverage behaviourally.
+
+    Reviewer artefacts:
+      - rmh: <repo>/.tmp/rmh-eval-v1g-r4/ (mutate_r4.py)
+      - pr-test-analyzer: <repo>/.tmp/pta-r4/scripts/extra4.py
+      - prior ports: <repo>/.tmp/adb-v1g-r4/

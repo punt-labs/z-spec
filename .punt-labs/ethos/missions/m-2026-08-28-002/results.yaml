@@ -1,0 +1,126 @@
+results:
+    - mission: m-2026-08-28-002
+      round: 1
+      created_at: "2026-08-28T11:51:53Z"
+      author: jms
+      verdict: escalate
+      confidence: 0.9
+      files_changed:
+        - path: plugin/commands/setup.md
+          added: 84
+          removed: 30
+      evidence:
+        - name: old URLs confirmed dead — prob2-latest/prob-{linux64,macOS}.zip both HTTP 404
+          status: pass
+        - name: new URLs confirmed live — 1.15.1 linux64.tar.gz 200/59026301/x-gzip, macos.zip 200/74503227/zip; macos-aarch64 404 (one universal archive)
+          status: pass
+        - name: no latest alias — releases/latest/ 404, current_version.txt stale at 1.9.3-final (2020); version pinned in-doc with a note
+          status: pass
+        - name: hand-run end to end on Linux into scratch HOME — probcli reports VERSION 1.15.1-final and model-checks animation-hints-good.tex
+          status: pass
+        - name: guard verified negatively — doc's exact text on an HTML 404 body exits 1 naming the URL and 'HTML document, ASCII text'; unzip -t exits 9; unzip -tq exits 0 on a valid zip
+          status: pass
+        - name: pin is 1.15.1 not the briefed 1.16.1 — ProB 1.16.0 changed the -coverage census format; bisected 1.15.1 BRACKETED / 1.16.0 TABULAR
+          status: pass
+        - name: gate against 1.16.1 fails coverage on every spec (0 operations); against 1.15.1 coverage passes on all 8
+          status: pass
+        - name: macOS archive layout differs by version — 1.15.1 macos.zip packed flat, 1.16.1 has ProB/ prefix; unpack step now per-platform
+          status: pass
+        - name: make check green through lint, mypy, pyright, fuzz, 498 pytest, probcli model-check + coverage, all three ratchets
+          status: pass
+        - name: check-dev-commands — setup-dev.md stale; generated file outside write-set, left for the leader
+          status: fail
+      open_questions:
+        - Version pin deviates from the briefed 1.16.1. Pinning 1.16.1 would document a knowingly broken install (coverage tier fails on every spec), so I pinned 1.15.1 - the newest release z-spec can actually read - and said why in the doc. Confirm or overrule.
+        - 'Out-of-write-set defect: z-spec''s coverage parser cannot read ProB >= 1.16.0 output. The doc now pins an old release to work around it. Needs a bead against src/punt_zspec/coverage.py (suggest worker rmh); the in-doc pin note should be deleted when that lands.'
+        - make check cannot pass until the leader runs `make gen-dev-commands` - setup-dev.md is generated from setup.md and outside my write-set, so I left it stale as instructed.
+        - curl is denied by this agent's sandbox permission layer, so the curl lines written into the doc were not executed here; all HTTP checks used an equivalent python urllib request. Someone should run one curl by hand to close that gap.
+        - probcli is still not installed on this machine. The doc is fixed; the install should be run for real.
+      prose: |
+        Full write-up with pasted command output: .tmp/missions/results/m-2026-08-28-002.md
+
+        The briefed fix (real URLs, -f on every download, a post-download archive-type
+        check naming the failing URL, Common Issues entry) is done and verified by
+        hand. Three things were found that the brief did not anticipate, and they are
+        why this is an escalate rather than a pass.
+
+        First, the version. 1.16.1 resolves and installs cleanly, but ProB 1.16.0
+        changed the coverage census format and z-spec's parser reads the old one, so
+        pinning it would have shipped a setup doc that installs a probcli failing the
+        coverage tier on every specification - the same class of silent-success
+        failure this mission exists to remove. I pinned 1.15.1 and documented the
+        reason. The underlying parser gap is real debt and needs its own bead.
+
+        Second, the two archives are not packed alike at 1.15.1 - the macOS zip is
+        flat where the Linux tarball has a ProB/ prefix - so a single shared unpack
+        command would have scattered the macOS install across ~/Applications. The
+        unpack step is now per-platform and both end at ~/Applications/ProB/probcli.
+
+        Third, the frontmatter did not permit unzip, which the doc already instructed
+        the agent to run. An install step the executing agent is blocked from running
+        is the same silent failure in another costume, so mkdir, mktemp, tar, unzip
+        and file were added to allowed-tools.
+    - mission: m-2026-08-28-002
+      round: 2
+      created_at: "2026-08-28T12:08:05Z"
+      author: jms
+      verdict: pass
+      confidence: 0.9
+      files_changed:
+        - path: plugin/commands/setup.md
+          added: 105
+          removed: 31
+      evidence:
+        - name: bug 1 fixed — PROB_VERSION/PROB_BASE inlined into each platform fence; 'Choosing a version' is now prose with no runnable fence
+          status: pass
+        - name: bug 1 regression-checked — a fence checker (bash -n + reads-vs-assigns per fence) flags exactly FENCE 8, 9 (PROB_BASE, PROB_VERSION) and FENCE 13 (ARCHIVE) on the round-1 file, and passes all 24 fences on the fix
+          status: pass
+        - name: bug 2 reproduced — unzip -q over an existing probcli prompts 'replace ...? [y]es, [n]o, [A]ll, [N]one, [r]ename', and with no stdin exits 1 treating it as [N]one, leaving stale files
+          status: pass
+        - name: bug 2 fixed — unzip -oq overwrites silently, exit 0, destination file confirmed updated
+          status: pass
+        - name: bug 3 fixed — both archives download to stable paths (~/Applications/ProB.macos.zip, ~/Applications/ProB.linux64.tar.gz); Common Issues names them literally instead of the out-of-scope $ARCHIVE
+          status: pass
+        - name: Linux fence re-run by hand on a clean scratch HOME — VERSION 1.15.1-final; run a second time over the existing install to exercise the re-run path, same clean result, no prompt
+          status: pass
+        - name: macOS unpack legs simulated against a locally built flat zip shaped like ProB.macos.zip (verbatim doc text after the download leg), run twice — no prompt, lands at ~/Applications/ProB/probcli
+          status: pass
+        - name: pin note now cites bead z-spec-v0m with an explicit delete-when-closed condition
+          status: pass
+        - name: 'Common Issues entry added keyed on the exact string ''coverage: failed — probcli printed no coverage census'''
+          status: pass
+        - name: sudo apt-get install tcl tk moved out of the Linux happy path into the Tcl/Tk section as an if-needed step
+          status: pass
+        - name: make check green through lint, mypy, pyright, fuzz on 8 specs, 498 pytest, probcli model-check + coverage on all 8 specs, and all three ratchets
+          status: pass
+        - name: check-dev-commands — setup-dev.md stale again after this edit; generated file outside write-set, needs make gen-dev-commands
+          status: fail
+      open_questions:
+        - setup-dev.md is stale again after these edits — please re-run `make gen-dev-commands`. It is outside my write-set so I did not regenerate it.
+        - curl remains blocked by this agent's sandbox, so the curl lines are still unexecuted here; the download leg was again an equivalent python urllib GET. One manual curl run would close this.
+        - 'macOS unpack was simulated, not run on macOS: a locally built flat zip with the doc''s verbatim verify+unpack text. The real 1.15.1 macos.zip layout was confirmed by reading its central directory over HTTP Range requests in round 1.'
+      prose: |
+        All three blocking bugs reproduced before fixing and verified after. Nothing
+        disputed.
+
+        The scoping bug was worth a tool rather than an eyeball. I wrote a checker
+        that pulls every bash fence out of the doc, runs bash -n on it, and then
+        compares the variables the fence reads against the ones it assigns, treating
+        a fence as the unit of shell state. Against round 1 it names FENCE 8 and 9
+        (PROB_BASE, PROB_VERSION) and FENCE 13 (ARCHIVE) — precisely adt's items 1
+        and 3, found independently. Against the fix all 24 fences pass. A check that
+        has not been observed failing is a check whose passing means nothing, so that
+        before/after is the evidence, not the assertion.
+
+        On the unzip prompt: the interesting part is not the hang. With stdin closed
+        unzip declines the replacement and exits 1, so a re-run over a half-finished
+        install leaves the old files sitting there and reports failure — the same
+        shape of quiet wrongness as the original 404, one layer along. -oq settles it.
+
+        I inlined the version assignments rather than hoisting them, and said in the
+        prose why the duplication is deliberate. Otherwise the next reader tidies two
+        identical pairs of lines into one shared fence and restores the bug.
+
+        The remaining gaps are unchanged from round 1 and are not mine to close:
+        setup-dev.md needs regenerating, and curl is denied by my sandbox so the curl
+        lines have still never been executed on this machine.

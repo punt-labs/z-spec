@@ -1,0 +1,56 @@
+mission_id: m-2026-10-22-007
+status: closed
+type: implement
+created_at: "2026-10-22T09:56:00Z"
+updated_at: "2026-10-22T11:24:45Z"
+closed_at: "2026-10-22T11:24:45Z"
+leader: claude
+worker: adb
+evaluator:
+    handle: rmh
+    pinned_at: "2026-10-22T09:56:00Z"
+    hash: 050735aac8e4415ce403c64acfb8c8b7d29c32acad560a15ff1824fbc37d5ae1
+inputs:
+    ticket: z-spec-v1g
+write_set:
+    - .github/workflows/test.yml
+    - install.sh
+    - tests/
+success_criteria:
+    - Every pin mutant in rmh's harness /home/jfreeman/Coding/punt-labs/z-spec/.tmp/rmh-eval-v1g-r2/mutate_pin.py is KILLED (wf-a, wf-b, wf-c, wf-e1, wf-e2, wf self-compare, sh-a, sh-c2, sh placeholder-keeps-archive), the control passes, and every mutant killed in round 2 stays killed. Report the per-mutant result table
+    - 'Every mutant in pr-test-analyzer''s harness /home/jfreeman/Coding/punt-labs/z-spec/.tmp/mutscripts/mutate.py is KILLED: workflow slip-guard deleted, install.sh reject_unsafe_archive_paths neutered, shasum fallback switched to SHA-1, missing-hasher branch continuing, swapped flag values between workflow curl flags, PROB_VERSION moved from job env into a step env, install.sh exact-version check deleted, placeholder-path rm -f deleted, cache-hit missing-file check deleted. Report the per-mutant result table'
+    - 'Behavioural workflow test: the specs ''Install probcli'' run: block is extracted from test.yml and executed under bash -e offline with RUNNER_TEMP, CACHE_HIT, GITHUB_ENV and logging stubs for curl/tar/unzip/file/shasum as needed. Cases: cache hit with tampered archive (exit!=0, FATAL names cache key and gh cache delete, tar/unzip never called); cache miss serving tampered archive (same); shipped placeholder pin (exit!=0, ''no verified SHA-256 pin''); cache hit with missing file (exit!=0); matching pin + safe archive (exit 0, PROBCLI= written to GITHUB_ENV); archive containing a ../ member with a matching pin (exit!=0, refusing message, nothing written outside the extract dir)'
+    - 'Structural: specs job has no continue-on-error anywhere; PROB_VERSION and both pins are defined at job-env indentation before steps:, exactly once; workflow/install.sh curl flags compared as flag->value pairs, not a sorted token bag'
+    - 'install.sh tests: logging tar/unzip stubs prove zero listing/extraction calls on mismatch and placeholder runs; the shipped placeholder value itself is run against a served archive (exit!=0, no probcli, archive removed), accepting either ''no verified SHA-256 pin'' or ''SHA-256 mismatch'' so it stays valid once real pins land; placeholder branch asserts archive removed; slip guard test with a correctly pinned archive containing a ../ member; restricted-PATH tests for sha256sum-absent (shasum fallback installs on a matching pin) and both-absent (nonzero, ''neither sha256sum nor shasum'' message, no curl fetch); a probcli fixture reporting the wrong version fails and the success line names the pinned version; per-parameter expected message in test_non_hash_pin_fails_closed'
+    - 'Fixture determinism: the tar.gz fixture is byte-identical across builds (gzip mtime=0 or build-once-and-share); add a test asserting two builds hash equal'
+    - 'Diagnostics (silent-failure-hunter round 2): probcli -version in test.yml captures 2>&1 and prints a FATAL with the output on failure; cache-miss log line includes PROB_URL and the curl failure prints ''FATAL: ProB download failed: <url>''; an empty computed hash fails with ''could not compute SHA-256 (sha tool failed)'' in both files instead of a blank mismatch; the format-check branch says ''pin is not 64 lowercase hex digits (value: ...)'' and the length test lives in that branch, so ''mismatch'' only ever means a real comparison failed'
+    - 'Security refinements (djb round 2): hash from stdin (sha256sum < file, shasum -a 256 < file) in both files; install.sh validates pin format BEFORE the curl download; the cache key includes the per-OS pin so a pin change is an automatic miss (update the key test)'
+    - 'test helpers follow the org Python rules: no assert for validation in public functions of tests/install_sh_source.py (explicit raise with a message), and resolve PY-OO-7 for the Run dataclass plus adjacent free functions (fold genuine methods onto the class)'
+    - make check passes in full on every commit (read the full output, never truncated); shellcheck clean
+    - Commit incrementally - one commit per logical step (file group, single concern, or single PR-equivalent slice). Each commit must pass make check. Do not accumulate more than 30 minutes of uncommitted changes.
+    - Commit and push the ci/cache-probcli feature branch only; do not create, update, or merge any pull request and do not push to main - the leader does that. Do not edit CHANGELOG.md
+    - Pins stay as fail-closed placeholders in this mission; real hash values are out of scope (host is down) and land in a later step on the leader's signal
+budget:
+    rounds: 2
+    reflection_after_each: true
+current_round: 2
+context: |-
+    Follow-up to m-2026-10-22-006 (bead z-spec-v1g), whose 2-round budget is
+    exhausted. Production code from rounds 1-2 is judged correct (rmh, djb,
+    code-reviewer) and make check passes on 574409b; the gap is test coverage
+    plus a short list of diagnostics/security refinements.
+
+    Work in the worktree /home/jfreeman/Coding/punt-labs/z-spec/.worktrees/cache-probcli
+    on branch ci/cache-probcli (HEAD 574409b).
+
+    Mutation harnesses written by the reviewers (use them; do not edit them,
+    copy and port if their anchors no longer match after your changes, and
+    say so):
+      - rmh: /home/jfreeman/Coding/punt-labs/z-spec/.tmp/rmh-eval-v1g-r2/
+        (mutate_pin.py, run_step.py, shipped_placeholder.py)
+      - pr-test-analyzer: /home/jfreeman/Coding/punt-labs/z-spec/.tmp/mutscripts/mutate.py
+      - round-1 port: /home/jfreeman/Coding/punt-labs/z-spec/.tmp/v1g-r2/mutate_r2.py
+
+    The ProB host stups.hhu-hosting.de remains down; pins stay
+    PLACEHOLDER-unverified-awaiting-download-from-prob-host. The PR will not
+    merge until real pins land.

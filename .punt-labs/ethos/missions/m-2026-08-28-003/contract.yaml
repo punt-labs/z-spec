@@ -1,0 +1,113 @@
+mission_id: m-2026-08-28-003
+status: closed
+type: implement
+created_at: "2026-08-28T12:20:29Z"
+updated_at: "2026-08-28T12:53:00Z"
+closed_at: "2026-08-28T12:53:00Z"
+leader: claude
+worker: jms
+evaluator:
+    handle: adt
+    pinned_at: "2026-08-28T12:20:29Z"
+    hash: 253ebc1e9d39042637244632a801fe1c7dd3ab3e8408b345a93acba5aee1f7e0
+inputs:
+    ticket: z-spec-68e
+write_set:
+    - plugin/commands/setup.md
+success_criteria:
+    - Both extraction commands (unzip -oq, tar -xzf) are guarded with the same fail-loudly pattern used elsewhere in this file, naming what failed to extract
+    - Both mkdir -p calls are guarded the same way
+    - The final probcli -version verify command in both platform blocks fails loudly on a missing/non-executable binary and points at Common Issues, instead of leaving a bare shell error to speak for itself
+    - The macOS-vs-Linux archive layout assumption is no longer just asserted - after extraction, detect whether probcli landed at the expected path or one level too deep (nested ProB/ProB/probcli) and normalize, or fail loudly naming the mismatch if no executable probcli is found anywhere expected; this satisfies both the code-reviewer layout finding and the silent-failure-hunter type-vs-layout finding
+    - Bash(mktemp:*) is removed from allowed-tools in the frontmatter (confirm no fence in the body still uses it before removing)
+    - The two broken markdown fence-nesting blocks (~lines 361-376 and ~379-390) are fixed so the Setup Complete example renders as intended and the elan-init.sh curl command is a real, syntax-highlighted, standalone bash fence again
+    - Section numbering is de-duplicated into one coherent, correctly-ordered sequence with Install Lean 4 preceding verification, and no reused numbers
+    - make check green (env PROBCLI=<a real probcli path you build/verify> make check), including gen-dev-commands parity after you're done - though the leader will re-run gen-dev-commands and check-dev-commands as the final step regardless
+    - Commit incrementally, one commit per logical step, each passing make check; do not accumulate more than 30 minutes of uncommitted changes
+budget:
+    rounds: 2
+    reflection_after_each: true
+current_round: 2
+context: |-
+    Follow-on to m-2026-08-28-002 (closed, same bead z-spec-68e). Local pre-PR
+    review agents (code-reviewer, silent-failure-hunter) ran on the full
+    accumulated diff per WORKFLOW.md Phase 5/3B and found real issues neither
+    round of the closed mission's evaluator caught, because that evaluator's
+    review was scoped to 3 specific named findings each round rather than a
+    fresh full read. Leader independently confirmed every item below against
+    the file before writing this contract.
+
+    silent-failure-hunter (severity as reported):
+    - CRITICAL: both extraction commands (`unzip -oq ...`, `tar -xzf ...`,
+      currently ~lines 188 and 223) run unguarded. A failure (disk full,
+      permission denied, a stale non-directory blocking the target path, or a
+      partial extract leaving an old probcli binary in place so a stale binary
+      answers -version and the install looks like it worked) currently falls
+      through silently to the verify line with zero diagnostic - reproducing
+      the exact "reported success, installed nothing" bug this whole doc exists
+      to eliminate, just moved to extraction instead of download.
+    - HIGH: both `mkdir -p` calls (~lines 170, 208) are unguarded.
+    - HIGH: the final `~/Applications/ProB/probcli -version` verify command in
+      both platform blocks (~lines 191, 226) has zero failure handling - the one
+      line meant to be positive proof the fix worked is the one line that
+      doesn't say anything when it fails.
+    - MEDIUM: `unzip -tq`/`tar -tzf` only prove archive *type*, not internal
+      *layout*. If upstream ever repackages, type-check and extraction both
+      still exit 0 and the failure only surfaces at the bare verify line with no
+      message connecting it back to "the archive layout changed."
+
+    code-reviewer (confidence as reported):
+    - 82: the "macOS zip is packed flat" claim (~lines 135-136, 187-188) was
+      never verified against the real archive - jms's hand-verification built a
+      local fixture zip shaped like the assumption, it did not download and
+      inspect the real ProB.macos.zip. The Linux tarball from the same upstream
+      build does carry a top-level ProB/, which is reason to doubt the asymmetry
+      rather than assume it. If wrong, probcli lands at
+      ~/Applications/ProB/ProB/probcli and every one of the 9 other plugin
+      commands that default to ~/Applications/ProB/probcli breaks. Fails loudly
+      (bare shell error) rather than silently, but there's no Common Issues row
+      for it. Fix by making the unpack step layout-agnostic: after extracting,
+      detect a nested ProB/ProB/probcli and normalize up a level if present,
+      and treat "no executable probcli anywhere expected" as a hard failure
+      naming the mismatch - this also closes the silent-failure-hunter MEDIUM
+      finding above, since it becomes the same post-extraction structural check.
+    - 80: `Bash(mktemp:*)` is granted in the frontmatter allowed-tools (line ~4)
+      but never used anywhere in the document body (grep confirms zero
+      fence-body matches) - vestigial from an earlier round where ARCHIVE was a
+      mktemp path; round 2 switched to stable named paths and left the grant
+      behind. Remove it.
+
+    Pre-existing bugs in the same file, out of this diff's authorship but ours
+    to fix now per this repo's "no pre-existing excuse" rule, since we are
+    editing this exact file and can see them:
+    - Two fenced code blocks are structurally broken via markdown fence
+      nesting. An untagged ``` fence opens at current line ~361 (right before
+      "## Setup Complete"); a same-length ```bash at ~373 does NOT close it
+      (closing fences cannot carry an info string), so that whole "Setup
+      Complete" report block, including the literal ```bash text, is swallowed
+      as one fence's content until the bare ``` at ~376 actually closes it.
+      Immediately after, prose at ~378 is followed by ANOTHER untagged ``` at
+      ~379 that opens a second broken fence - THIS one swallows the
+      "### 5. Install Lean 4" heading, its intro prose, the "#### Install elan"
+      subheading, and turns the `curl https://elan.lean-lang.org/elan-init.sh
+      -sSf | sh` command - the one command in that section an agent is actually
+      meant to run - into literal blob text instead of an executable-looking
+      fence, closing only at the bare ``` around line ~390. Fix: make the
+      wrapping "Report Results" example block a 4-backtick fence (` ```` `) so
+      the nested ```bash survives as a real nested fence, or drop the outer
+      fence entirely since the report block is illustrative prose, not
+      something meant to run.
+    - Duplicate section numbering: "### 5. Verify Installation" (~line 293) and
+      "### 6. Report Results" (~357) are followed later by a second
+      "### 5. Install Lean 4" (~381) and "### 6. Verify Installation" (~425) -
+      section numbers 5 and 6 are each used twice for unrelated content, and the
+      logical order is verify-then-report-then-install-lean-then-verify-again.
+      Renumber into one coherent sequence (Install Lean 4 should logically
+      follow Install probcli and precede a single Verify Installation /
+      Report Results pair) - use your judgment on whether to merge the two
+      verify blocks into one that also checks lean, or keep them distinct but
+      correctly ordered and numbered; either is acceptable as long as no number
+      repeats and Lean installs before anything tries to verify it.
+
+    Leader already added the CHANGELOG.md entry for the parent fix (leader-only
+    file, not in your write-set).

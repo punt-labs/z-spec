@@ -1,0 +1,29 @@
+mission_id: m-2026-08-30-004
+status: escalated
+type: implement
+created_at: "2026-08-30T02:37:57Z"
+updated_at: "2026-08-30T02:59:35Z"
+closed_at: "2026-08-30T02:59:35Z"
+leader: claude
+worker: rmh
+evaluator:
+    handle: mdm
+    pinned_at: "2026-08-30T02:37:57Z"
+    hash: ef40d0badfbd1d014e269ed88a0bbd9dc7060d8180ed9a681eea8a5b93f1807a
+inputs: {}
+write_set:
+    - src/punt_zspec/server.py
+    - tests/test_server.py
+success_criteria:
+    - Genuine OO paydown on src/punt_zspec/server.py, required because make check-oo's must-improve gate cannot pass on a pure rename (this file's 4 renamed @mcp.tool() functions changed zero AST-shape metrics) and CI does not waive that gate outside release/* branches -- CLAUDE.md forbids negotiating with the ratchet or touching CI policy to dodge it. Extract the module's bare global state (_PROJECT_ROOT, _PROJECT_DIR, _GATE, _SESSION) and the free lifespan() function that operates on _SESSION into one @final class (e.g. _ServerContext or ServerContext) per PY-OO-1/PY-OO-5 (state + behavior = class) and PY-CC-1 (__new__, not __init__). Construct one module-level singleton instance. Every @mcp.tool() function keeps calling the gate/session/project-dir through the new object's properties/methods instead of the bare globals -- e.g. @_ctx.gate.guard instead of @_GATE.guard, _ctx.session.display instead of _SESSION.display, _ctx.project_dir instead of _PROJECT_DIR. lifespan becomes a method (or an __aenter__/__aexit__ pair, your call) on the class, still passed as FastMCP's lifespan= callable.
+    - Do NOT touch the @mcp.tool()-decorated functions' own shape -- they must remain plain functions (FastMCP introspects a plain function's signature to build the tool schema; this is the PL-PA-1/PL-PA-6 thin-adapter requirement, confirmed correct by two prior independent evaluator passes on this same file). This refactor is about the shared setup/state those functions read, not about making the tools themselves into methods.
+    - Update tests/test_server.py wherever it currently patches/reads the bare module globals (_GATE, _SESSION, _PROJECT_ROOT, _PROJECT_DIR) to go through the new context object instead. Test count must not decrease; all 42 currently-passing tests in test_parity.py + test_server.py must still pass.
+    - 'This must be a REAL improvement, not gaming: after your change, run uv run python tools/oo_score.py src/punt_zspec/ --check --allow-no-improvement and confirm at least one metric on server.py improves (classes_per_module and/or method_ratio should rise from 0) with zero regressions on any touched file. If it does not genuinely improve, the refactor is wrong -- fix it until it does, do not fall back to --allow-no-improvement as the actual fix (that flag is for verifying no regression while you iterate, not the final state: the committed state should improve for real). Do not use --relax or --rebaseline.'
+    - make check must be fully green (lint, type, fuzz+probcli on all examples, all tests, check-coupling, check-suppressions, check-dev-commands) before every commit. Commit incrementally -- one commit per logical step, each passing make check. Do not accumulate more than 30 minutes of uncommitted changes.
+budget:
+    rounds: 2
+    reflection_after_each: true
+current_round: 1
+round_decisions:
+    version: 1
+    entries: []

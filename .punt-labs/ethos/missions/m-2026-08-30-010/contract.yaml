@@ -1,0 +1,35 @@
+mission_id: m-2026-08-30-010
+status: closed
+type: implement
+created_at: "2026-08-30T02:59:55Z"
+updated_at: "2026-08-30T03:27:29Z"
+closed_at: "2026-08-30T03:27:29Z"
+leader: claude
+worker: rmh
+evaluator:
+    handle: mdm
+    pinned_at: "2026-08-30T02:59:55Z"
+    hash: ef40d0badfbd1d014e269ed88a0bbd9dc7060d8180ed9a681eea8a5b93f1807a
+inputs: {}
+write_set:
+    - src/punt_zspec/server.py
+    - src/punt_zspec/server_context.py
+    - tests/test_server.py
+    - .oo-baseline.json
+    - .oo-audit.jsonl
+    - .oo-coupling-baseline.json
+    - .oo-coupling-audit.jsonl
+success_criteria:
+    - 'Re-scoped from m-2026-08-30-004 (escalated round 1: extracting a ServerContext class INSIDE server.py made classes_per_module/module_size/LCOM regress purely because a from-nothing (0) baseline always reads as regressing once a real class exists -- a mechanical artifact of the metric, not a real quality problem). Your prior work is already correct in substance and left uncommitted in the working tree -- inspect it with git diff first: a @final ServerContext class (via __new__, __slots__, properties project_dir/gate/session, lifespan as an @asynccontextmanager method) replacing server.py''s 4 bare globals and free lifespan() function; tests/test_server.py updated at 3 monkeypatch sites plus a subprocess probe; all 42 tests passing. Move ONLY the ServerContext class definition (and its direct imports) into a NEW sibling module src/punt_zspec/server_context.py. server.py imports ServerContext from there, constructs the module-level singleton (_ctx = ServerContext()), and every @mcp.tool() function keeps reading state through it exactly as your prior work already wired up -- this step is a pure move, not a redesign.'
+    - After the move, server.py should show a genuine, real module_size reduction (real lines left the file) relative to its committed baseline -- confirm with uv run python tools/oo_score.py src/punt_zspec/ --check --allow-no-improvement that server.py's module_size (or another metric) reads IMPROVED, not merely unchanged. server_context.py is a brand-new file with no prior baseline entry -- checking it will report 'touched file(s) not in baseline' until you run make update-oo, which is expected and part of this criterion, not a failure to fix around.
+    - 'Run make update-oo (and make update-coupling, since LCOM is also affected) to record the new/changed baselines, per this repo''s own CLAUDE.md workflow: ''After all checks pass, run make update-oo... Stage the baselines and audit logs with your commit.'' Commit the updated .oo-baseline.json, .oo-audit.jsonl, .oo-coupling-baseline.json, .oo-coupling-audit.jsonl in the SAME commit as the code move -- this is why they''re in the write-set.'
+    - After update-oo/update-coupling, re-run uv run python tools/oo_score.py src/punt_zspec/ --check --allow-no-improvement and uv run python tools/oo_coupling.py src/punt_zspec/ --check bare (no flag) and confirm both show PASS with zero regressions -- the --allow-no-improvement pass-through is for server.py/registry.py's pre-existing standing quirk on this branch (see prior commits 7ac9bec/68eab74/2bdf18f/b5aef21/15a73a6/1c480bd -- registry.py stays 'touched' against the merge-base for this branch's whole life), not a substitute for the genuine module_size improvement this mission requires.
+    - make check must be fully green (lint, type, fuzz+probcli on all examples, all 42+ tests, check-coupling, check-suppressions, check-dev-commands) before this commits. Do not use --relax or --rebaseline anywhere in this mission.
+    - Commit incrementally -- one commit per logical step (the code move, then the baseline updates if not squashed together -- your call whether they're one commit or two, but each must pass make check). Do not accumulate more than 30 minutes of uncommitted changes.
+budget:
+    rounds: 2
+    reflection_after_each: true
+current_round: 1
+round_decisions:
+    version: 1
+    entries: []

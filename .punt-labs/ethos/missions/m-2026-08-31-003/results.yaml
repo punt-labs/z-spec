@@ -1,0 +1,48 @@
+results:
+    - mission: m-2026-08-31-003
+      round: 1
+      created_at: "2026-08-31T12:56:30Z"
+      author: rmh
+      verdict: pass
+      confidence: 0.97
+      files_changed:
+        - path: src/punt_zspec/lux/identity.py
+          added: 6
+          removed: 3
+        - path: tests/lux/test_identity.py
+          added: 23
+          removed: 7
+      evidence:
+        - name: 'TDD: 4 tests failing before the fix (own pid stamped where parent pid expected)'
+          status: pass
+        - name: uv run pytest tests/lux/test_identity.py — 10 passed (was 9; one new test pins the contract)
+          status: pass
+        - name: make check — green end to end (lint, mypy, pyright, fuzz, 511 pytest, probcli, all three ratchets)
+          status: pass
+      prose: |
+        ZSpecLuxIdentity now stamps os.getppid() — the Claude session pid, the
+        server's parent — into applet_name_format.format_name, so luxd groups
+        z-spec into the same Clients-menu session submenu as vox-panel. The
+        construction comment that justified own-pid ("two sessions on one repo
+        collapse onto one connection") is corrected: two sessions have two
+        distinct session pids, so getppid preserves connection distinctness
+        while fixing the grouping.
+
+        TDD sequence: rewrote the three pid-coupled tests to assert the parent
+        pid and added test_the_name_carries_the_session_pid_not_this_process_pid
+        (asserts stamped == getppid() AND stamped != getpid(), directly
+        distinguishable in-process); observed 4 failures for exactly that
+        reason; applied the one-line fix; 10/10 pass.
+
+        The corrected comment is 3 lines longer than the one it replaces, which
+        regressed identity.py's module_size 51 -> 54. Handled with the
+        sanctioned scoped waiver — tools/oo_score.py --relax with a written
+        justification — not a blanket rebaseline; the audit entry travels in
+        the commit. The write set (identity.py + its test) offered no genuine
+        paydown surface, and compressing the comment to squeeze under the
+        metric is what the ratchet policy forbids. .oo-baseline.json and
+        .oo-audit.jsonl are the auto-generated ratchet artifacts in the same
+        commit, omitted from files_changed per convention.
+
+        One commit on fix/lux-session-pid: ccf409b. No branch, push, or PR
+        operations performed.

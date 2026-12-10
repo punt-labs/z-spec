@@ -1,0 +1,88 @@
+results:
+    - mission: m-2026-08-29-013
+      round: 1
+      created_at: "2026-08-29T16:08:12Z"
+      author: rmh
+      verdict: pass
+      confidence: 0.9
+      files_changed:
+        - path: src/punt_zspec/lux/entry.py
+          added: 19
+          removed: 18
+        - path: src/punt_zspec/lux/click.py
+          added: 1
+          removed: 1
+        - path: src/punt_zspec/lux/subscription.py
+          added: 1
+          removed: 1
+        - path: src/punt_zspec/commands/picker.py
+          added: 73
+          removed: 60
+        - path: plugin/tutorials/intro/manifest.toml
+          added: 1
+          removed: 1
+        - path: tests/lux/test_menu_titles.py
+          added: 60
+          removed: 0
+        - path: tests/lux/test_entry.py
+          added: 6
+          removed: 7
+        - path: tests/lux/test_click.py
+          added: 3
+          removed: 3
+        - path: tests/lux/test_subscription.py
+          added: 9
+          removed: 10
+        - path: tests/commands/test_picker.py
+          added: 50
+          removed: 10
+        - path: .oo-baseline.json
+          added: 4
+          removed: 4
+        - path: .oo-audit.jsonl
+          added: 2
+          removed: 0
+        - path: .oo-coupling-baseline.json
+          added: 17
+          removed: 3
+        - path: .oo-coupling-audit.jsonl
+          added: 2
+          removed: 0
+      evidence:
+        - name: make check (full output read, not tailed)
+          status: pass
+        - name: pytest — 499 passed, up from 494 measured on main in a throwaway worktree
+          status: pass
+        - name: invariant test confirmed failing before trusting it — reverting the manifest title alone turns tests/lux/test_menu_titles.py red
+          status: pass
+        - name: OO ratchet — avg_params 1.38->1.11, avg_complexity 2.38->2.22 IMPROVED; module_size and classes_per_module RELAXED with justification
+          status: pass
+        - name: coupling ratchet — max_lcom and avg_lcom 0.333->0.0 IMPROVED; public_names RELAXED with justification
+          status: pass
+        - name: make uat and the lux menu acceptance flight
+          status: skip
+      open_questions:
+        - SpecDirectory's natural home is its own module (commands/spec_directory.py), which would retire both relaxed OO metrics — but it would then regress picker.py's avg_params (6 params over 4 functions). Worth a follow-up bead, not a quick move. It was extracted inside picker.py because the write-set holds no other module.
+        - Acceptance flight not run — the menu label and frame title are only observable on screen. Needs make uat, an MCP server reconnect, and the manual-tests.md menu rows.
+        - README.md:263 still shows title = "Introduction to Z Notation" in the "write your own manifest.toml" example. Checked — it is illustrative (invented lesson filenames), not a transcript of the shipped manifest, so not stale. Flagged only because the string now differs from what ships.
+      prose: |
+        ZSpecMenuEntry carries one `title` field where `label` and `scene_title` sat;
+        registration, the click path's frame title, and error_scene all read it. No
+        aliases, no shims. Values are the ruling: "Z-Spec Tutorial", "Z-Spec Browser".
+
+        Frame titles are sourced rather than repeated. PickerCommand.FRAME_TITLE is a
+        ClassVar constant, not a parameter, so menu/MCP/CLI cannot title the one
+        shared z-spec-picker frame differently; entry.py reads that same constant, so
+        label and frame title cannot diverge. _frame_title(directory) is deleted.
+        BrowseCommand still titles by collection.title, and the shipped manifest's
+        collection title is now "Z-Spec Tutorial", so no override path exists.
+
+        tests/lux/test_menu_titles.py runs each shipped entry against its real target
+        — real manifest, real lesson specs, real commands, only the display faked —
+        and asserts the rendered frame title equals the registered title.
+
+        Deleting _frame_title raised picker.py's avg_params and avg_complexity: a
+        one-line helper had been holding both averages down. Rather than squeeze back
+        under the gate, extracted SpecDirectory — PickerCommand was both searching a
+        filesystem tree and rendering it, with `directory` threaded through three
+        signatures. Full detail in .tmp/missions/results/m-2026-08-29-013-rmh.md.

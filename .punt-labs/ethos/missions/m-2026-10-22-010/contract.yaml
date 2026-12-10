@@ -1,0 +1,50 @@
+mission_id: m-2026-10-22-010
+status: closed
+type: implement
+created_at: "2026-10-22T14:14:35Z"
+updated_at: "2026-10-22T15:32:58Z"
+closed_at: "2026-10-22T15:32:58Z"
+leader: claude
+worker: adb
+evaluator:
+    handle: rmh
+    pinned_at: "2026-10-22T14:14:35Z"
+    hash: 050735aac8e4415ce403c64acfb8c8b7d29c32acad560a15ff1824fbc37d5ae1
+inputs:
+    ticket: z-spec-v1g
+write_set:
+    - .github/workflows/test.yml
+    - install.sh
+    - tests/
+success_criteria:
+    - 'set -e parity (silent-failure-hunter HIGH): tests/install_probcli_runner.py invokes the function exactly as production does (`. "$1"; install_probcli || exit $?` or an equivalent that keeps -e disabled the same way), so tests and real installs take identical paths through every handler; correct the install.sh comment that claims ''a failure anywhere here returns nonzero'' to say every failure must be handled explicitly because -e is inactive in the `||` call context; audit install_probcli for any command that relied on -e and give it an explicit handler; add a test that would fail if a future unhandled failing command were added (e.g. a mutant inserting `false` mid-function must not let the install report success)'
+    - 'unzip -Z1 listing failure (pr-test-analyzer 7/10, rmh follow-up 1): add a listing_fails mode to StubLog.wrapper (-Z1 exits 1; -tq still runs the real tool); tests on both surfaces in the Darwin scenario: install.sh exits nonzero with ''! could not list <archive>'', extractions()==[], not installed(), not archive_left(); the workflow fails with its not-a-valid-archive FATAL and zero extraction calls. Kills sh_zip_list_no_rm, sh_zip_list_ignored, wf_zip_list_ignored (pr-test-analyzer /home/jfreeman/Coding/punt-labs/z-spec/.tmp/pta-r6/port_z1.py) and rm-zip-list (rmh)'
+    - 'DEST preservation pinned on every post-extraction failure path (rmh follow-up 2): plant ProB/installed-before and assert it survives in the no-probcli, would-not-run and version-mismatch tests. Kills rm-prob-home-on-noprobcli'
+    - 'chmod-refused branch tested (pr-test-analyzer 4/10): serve a probcli without its exec bit with a failing chmod stub on the per-run PATH; assert the ''could not be made executable: <reason>'' text and not archive_left(); the no-version test also asserts not archive_left()'
+    - printable() drops every non-ASCII byte as well as C0 and DEL (`LC_ALL=C tr -d '\000-\010\013-\037\177-\377'`) because probcli's output is ASCII and 8-bit C1 controls such as 0x9B and UTF-8 C2 9B are honoured by some terminals; tests with both byte sequences; comment states exactly what is stripped (djb LOW, silent-failure LOW)
+    - printable() also applied where install.sh prints fuzz -Dv output (the resolved fuzz report and the just-built fuzz probe) for consistency (djb INFO), with a test
+    - 'Stub log write failures are loud: append_line exits 125 with a message if it cannot write; StubLog.calls fails if the log directory does not exist, so ''never called'' assertions cannot pass vacuously (silent-failure MEDIUM)'
+    - Failing-extractor tests assert 'simulated extraction failure' appears in stderr; extractions() classifies with the same -x* rule as the wrapper and tolerates a zero-argument call (silent-failure LOW)
+    - HOME refusal distinguishes 'HOME is unset' from 'HOME=... is not an absolute path' and tells the user to set HOME to their home directory and re-run (silent-failure LOW), tests updated
+    - install_fuzz makes FUZZ_BUILD_DIR absolute after mktemp so a relative TMPDIR cannot leak the scratch clone (djb INFO), with a test
+    - LC_ALL=C in printable() is pinned by a test that runs under LC_ALL=en_US.UTF-8 with a non-UTF-8 byte in probcli output (rmh follow-up 3); it discriminates only under BSD tr, which is acceptable - the macOS CI leg exercises it
+    - Account for every collected test id before/after in the commit messages; baseline is 692 suite-wide at 9c6482f
+    - 'Acceptance: rmh /home/jfreeman/Coding/punt-labs/z-spec/.tmp/rmh-eval-v1g-r6/mutate_r6.py, adb''s ports in /home/jfreeman/Coding/punt-labs/z-spec/.tmp/adb-v1g-r6/, and pr-test-analyzer /home/jfreeman/Coding/punt-labs/z-spec/.tmp/pta-r6/port_z1.py: every non-equivalent mutant KILLED. Declared equivalents: hg-inner-plain-HOME, pr-no-lc-all (on GNU hosts), wf-pin-hexset-range, sh_pin_range_class, wf-sel-output-truncate, wf-fmt-range-locale, sh-extract-semicolon, sh-fmt-range-locale. Run the ProB modules with GNU tar AND with bsdtar (/home/jfreeman/Coding/punt-labs/z-spec/.tmp/adb-v1g-r6/deb/x/usr/bin/bsdtar) first on PATH. Do not edit reviewer harness files; port copies if anchors move and say which'
+    - make check passes in full on every commit (read the full output); shellcheck and actionlint clean
+    - Commit incrementally - one commit per logical step (file group, single concern, or single PR-equivalent slice). Each commit must pass make check. Do not accumulate more than 30 minutes of uncommitted changes.
+    - 'Commit and push ci/cache-probcli only; no PR operations, no push to main, no CHANGELOG edits; pins stay fail-closed placeholders. A draft PR is open on this branch: every push triggers CI, so never push a commit that fails make check'
+    - 'OUT OF SCOPE: echo -> printf across install.sh (bead z-spec-dps); symlink-target slip-guard hardening (bead z-spec-hqi)'
+budget:
+    rounds: 1
+    reflection_after_each: true
+current_round: 1
+context: |-
+    Last fix mission for bead z-spec-v1g after m-2026-10-22-009 (closed pass:
+    rmh found no merge blockers; djb approved). These are the remaining
+    reviewer findings from that round's local review.
+
+    Worktree /home/jfreeman/Coding/punt-labs/z-spec/.worktrees/cache-probcli,
+    branch ci/cache-probcli, HEAD 9c6482f. The leader is opening a DRAFT PR on
+    this branch in parallel to get real macOS CI signal on the unit/e2e jobs;
+    specs/installer jobs are red by design until real pins land. If the macOS
+    legs show a failure, the leader will relay it to you.

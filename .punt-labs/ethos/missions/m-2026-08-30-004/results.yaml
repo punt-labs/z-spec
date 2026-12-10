@@ -1,0 +1,65 @@
+results:
+    - mission: m-2026-08-30-004
+      round: 1
+      created_at: "2026-08-30T02:58:31Z"
+      author: rmh
+      verdict: escalate
+      confidence: 0.95
+      files_changed: []
+      evidence:
+        - name: ServerContext extraction applied in src/punt_zspec/server.py (uncommitted, working tree) -- @final class via __new__, __slots__, three properties (project_dir, gate, session), lifespan as an @asynccontextmanager method, one module-level singleton _ctx
+          status: pass
+        - name: 'Every @mcp.tool() function still a plain function (PL-PA-1/PL-PA-6 preserved) -- only the shared setup/state access changed: @_ctx.gate.guard, _ctx.session.display, _ctx.project_dir'
+          status: pass
+        - name: uv run pytest tests/test_server.py tests/commands/test_parity.py -- 42 passed, exact count the contract requires, no decrease
+          status: pass
+        - name: make lint (markdownlint + ruff check + ruff format)
+          status: pass
+        - name: uv run mypy src/ tests/
+          status: pass
+        - name: uv run pyright src/ tests/
+          status: pass
+        - name: make test (pytest + fuzz/probcli on every examples/*.tex)
+          status: pass
+        - name: 'uv run python tools/oo_score.py src/punt_zspec/ --check --allow-no-improvement -- method_ratio 0.0->0.294 IMPROVED, avg_params 1.87->1.47 IMPROVED, class_to_func_ratio 0.0->0.077 IMPROVED, module_size 271->291 (+20) REGRESSED, classes_per_module 0->1 (+1) REGRESSED; FAIL: regression detected'
+          status: fail
+        - name: 'make check-coupling (uv run python tools/oo_coupling.py src/punt_zspec/ --check) -- max_lcom 0.0->0.5 REGRESSED, avg_lcom 0.0->0.5 REGRESSED; FAIL: regression detected'
+          status: fail
+      open_questions:
+        - 'The contract''s verification step (oo_score.py --check --allow-no-improvement) cannot pass while ServerContext lives inside server.py -- not because the class is poorly designed, but because of how the ratchet''s per-metric regression test works (tools/oo_ratchet/thresholds.py: Thresholds.better_or_equal / strictly_better). For a "<=" metric, ANY value above the baseline is REGRESSED regardless of how much headroom remains under the absolute threshold. server.py''s baseline for classes_per_module and module_size was recorded when the file had zero classes (0 and 271 respectively, per .oo-baseline.json at the branch''s merge-base). Introducing exactly one class -- as every reading of this contract requires -- moves classes_per_module from 0 to 1 (mechanically REGRESSED; it can never register as IMPROVED from a baseline of 0, since "strictly better" for a "<=" metric requires current < baseline, i.e. current < 0, which is impossible). I confirmed this is not a tuning problem: I tightened the class''s prose from an initial +35-line delta down to +20 (306 -> 291 non-blank lines) by consolidating repeated rationale comments into shorter ones while keeping every substantive invariant (never Path.cwd(), the §2.3 re-read semantics, the lazy-connecting session rationale) -- module_size still exceeds the 271 baseline because __slots__, three typed attributes, __new__''s signature/return, and three separate @property declarations are irreducible structural cost of encapsulating three pieces of state per PY-EN-1/PY-EN-2, not comment fat (CLAUDE.md: "Never game a size or complexity metric by stripping comments or docstrings"). I did not try removing the type annotations, __slots__, or property docstrings to close the remaining 20 lines, because that would violate PY-TS-2/PY-EN-2/PY-DOC-1 to chase a metric -- exactly the gaming this contract forbids.'
+        - 'check-coupling (a separate ratchet, .oo-coupling-baseline.json, PL-CO-1) fails for the same structural reason on max_lcom/avg_lcom: a context/bundle class whose methods each touch one independent piece of state (project_dir reads _project_root, gate reads _gate, session reads _session, lifespan reads _session) has several method pairs sharing no self._* attribute, which is intrinsic to a "process context" class holding three loosely-related pieces of state -- exactly the shape PY-OO-1/PY-OO-5 asked for here, and exactly the shape z-spec''s own CLAUDE.md anticipates: "When you rebaseline .oo-baseline.json, check .oo-coupling-baseline.json too -- a structural change often grows coupling." That guidance assumes a rebaseline is available; this contract says no --relax, no --rebaseline.'
+        - 'Two concrete ways to resolve, need a ruling on which (or another) before I continue -- I have not committed anything, so the working tree is exactly as described above for inspection. (A) RECOMMENDED -- expand the write_set to include a new sibling module (e.g. src/punt_zspec/server_context.py) and move the ServerContext class there, leaving server.py importing the class, constructing the one module-level singleton, and keeping every @mcp.tool() function as today. This is the PY-RF-3 "Split Module" transformation and matches server.py''s own architectural role (PL-PA-1/PL-PA-6: MCP adapters are thin, a set of plain functions is not itself a defect in that layer -- the debt was the *bare globals*, which this still retires). Consequence for the ratchet: server.py''s classes_per_module stays at its baseline 0 (no regression), module_size drops below 271 (a genuine improvement, since ~35 lines leave the file entirely), and check-coupling''s max_lcom/avg_lcom for server.py stay at baseline 0. server_context.py is a brand-new file, scored only against the absolute thresholds (Review._review_new), which a five-method, three-attribute class clears comfortably. The class_to_func_ratio / method_ratio improvement this contract asked to see on "server.py" would instead land on the new module -- I''d want explicit sign-off that satisfies the spirit of "genuine OO paydown," since the letter of one criterion names server.py specifically. (B) A scoped --relax (with --justify) for exactly the four (file, metric) pairs identified above, each citing "first class introduced into a previously classless module; the ratchet''s <= semantics cannot register introducing structure into an all-functions module as anything but a regression, regardless of the class''s own quality" -- consistent with the project''s own documented practice (CLAUDE.md''s rebaseline-both-files guidance, and the punt-labs memory note "OO ratchet: --relax is the scoped waiver"), but this contract explicitly forbids --relax and --rebaseline for this round, so I am not doing this without a reflect/correction lifting that restriction.'
+      prose: |
+        The refactor itself is done and verified: ServerContext (@final, __new__,
+        __slots__, three properties, lifespan as an @asynccontextmanager method) now
+        owns what were four bare module globals plus a free function operating on
+        one of them; every @mcp.tool() function reaches the gate/session/project-dir
+        through _ctx instead; tests/test_server.py's three MagicMock-session sites
+        and the subprocess probe now patch/set punt_zspec.server._ctx._session
+        instead of the retired _SESSION global. All 42 tests in test_server.py +
+        test_parity.py pass, lint/mypy/pyright/fuzz+probcli all green, and three OO
+        metrics on server.py genuinely improved (method_ratio 0.0->0.294, avg_params
+        1.87->1.47, class_to_func_ratio 0.0->0.077) -- real evidence the class is
+        doing real work, not decoration.
+
+        What I cannot do without a ruling is make `make check-oo` and
+        `make check-coupling` both pass while keeping the class inside server.py, per
+        the contract's own verification command. This is not a design defect in the
+        class; it is that the ratchet's <=-metric regression test has no notion of
+        "first class in a previously classless file" -- going from 0 to 1 on
+        classes_per_module, max_lcom, and avg_lcom is definitionally a regression no
+        matter how small or well-justified the class, and module_size grows by the
+        irreducible structural cost of __slots__ + typed attributes + __new__ +
+        three properties (confirmed by tightening prose from +35 to +20 lines with
+        no further room that doesn't strip required annotations/docstrings).
+        --allow-no-improvement does not help: it waives only the must-improve gate,
+        never regressions (tools/oo_ratchet/ratchet.py: allow_no_improvement is
+        checked only after `if review.has_regression: failed = True`).
+
+        I stopped here rather than pick unilaterally between moving the class outside
+        the write_set (a contract violation) or using --relax/--rebaseline (both
+        explicitly forbidden this round). Recommendation is (A) above -- it also
+        better matches the concern the prior round's escalate flagged, that
+        server.py is architecturally a thin MCP-adapter module of plain functions,
+        so the "process context" concern arguably belongs in its own module rather
+        than inside the adapter file regardless of the ratchet.

@@ -1,0 +1,101 @@
+results:
+    - mission: m-2026-10-22-009
+      round: 1
+      created_at: "2026-10-22T13:46:59Z"
+      author: adb
+      verdict: pass
+      confidence: 0.9
+      files_changed:
+        - path: install.sh
+          added: 45
+          removed: 10
+        - path: tests/install_probcli_runner.py
+          added: 44
+          removed: 32
+        - path: tests/install_sh_runner.py
+          added: 142
+          removed: 0
+        - path: tests/install_sh_source.py
+          added: 4
+          removed: 108
+        - path: tests/prob_archive.py
+          added: 125
+          removed: 0
+        - path: tests/stub_log.py
+          added: 89
+          removed: 0
+        - path: tests/test_install_probcli_archive.py
+          added: 142
+          removed: 0
+        - path: tests/test_install_probcli_fetch.py
+          added: 5
+          removed: 202
+        - path: tests/test_install_probcli_pin.py
+          added: 113
+          removed: 0
+        - path: tests/test_install_sh_home.py
+          added: 104
+          removed: 0
+        - path: tests/test_install_sh_output.py
+          added: 65
+          removed: 0
+        - path: tests/test_prob_archive.py
+          added: 93
+          removed: 0
+        - path: tests/test_stub_log.py
+          added: 94
+          removed: 0
+        - path: tests/test_workflow_prob_pin_step.py
+          added: 80
+          removed: 0
+        - path: tests/test_workflow_probcli_cache.py
+          added: 3
+          removed: 1
+        - path: tests/test_workflow_probcli_steps.py
+          added: 27
+          removed: 137
+        - path: tests/test_workflow_probcli_verify_step.py
+          added: 56
+          removed: 0
+        - path: tests/workflow_step_runner.py
+          added: 32
+          removed: 33
+      evidence:
+        - name: 'B1: corrupt tar.gz (half-length truncation) rejected by GNU tar 1.35 (exit 2, gzip unexpected end of file) and real bsdtar 3.7.2 (exit 1, truncated gzip input); libarchive probe port .tmp/adb-v1g-r6/bsdtar_probe_r6.py: corrupt list/read -> truncated gzip input'
+          status: pass
+        - name: 'B1: edc135a under bsdtar-first PATH reproduces the 3 bad-checksum failures; HEAD under bsdtar-first PATH: 169/169 ProB tests pass'
+          status: pass
+        - name: 'Userland legs at HEAD: host GNU, bsdtar-as-tar, busybox coreutils+bsdtar -- 169/169 ProB-module tests each'
+          status: pass
+        - name: 'B2: top-level HOME guard; whole-script test proves relative/empty/unset HOME refused before arg parsing with nothing sourced/run; top-guard-deleted mutant sources ./home/.local/bin/env, runs ./home uv/z-spec/fuzz via PATH and ./home/Applications/ProB/probcli -- killed'
+          status: pass
+        - name: 'rmh mutate_r5 (ported .tmp/adb-v1g-r6/mutate_r5_port.py): 45 killed, 1 survived (wf-pin-hexset-range, declared equivalent); h-wf/h-sh-split-space, wf-pin-no-line3, sh-home-before-mkdir killed'
+          status: pass
+        - name: 'rmh mutate_r4 (ported .tmp/adb-v1g-r6/mutate_r4_port.py, TESTS list only): 32 killed, 4 survived (wf-sel-output-truncate, wf-fmt-range-locale, sh-extract-semicolon, sh-fmt-range-locale -- all declared equivalent)'
+          status: pass
+        - name: 'pta extra4 (ported .tmp/adb-v1g-r6/extra4_port.py + extra_port_r6.py, TESTS list only): 31 killed, 1 survived (sh_pin_range_class, declared equivalent)'
+          status: pass
+        - name: 'adb own mutants .tmp/adb-v1g-r6/mutate_r6_adb.py: 34 killed, 2 survived (sh-rm-zip-list unreachable by fixture; h-truncate-quarter-kept equivalent truncation)'
+          status: pass
+        - name: make check on every one of the 10 commits, full output read; shellcheck clean; actionlint clean
+          status: pass
+        - name: 'Test ids: ProB modules 128 -> 169, whole suite 651 -> 692; every removed id and successor listed in its commit message'
+          status: pass
+      open_questions:
+        - 'install.sh''s ''could not list'' zip path (unzip -tq passes, -Z1 fails) has its new rm -f with no test: no fixture reaches it with Info-ZIP. A -Z1-failing wrapper mode would cover it if wanted.'
+        - BSD coreutils (cut/head/grep/tr/file on macOS) were not available locally; busybox stood in as a non-GNU userland. The macOS draft-PR leg is the real check.
+      prose: |
+        10 commits on ci/cache-probcli (edc135a..9c6482f), pushed. test.yml is
+        unchanged. Blocker 1: "bad-checksum" is now "corrupt" -- tar.gz cut to
+        half length, zip payload flip kept -- with host-tool fixture self-tests in
+        tests/test_prob_archive.py. Blocker 2: the HOME guard is the first
+        statement after set -eu (${HOME-}), with a whole-script runner
+        (tests/install_sh_runner.py) proving nothing planted under a relative HOME
+        is sourced, run, or reached via PATH. Also: StubLog (count-prefixed
+        one-printf logs, shared reader, self-tests through both runners),
+        uid-independent failing-extractor stub on both surfaces, archive removed
+        on every post-download failure (DEST kept, commented, pinned),
+        same-line gap-A assertion, prob-pin line 3 asserted, printable() at all
+        three probcli-output sites, ProbArchive in its own module, every test
+        module under 300 lines, and install_probcli's zip and tar.gz branches both
+        run on every host via a uname stub.

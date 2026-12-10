@@ -1,0 +1,95 @@
+results:
+    - mission: m-2026-10-22-010
+      round: 1
+      created_at: "2026-10-22T15:23:04Z"
+      author: adb
+      verdict: pass
+      confidence: 0.9
+      files_changed:
+        - path: install.sh
+          added: 73
+          removed: 21
+        - path: tests/install_probcli_runner.py
+          added: 63
+          removed: 79
+        - path: tests/install_probcli_stubs.py
+          added: 79
+          removed: 0
+        - path: tests/install_sh_runner.py
+          added: 69
+          removed: 18
+        - path: tests/prob_archive.py
+          added: 7
+          removed: 2
+        - path: tests/stub_log.py
+          added: 59
+          removed: 14
+        - path: tests/test_install_fuzz_scratch.py
+          added: 48
+          removed: 0
+        - path: tests/test_install_probcli_archive.py
+          added: 59
+          removed: 3
+        - path: tests/test_install_probcli_errexit.py
+          added: 97
+          removed: 0
+        - path: tests/test_install_sh_home.py
+          added: 27
+          removed: 6
+        - path: tests/test_install_sh_output.py
+          added: 85
+          removed: 16
+        - path: tests/test_stub_log.py
+          added: 89
+          removed: 4
+        - path: tests/test_workflow_probcli_steps.py
+          added: 20
+          removed: 0
+        - path: tests/workflow_step_runner.py
+          added: 20
+          removed: 14
+      evidence:
+        - name: 7 commits 9c6482f..5301ffa on ci/cache-probcli, pushed; make check run in full and passing before each commit; shellcheck (in make check) and actionlint clean
+          status: pass
+        - name: 'Test ids: whole suite 692 -> 729, 0 removed, 37 added; each commit message lists its added ids'
+          status: pass
+        - name: 'set -e parity: run_errexit helper; both installers called through it; runner calls run_errexit install_probcli; inserted false fails the install; success-path rm handled (warns)'
+          status: pass
+        - name: 'GNU tar 1.35 leg: rmh mutate_r6 port 38 killed (survivor pr-no-lc-all, declared); pta port_z1 4/4 killed; adb r7 own 31 killed (survivor pr-no-lc-all); adb r6 port 35 killed (survivor h-truncate-quarter-kept); r5 port 45 killed (wf-pin-hexset-range); r4 port 32 killed (4 declared); extra4 31 killed (sh_pin_range_class)'
+          status: pass
+        - name: 'bsdtar 3.7.2 leg: same counts except r4 31 killed (+sh-extract-back-to-C survives) and extra4 30 killed (+sh_tar_dash_C survives): both are GNU tar -C backslash-unquoting mutants, equivalent under bsdtar'
+          status: pass
+        - name: ProB modules also pass with bash --posix as sh (macOS /bin/sh stand-in)
+          status: pass
+      open_questions:
+        - 'h-truncate-quarter-kept (adb r6 port, tar.gz cut to len-8 instead of half) survives on both legs and is not in the contract''s declared-equivalent list. It is a fixture mutant: dropping the 8-byte gzip trailer is still a stream every reader rejects, so the fixture stays corrupt; reported as equivalent in m-009 too.'
+        - 'sh-extract-back-to-C (r4) and sh_tar_dash_C (extra4) survive under bsdtar only: bsdtar does not unquote -C, so extracting with -C is correct there. Both are KILLED under GNU tar.'
+        - 'Deviation from the contract wording on set -e: instead of keeping -e disabled in both tests and production, both now run with -e genuinely active (run_errexit). That is the only way a mutant inserting false can fail the install; parity holds because the runner uses the production helper and a structural test pins the call sites.'
+      prose: |
+        Seven commits on ci/cache-probcli (9c6482f..5301ffa), pushed. A draft PR
+        is open; macOS CI not yet observed by me.
+
+        a53ff92 stub logs fail loudly (exit 125 / missing dir fails), shared
+        is_extraction classifier, listing_fails mode, -Z1 listing-failure tests
+        on both surfaces, simulated-extraction-failure asserted.
+        a581600 run_errexit: install_probcli and install_fuzz now run with set -e
+        in force; runner uses the production call; success-path archive rm warns;
+        stubs moved to tests/install_probcli_stubs.py.
+        782ac6c DEST kept on no-probcli/would-not-run/version-mismatch;
+        chmod-refused branch tested; no-version asserts archive removed.
+        d6c57a7 printable() drops \177-\377 too; applied to both fuzz -Dv sites;
+        LC_ALL=C pinned by a UTF-8-locale test (discriminates on BSD tr only).
+        3a160e3 HOME unset vs not-absolute, with a remedy line, both guards.
+        17d0c70 FUZZ_BUILD_DIR made absolute (pwd -P) after mktemp; leak
+        reproduced before the fix.
+        5301ffa symlinked TMPDIR case kills the pwd-vs-pwd -P mutant.
+
+        Ports (reviewer files untouched), all in .tmp/adb-v1g-r7/:
+        mutate_r6_rmh_port.py (adds install_probcli_stubs.py to the sandbox;
+        re-anchors ex-*, pr-keeps-*/drops-newline, hg-*), mutate_r6_adb.py,
+        mutate_r5_port.py, mutate_r4_port.py, extra4_port.py (TESTS lists gain
+        the new modules; r6_adb and r5 re-anchored on the new HOME guard,
+        printable range and _EXTRACTING tuple). drive_pta.py drives pta's
+        port_z1.py and mutants_r7.py. Logs: logs-gnu/, logs-bsd/.
+        rmh's hg-inner-plain-HOME, declared equivalent, is now KILLED by the
+        unset-HOME test.

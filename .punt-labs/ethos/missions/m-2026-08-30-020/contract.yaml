@@ -1,0 +1,28 @@
+mission_id: m-2026-08-30-020
+status: closed
+type: implement
+created_at: "2026-08-30T11:26:29Z"
+updated_at: "2026-08-30T12:06:25Z"
+closed_at: "2026-08-30T12:06:25Z"
+leader: claude
+worker: adb
+evaluator:
+    handle: mdm
+    pinned_at: "2026-08-30T11:26:29Z"
+    hash: ef40d0badfbd1d014e269ed88a0bbd9dc7060d8180ed9a681eea8a5b93f1807a
+inputs: {}
+write_set:
+    - install.sh
+success_criteria:
+    - 'Bead z-spec-5te: eliminate the sudo requirement from fuzz installation in install.sh. Currently install.sh deliberately does NOT install fuzz at all (see its own comment block: ''fuzz is deliberately NOT auto-installed here: it must be compiled from source... a fundamentally riskier and slower operation to run unattended inside a piped curl | sh than downloading a static binary''). That reasoning was ABOUT the sudo/system-install step, not about compiling from source per se. Confirmed via Spivoxity/fuzz''s actual Makefile.in (fetched from GitHub): the install target''s bindir/datadir come from autoconf''s standard prefix variable, defaulting to root-owned /usr/local only when ./configure runs with no --prefix. ./configure --prefix="$HOME/.local" installs the fuzz binary and fuzz.sty entirely into user-writable paths -- no sudo anywhere.'
+    - 'Add fuzz auto-install to install.sh, mirroring the existing install_probcli() function''s shape and rigor (resolve-first-then-install, version/liveness verification via the existing FUZZ_PROBE_OUT -bogusflag probe already in the file, explicit failure states, no silent partial success). New function install_fuzz() should: (1) skip if a working fuzz is already resolved via resolve_fuzz_path() at the correct location; (2) git clone https://github.com/Spivoxity/fuzz.git into a working dir (e.g. $HOME/Applications/fuzz-src or a mktemp dir -- your call, but do not leave build artifacts cluttering $HOME/Applications the way probcli''s archive-cleanup logic avoids clutter); (3) run ./configure --prefix="$HOME/.local" (autoconf''s configure script is at the repo root per the fetched file listing); (4) make; (5) make install (no sudo -- everything lands under $HOME/.local); (6) point fuzz.sty discovery at kpsewhich -var-value TEXMFHOME -- if the Makefile''s TEXDIR ($datadir/texmf/tex/latex, i.e. $HOME/.local/share/texmf/tex/latex given the --prefix above) is not already on kpsewhich''s search path, either symlink/copy tex/fuzz.sty + tex/*.mf into the real TEXMFHOME and run mktexlsr on that directory (no sudo), or set TEXMFHOME via environment for the install step -- verify empirically which actually makes kpsewhich fuzz.sty succeed afterward, don''t assume; (7) ensure $HOME/.local/bin is on the reported PATH guidance (uv already installs there, so this may already be covered by existing PATH export lines -- check, don''t duplicate).'
+    - Update the HAVE_FUZZ/FUZZ_STATUS reporting logic and the final summary messaging to reflect that fuzz is now auto-installed like probcli (remove the 'fuzz must be built from source; see /z-spec:setup fuzz' framing where it no longer applies -- keep a manual-fallback pointer only for the case where the automated install genuinely fails, e.g. missing build tools).
+    - 'Verify actual end-to-end behavior yourself: run the new install_fuzz() logic in a real (or realistic sandboxed) environment and confirm kpsewhich fuzz.sty succeeds and fuzz -version (or the -bogusflag probe) succeeds afterward, using only files created without sudo. Do not just review the code -- run it. If you cannot fully execute a real git-clone+build in this sandbox (network/build-tool constraints), get as far as you can, document exactly what you verified vs. what remains to be confirmed by the leader in a real environment, and say so explicitly in your mission result -- do not claim full verification you didn''t do.'
+    - make check (shellcheck on install.sh at minimum) must pass. Commit incrementally -- one commit per logical step, each passing make check. Do not accumulate more than 30 minutes of uncommitted changes.
+budget:
+    rounds: 2
+    reflection_after_each: true
+current_round: 1
+round_decisions:
+    version: 1
+    entries: []

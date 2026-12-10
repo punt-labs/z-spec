@@ -1,0 +1,36 @@
+mission_id: m-2026-08-30-003
+status: closed
+type: implement
+created_at: "2026-08-30T00:51:18Z"
+updated_at: "2026-08-30T01:05:25Z"
+closed_at: "2026-08-30T01:05:25Z"
+leader: claude
+worker: jms
+evaluator:
+    handle: adt
+    pinned_at: "2026-08-30T00:51:18Z"
+    hash: 253ebc1e9d39042637244632a801fe1c7dd3ab3e8408b345a93acba5aee1f7e0
+inputs: {}
+write_set:
+    - plugin/commands/check.md
+    - plugin/commands/test.md
+    - plugin/commands/partition.md
+    - plugin/commands/audit.md
+    - plugin/commands/check-dev.md
+    - plugin/commands/test-dev.md
+    - plugin/commands/partition-dev.md
+    - plugin/commands/audit-dev.md
+    - src/punt_zspec/assets/enablement-guide.md
+success_criteria:
+    - 'Companion mission to the z-spec-phc MCP tool rename (report/show/partition/audit tools renamed from get_report/show_z_spec/save_partition_report/save_audit_report -- landing in parallel on a sibling mission, worker rmh). These 8 skill-prompt files reference the 4 OLD MCP tool names in their allowed-tools: frontmatter and/or prose (grep -rn ''get_report\|show_z_spec\|save_partition_report\|save_audit_report'' plugin/commands/ to confirm current hits before editing). Update every reference to the new tool names: get_report->report, show_z_spec->show, save_partition_report->partition, save_audit_report->audit. Do not touch enablement (unaffected -- it was never renamed).'
+    - Each prod command (check.md, test.md, partition.md, audit.md) has a generated -dev twin (check-dev.md, etc.) that must NOT drift from its prod pair -- per this repo's CLAUDE.md, regenerate with make gen-dev-commands after editing the prod files, then run make check-dev-commands to confirm zero drift. Do not hand-edit the -dev twins if make gen-dev-commands can produce them; if the generator does not cover the changed content, edit both prod and -dev in lockstep and verify check-dev-commands passes.
+    - Fix src/punt_zspec/assets/enablement-guide.md if it references any of the 4 old tool names (grep it directly) -- this is the guide deposited into consumer repos by the enablement command, so stale tool names in it would misdirect a real user.
+    - 'Verify with: grep -rln ''get_report\|show_z_spec\|save_partition_report\|save_audit_report'' plugin/ src/punt_zspec/assets/ returns zero hits when done. make check must still pass (this is docs/prose, but check-dev-commands is a real gate).'
+    - Commit incrementally -- one commit per logical step, each passing make check. Do not accumulate more than 30 minutes of uncommitted changes.
+budget:
+    rounds: 2
+    reflection_after_each: true
+current_round: 1
+round_decisions:
+    version: 1
+    entries: []

@@ -1,0 +1,30 @@
+mission_id: m-2026-08-30-002
+status: closed
+type: implement
+created_at: "2026-08-30T00:51:10Z"
+updated_at: "2026-08-30T01:45:51Z"
+closed_at: "2026-08-30T01:45:51Z"
+leader: claude
+worker: rmh
+evaluator:
+    handle: mdm
+    pinned_at: "2026-08-30T00:51:10Z"
+    hash: ef40d0badfbd1d014e269ed88a0bbd9dc7060d8180ed9a681eea8a5b93f1807a
+inputs: {}
+write_set:
+    - src/punt_zspec/commands/registry.py
+    - src/punt_zspec/server.py
+    - tests/test_server.py
+    - plugin/hooks/suppress-output.sh
+    - CHANGELOG.md
+success_criteria:
+    - 'Re-scoped mission (m-2026-08-30-001 escalated round 1: write-set was too narrow, and an OO-ratchet question needed a ruling -- both resolved, see context). Complete the rename of 4 MCP tool names to match their CLI verbs: get_report->report, show_z_spec->show, save_partition_report->partition, save_audit_report->audit, in src/punt_zspec/commands/registry.py (Capability.mcp_tool values) and src/punt_zspec/server.py (@mcp.tool()-decorated function names). registry.py and server.py already carry an uncommitted working-tree diff from round 1 -- inspect it with git diff first, it is already correct, verified against tests/commands/test_parity.py (16/16 passing). Do NOT touch enable/disable -> enablement (org-sanctioned exception, out of scope).'
+    - 'Fix tests/test_server.py: it imports the 4 renamed functions by literal name (from punt_zspec.server import get_report/show_z_spec/save_partition_report/save_audit_report) in 9 test bodies. Update every import and call site to the new names. This was the round-1 blocker (make test-py: 9 failed on ImportError, mypy: 9 attr-defined errors) -- write-set now includes this file.'
+    - 'Fix plugin/hooks/suppress-output.sh: it dispatches post-processing by tool name in a case-statement (get_report), show_z_spec), save_partition_report), save_audit_report)) plus one comment mentioning get_report. Update the case labels (and the comment) to report/show/partition/audit to match the renamed tools -- this is a real functional break, not just prose, if left stale.'
+    - 'OO ratchet ruling (round-1 open question, now resolved): make check-oo on the round-1 diff showed ''all metrics unchanged... FAIL: no metric improved on any touched file'' -- confirmed by the leader as a provably pure rename (registry.py is a minimal frozen dataclass + tuple with no smell; server.py is a FastMCP thin-adapter module of module-level functions delegating to Command classes, which is the architecturally-correct shape per punt-kit/standards/python.md PL-PA-1/PL-PA-6 -- forcing a class wrapper there would fight the architecture, not pay down debt). Use the tool''s own documented mechanism for exactly this case: run make check-oo with --allow-no-improvement passed through (e.g. make check-oo OO_BASE=''--allow-no-improvement'', or invoke uv run python tools/oo_score.py src/punt_zspec/ --check --allow-no-improvement directly) instead of make check-oo bare. Its docstring in tools/oo_ratchet/ratchet.py literally names this case: ''mechanical version-bump PRs whose only scored change improves no metric.'' It still enforces regressions and baseline lock-in -- it only waives the must-improve requirement. No --relax, no --rebaseline, no operator escalation needed for this specific flag. Note in the commit message that --allow-no-improvement was used and why (pure rename, verified zero AST-shape change).'
+    - 'Add a CHANGELOG.md entry under ## [Unreleased] -> ### Changed describing all 4 MCP tool renames plus the suppress-output.sh hook fix.'
+    - Commit incrementally -- one commit per logical step (e.g. registry.py+server.py, then tests/test_server.py, then suppress-output.sh, then CHANGELOG.md), each passing make check (using the --allow-no-improvement pass-through only for the check-oo step, only on the commit(s) touching registry.py/server.py). Do not accumulate more than 30 minutes of uncommitted changes.
+budget:
+    rounds: 2
+    reflection_after_each: true
+current_round: 2

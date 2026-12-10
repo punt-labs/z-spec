@@ -1,0 +1,52 @@
+mission_id: m-2026-08-28-002
+status: closed
+type: implement
+created_at: "2026-08-28T11:34:39Z"
+updated_at: "2026-08-28T12:12:15Z"
+closed_at: "2026-08-28T12:12:15Z"
+leader: claude
+worker: jms
+evaluator:
+    handle: adt
+    pinned_at: "2026-08-28T11:34:39Z"
+    hash: 253ebc1e9d39042637244632a801fe1c7dd3ab3e8408b345a93acba5aee1f7e0
+inputs:
+    ticket: z-spec-68e
+write_set:
+    - plugin/commands/setup.md
+success_criteria:
+    - Both the macOS and Linux probcli curl commands in plugin/commands/setup.md point at real, currently-resolving URLs, each verified with an actual live fetch (not from memory/training data) before being written into the doc
+    - Every curl download step in Section 4 uses -f/--fail (or equivalent) so a 404/5xx aborts loudly with a nonzero exit instead of silently writing an error body to disk as the archive
+    - A post-download verification step is added that confirms the downloaded artifact is actually the expected archive type (e.g. file/unzip -t/tar -tzf) before extraction proceeds, with a clear error message naming the failing URL if it is not
+    - The Common Issues subsection is updated if the new failure mode (bad/placeholder download) is worth documenting there
+    - No changes to plugin/commands/setup-dev.md, and no migration/back-compat shims
+    - 'Verification: actually run the corrected shell command sequence by hand on this machine (Linux) and confirm probcli ends up installed and executable; for macOS, since it cannot be hand-run here, document the URL-existence check performed instead'
+    - Commit incrementally, one commit per logical step, each passing make check; do not accumulate more than 30 minutes of uncommitted changes
+budget:
+    rounds: 2
+    reflection_after_each: true
+current_round: 2
+context: |-
+    plugin/commands/setup.md's probcli install section (Section 4) downloads
+    from https://prob.hhu.de/downloads/prob2-latest/prob-{macOS,macOS-aarch64,linux64}.zip
+    for both macOS and Linux. That host/path 404s today on all three files.
+    Confirmed live on this machine: ~/Applications/ProB/probcli.zip is a
+    314-byte HTML "404 Not Found" page, saved because curl uses `-L -o` with
+    no `-f`/`--fail`, so the error body was written to disk as if it were the
+    real archive, exit code 0. There is no post-download verification step, so
+    setup "succeeds" while probcli is never actually installed; z-spec doctor
+    later reports "probcli: NOT FOUND" with no link back to why.
+
+    The real current download location (verified live via the ProB downloads
+    page; version 1.16.1 at time of writing):
+      Linux: https://stups.hhu-hosting.de/downloads/prob/tcltk/releases/<version>/ProB.linux64.tar.gz
+      macOS: https://stups.hhu-hosting.de/downloads/prob/tcltk/releases/<version>/ProB.macos.zip
+    macOS now ships one universal archive - there is no separate aarch64 URL.
+    Check whether the real host has a "latest" alias before hardcoding a
+    version; if not, pin the current version and note in-doc that it will need
+    bumping periodically - that is more honest than a link that silently rots
+    again.
+
+    Do not touch plugin/commands/setup-dev.md - it is generated from setup.md
+    via `make gen-dev-commands`; the leader regenerates and checks it after
+    this mission closes.

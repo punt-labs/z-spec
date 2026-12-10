@@ -1,0 +1,31 @@
+mission_id: m-2026-08-30-021
+status: closed
+type: implement
+created_at: "2026-08-30T11:26:40Z"
+updated_at: "2026-08-30T11:47:26Z"
+closed_at: "2026-08-30T11:47:26Z"
+leader: claude
+worker: jms
+evaluator:
+    handle: adt
+    pinned_at: "2026-08-30T11:26:40Z"
+    hash: 253ebc1e9d39042637244632a801fe1c7dd3ab3e8408b345a93acba5aee1f7e0
+inputs: {}
+write_set:
+    - plugin/commands/setup.md
+    - plugin/commands/setup-dev.md
+    - docs/testing/manual-tests.md
+success_criteria:
+    - 'Bead z-spec-5te + z-spec-gwv + z-spec-qnc, companion to a parallel mission rewriting install.sh''s fuzz auto-install (adb/mdm). Rewrite setup.md''s ''Install fuzz'' section (currently framed as a human-only manual procedure requiring sudo -- git clone/make/sudo make install) now that sudo is no longer required: Spivoxity/fuzz''s Makefile.in installs into $HOME/.local (binary + fuzz.sty) when ./configure --prefix="$HOME/.local" is used, with the texmf output pointed at kpsewhich -var-value TEXMFHOME (or copied there + mktexlsr, no sudo). Update the allowed-tools frontmatter to include git/make/./configure (mirror the probcli section''s already-agent-runnable tool grants) since this step is no longer privileged.'
+    - 'z-spec-gwv: add failure guards to the (now agent-runnable) fuzz install steps matching probcli''s rigor in this same file -- a failed clone, a failed configure, a failed make, or a failed make install must each surface a clear, specific error, not fall through silently. Also fold in the ''Check Current Status'' fuzz check note from gwv''s own notes (verify: is the 3-state found/not-found/not-executable branch already present in this file''s Check Current Status section? If so this specific sub-item is already done, just confirm and move on).'
+    - 'Update ''Common Issues'' entries to match the new flow (the old ''sudo make install'' + ''sudo texhash'' fix-it text for ''fuzz.sty not found'' is stale once the install is sudo-free -- rewrite for the new failure modes: e.g. TEXMFHOME not on kpsewhich''s search path, ./configure failing for a missing build tool, etc.).'
+    - Remove or correct the stale note at setup.md line ~24 ('TeX files (fuzz.sty, *.mf) are automatically copied to your project's docs/ directory when you run /z-spec:create, /z-spec:check, or /z-spec:test') -- /z-spec:create does not exist, and check/test no longer copy anything (confirmed by an earlier audit this session). State what's actually true now.
+    - 'z-spec-qnc: add a row to docs/testing/manual-tests.md covering /z-spec:setup, written against the NEW sudo-free flow (not the old manual one) -- action, context (CLI/MCP/slash), and expected outcome, matching this file''s existing row format.'
+    - Regenerate setup-dev.md via make gen-dev-commands after editing setup.md; make check-dev-commands must show zero drift. make check must be fully green. Commit incrementally -- one commit per logical step, each passing make check. Do not accumulate more than 30 minutes of uncommitted changes.
+budget:
+    rounds: 2
+    reflection_after_each: true
+current_round: 1
+round_decisions:
+    version: 1
+    entries: []

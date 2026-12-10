@@ -1,0 +1,26 @@
+mission_id: m-2026-08-30-001
+status: escalated
+type: implement
+created_at: "2026-08-30T00:38:43Z"
+updated_at: "2026-08-30T00:50:54Z"
+closed_at: "2026-08-30T00:50:54Z"
+leader: claude
+worker: rmh
+evaluator:
+    handle: mdm
+    pinned_at: "2026-08-30T00:38:43Z"
+    hash: ef40d0badfbd1d014e269ed88a0bbd9dc7060d8180ed9a681eea8a5b93f1807a
+inputs: {}
+write_set:
+    - src/punt_zspec/commands/registry.py
+    - src/punt_zspec/server.py
+    - CHANGELOG.md
+success_criteria:
+    - 'Rename 4 MCP tool names to match their CLI verbs, per bead z-spec-phc. In src/punt_zspec/commands/registry.py, change the Capability.mcp_tool string values: get_report -> report, show_z_spec -> show, save_partition_report -> partition, save_audit_report -> audit. Do NOT touch the enable/disable -> enablement entries (org-sanctioned exception, out of scope). In src/punt_zspec/server.py, rename the corresponding @mcp.tool()-decorated function names to match exactly (the function name is what FastMCP registers as the tool name) -- update any internal references/docstrings that name the old function. No aliases, no back-compat shims, no old-name re-exports -- z-spec has no installed user base to migrate. tests/commands/test_parity.py should need no changes (it reads whatever the registry declares) but must still pass unmodified. Add a CHANGELOG.md entry under ## [Unreleased] (Changed) describing the rename. Commit incrementally -- one commit per logical step (e.g. registry.py, then server.py, then CHANGELOG), each passing make check. Do not accumulate more than 30 minutes of uncommitted changes. make check must be green before every commit.'
+budget:
+    rounds: 2
+    reflection_after_each: true
+current_round: 1
+round_decisions:
+    version: 1
+    entries: []

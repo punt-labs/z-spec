@@ -1,0 +1,31 @@
+mission_id: m-2026-08-29-019
+status: closed
+type: implement
+created_at: "2026-08-29T18:14:04Z"
+updated_at: "2026-08-29T18:17:02Z"
+closed_at: "2026-08-29T18:17:02Z"
+leader: claude
+worker: jms
+evaluator:
+    handle: adt
+    pinned_at: "2026-08-29T18:14:04Z"
+    hash: 253ebc1e9d39042637244632a801fe1c7dd3ab3e8408b345a93acba5aee1f7e0
+inputs: {}
+write_set:
+    - plugin/commands/help.md
+success_criteria:
+    - help.md opens with an unambiguous imperative telling the model to run this as an interactive getting-started flow, not display a static document
+    - 'The primary content is a concrete first-use path: help the user articulate the stateful system/problem they want to model, then walk them through /z-spec:code2model to draft a first spec, /z-spec:check to type-check it, /z-spec:test to model-check it, ending with something the user actually produced and validated, not just read'
+    - Ends with an explicit, concrete call to action inviting the user to describe their own problem right now, rather than leaving them to figure out the next step
+    - Points to the existing notation-lessons Tutorial (lux menu / browse) as the separate path for learning Z notation itself, and to reference/*.md for syntax/ProB-compatibility detail, rather than re-duplicating that material inline
+    - The full command table (all /z-spec:* commands) remains reachable — condensed or as an appendix — so it doesn't regress command discoverability
+    - Keep plugin/commands/help.md as the only file you edit; do not touch help-dev.md, the leader regenerates it via make gen-dev-commands after your commit
+    - Commit incrementally if more than one logical step; make check must pass (lint/markdownlint at minimum) before any commit
+budget:
+    rounds: 2
+    reflection_after_each: true
+current_round: 1
+round_decisions:
+    version: 1
+    entries: []
+context: 'z-spec''s /z-spec:help command is currently 165 lines of pure static reference (a command table, Z syntax cheat sheet, ProB compatibility tips, reference-file pointers) with zero imperative instruction telling the model what to do with it — unlike every other command in the plugin (e.g. doctor.md opens ''Run diagnostic checks... report results in a status table''). Operator (jfreeman) has ruled the fix goes further than adding a directive: /z-spec:help should teach a first-time user how to actually apply the Z specification method to their OWN first problem — a tutorial, not a reference dump. Read the current file at plugin/commands/help.md for the existing content/tone; read plugin/commands/doctor.md and plugin/commands/code2model.md for the plugin''s imperative command-prompt style. Note: /z-spec:browse and the shipped plugin/tutorials/intro/manifest.toml already provide a lesson-by-lesson Z NOTATION tutorial (Given Sets, State Schemas, Operations, etc.) reachable via the lux Tutorial menu entry and the browse command — this redesign is a DIFFERENT, complementary thing: practical first-use guidance for applying the TOOLCHAIN to the user''s own real problem, not re-teaching notation. Do not duplicate the notation tutorial''s content; point to it as the deeper-dive path for learning Z notation itself.'

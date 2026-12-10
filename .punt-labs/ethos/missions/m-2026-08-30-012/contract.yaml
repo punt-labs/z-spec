@@ -1,0 +1,37 @@
+mission_id: m-2026-08-30-012
+status: closed
+type: implement
+created_at: "2026-08-30T03:36:18Z"
+updated_at: "2026-08-30T04:20:34Z"
+closed_at: "2026-08-30T04:20:34Z"
+leader: claude
+worker: rmh
+evaluator:
+    handle: mdm
+    pinned_at: "2026-08-30T03:36:18Z"
+    hash: ef40d0badfbd1d014e269ed88a0bbd9dc7060d8180ed9a681eea8a5b93f1807a
+inputs: {}
+write_set:
+    - src/punt_zspec/server_context.py
+    - src/punt_zspec/server.py
+    - tests/test_server.py
+    - tests/test_server_context.py
+    - .oo-baseline.json
+    - .oo-audit.jsonl
+    - .oo-coupling-baseline.json
+    - .oo-coupling-audit.jsonl
+success_criteria:
+    - 'Three independent local-review passes (type-design-analyzer, code-reviewer, silent-failure-hunter) on commit 1fada5f (the ServerContext extraction) converged on the same real design gap: ServerContext exposes its gate and session collaborators wholesale via plain gate/session properties, and every one of the 11+ call sites in server.py reaches two hops through them (_ctx.gate.guard, _ctx.session.display, _ctx.session.sync()) -- this is the Law-of-Demeter violation this repo''s own oo.md names directly (''a method should talk to its own object... not to the objects that those objects happen to hold''). Fix: replace the gate/session properties with the specific behaviors actually consumed -- a guard method delegating to self._gate.guard (used as a decorator: @_ctx.guard), a display property delegating to self._session.display, and a sync() async method delegating to self._session.sync() (used by the enablement tool to refresh the menu immediately after enable/disable). gate and session stop being public on ServerContext entirely. Update every call site in server.py accordingly.'
+    - 'Restore a lost incident-rationale comment. The pre-extraction server.py had this comment on the _PROJECT_DIR global: ''What the directory-taking tools default to. A "." default meant the cwd, which is that same checkout: /z-spec:enable deposited the guide, wrote the marker, and edited CLAUDE.md inside z-spec''s own repo and reported success while the user''s repo went untouched.'' The move to server_context.py dropped this and left only a generic docstring on project_dir. Restore the incident sentence (on project_dir''s docstring or as a comment on the _project_root assignment in __new__) -- it is the comment that stops this specific regression from being silently reintroduced.'
+    - 'Add tests/test_server_context.py -- ServerContext currently has no direct test file (PY-BS-6/PL-PL-3 require one per source module; every other module under src/punt_zspec/ has one). Cover: project_dir derives correctly from project_root (str() of the same Path, not stored twice); construction order (gate is built before session, since session''s constructor needs gate.is_open); guard delegates to the underlying gate''s guard; display delegates to the underlying session''s display; sync() delegates to the underlying session''s sync(); and lifespan''s success path (syncs then stops) AND its exception-during-yielded-block path (stop() still runs via finally, exception still propagates) -- this last case was flagged as an existing pre-1fada5f coverage gap in tests/test_server.py''s lifespan test, worth closing now since a real test file is being added anyway. Test count must increase, never decrease.'
+    - 'Fix the lifespan wrapper''s docstring in server.py to state its REAL reason, not a polished-sounding partial one. The current docstring says it exists so lifespan stays ''a real function this module owns, rather than a bound method borrowed from an internal singleton'' -- true but incomplete. The actual, verified reason (confirmed by an evaluator scoring both variants): a bare alias lifespan = _ctx.lifespan regresses server.py''s avg_params from 1.87 (committed baseline) to 1.93, so the wrapper is required to avoid a real ratchet regression, not merely stylistic. State both: the avg_params constraint AND the __all__/public-API-shape reason (a bound method exported as a module''s public symbol is a worse API than a plain function). Do not drop the wrapper -- dropping it reintroduces the avg_params regression, confirmed by direct measurement.'
+    - 'Add minimal singleton enforcement to ServerContext.__new__: a ClassVar[bool] guard that raises RuntimeError if a second instance is ever constructed. Both prior reviewers noted this invariant is currently asserted only in prose (the class''s own docstring says ''one per MCP server process'') with nothing in the type enforcing it, and named this exact failure class (duplicate per-session engine instantiation) as the incident this org has already been burned by once (vox''s pre-voxd per-session audio processes, per architecture.md). Cheap, small, proportionate -- do not build a full classic Singleton pattern, just the guard.'
+    - 'Re-verify after these changes: uv run python tools/oo_score.py src/punt_zspec/ --check must show server.py and/or server_context.py with a genuinely IMPROVED metric (not just unchanged) and zero regressions -- run make update-oo and make update-coupling again and commit the refreshed baseline/audit files if the new methods/test file shift any metric. make check must be fully green (lint, type, fuzz+probcli on all examples, all tests including the new file, check-coupling, check-suppressions, check-dev-commands) before every commit, using the bare gates with no waiver flags now that server.py''s real improvement stands on its own -- confirm bare make check-oo (no OO_BASE flag at all) passes, since this branch no longer needs any pass-through.'
+    - Commit incrementally -- one commit per logical step (narrow the interface + update call sites; the new test file; the docstring fix; the singleton guard -- your call how to group these, each must pass make check). Do not accumulate more than 30 minutes of uncommitted changes. No --relax, no --rebaseline anywhere.
+budget:
+    rounds: 2
+    reflection_after_each: true
+current_round: 1
+round_decisions:
+    version: 1
+    entries: []

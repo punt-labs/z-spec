@@ -1,0 +1,112 @@
+results:
+    - mission: m-2026-08-30-002
+      round: 1
+      created_at: "2026-08-30T01:15:40Z"
+      author: rmh
+      verdict: pass
+      confidence: 0.95
+      files_changed:
+        - path: src/punt_zspec/commands/registry.py
+          added: 8
+          removed: 8
+        - path: src/punt_zspec/server.py
+          added: 4
+          removed: 4
+        - path: tests/test_server.py
+          added: 22
+          removed: 22
+        - path: plugin/hooks/suppress-output.sh
+          added: 6
+          removed: 6
+        - path: CHANGELOG.md
+          added: 13
+          removed: 0
+      evidence:
+        - name: uv run pytest tests/commands/test_parity.py tests/test_server.py -v
+          status: pass
+        - name: make check (lint, type, test incl. probcli model-check on all examples/*.tex, check-coupling, check-suppressions, check-dev-commands)
+          status: pass
+        - name: make check-oo OO_BASE="--allow-no-improvement"
+          status: pass
+        - name: shellcheck -x plugin/hooks/suppress-output.sh
+          status: pass
+        - name: npx markdownlint-cli2 CHANGELOG.md
+          status: pass
+      prose: |
+        Completed the re-scoped rename mission across all 5 write-set files, in 4
+        commits (7ac9bec, 68eab74, 5126a66, 9d8bbb8):
+
+        1. registry.py + server.py: inherited the correct round-1 diff (verified
+           unchanged), committed with `--allow-no-improvement` per the leader's
+           ruling -- pure rename, zero AST-shape change, no metric can move.
+        2. tests/test_server.py: every import and call site for the 4 renamed
+           functions updated across the 9 affected test bodies (this was the
+           round-1 blocker -- 9 ImportError, 9 mypy attr-defined errors, now zero
+           of either). Also updated 2 section-header comments and 2 docstrings
+           that named the old function, to avoid leaving fresh staleness in a
+           file I was actively editing. Left pytest test *function names*
+           unchanged (e.g. test_get_report_missing) -- outside the contract's
+           literal scope of "import and call site," not required to fix the
+           failures.
+        3. plugin/hooks/suppress-output.sh: case labels and the one comment
+           renamed to match -- this was a real functional break (silent
+           fallthrough to the generic unhandled-tool panel), not just stale
+           prose.
+        4. CHANGELOG.md: Unreleased -> Changed entry covering all 4 renames plus
+           the hook fix.
+
+        One flag for the evaluator: tools/oo_ratchet diffs HEAD against
+        merge-base(origin/main), not against the immediately-prior commit, so
+        registry.py/server.py stay "touched" for every commit on this branch
+        until it merges. I used --allow-no-improvement on commits 2 and 3 too
+        (neither adds a line to either scored file), with each commit message
+        stating the justification is inherited, not a fresh rename. This is a
+        structural property of the ratchet, not a scope decision I made
+        silently -- flagging it so it's reviewed, not just done.
+
+        git status is clean except two pre-existing, out-of-write-set files
+        (.claude/agents/jms.md, .punt-labs/vox/vox.md) that were already
+        modified before this mission started and are untouched by it.
+    - mission: m-2026-08-30-002
+      round: 2
+      created_at: "2026-08-30T01:45:04Z"
+      author: rmh
+      verdict: pass
+      confidence: 0.98
+      files_changed:
+        - path: tests/test_server.py
+          added: 31
+          removed: 31
+      evidence:
+        - name: grep -rn 'get_report\|show_z_spec\|save_partition_report\|save_audit_report' tests/
+          status: pass
+        - name: uv run pytest tests/test_server.py -v
+          status: pass
+        - name: make check-oo OO_BASE="--allow-no-improvement"
+          status: pass
+      prose: |
+        Gap closed: all 9 test function names in tests/test_server.py that still
+        carried a retired tool name are renamed to match the pattern mdm requested:
+
+          test_get_report_missing/found      -> test_report_missing/found
+          test_show_z_spec_file_not_found    -> test_show_file_not_found
+          test_show_z_spec_displayed         -> test_show_displayed
+          test_show_z_spec_lux_error         -> test_show_lux_error
+          test_save_partition_report_success/invalid_json -> test_partition_success/invalid_json
+          test_save_audit_report_success/invalid_json     -> test_audit_success/invalid_json
+
+        Committed as 2bdf18f, one commit as requested.
+
+        grep -rn 'get_report\|show_z_spec\|save_partition_report\|save_audit_report'
+        tests/ returns zero hits. uv run pytest tests/test_server.py -v: 26/26
+        passed (same tests, new names, no behavior change).
+
+        check-oo still needs --allow-no-improvement: registry.py/server.py remain
+        the only OO-scored files that differ from main (merge-base scoped ratchet),
+        and this commit adds zero lines to either -- same standing justification
+        noted in round 1's result and in the commit 68eab74/2bdf18f messages.
+        Every other gate (lint, mypy/pyright, pytest incl. probcli model-check on
+        all examples/*.tex, coupling, suppressions, dev-commands) passes bare.
+
+        git status: clean except the same two pre-existing, out-of-write-set files
+        from round 1 (.claude/agents/jms.md, .punt-labs/vox/vox.md), untouched.

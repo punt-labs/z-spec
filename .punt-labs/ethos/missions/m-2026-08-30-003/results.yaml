@@ -1,0 +1,66 @@
+results:
+    - mission: m-2026-08-30-003
+      round: 1
+      created_at: "2026-08-30T00:58:13Z"
+      author: jms
+      verdict: pass
+      confidence: 0.95
+      files_changed:
+        - path: plugin/commands/check.md
+          added: 1
+          removed: 1
+        - path: plugin/commands/test.md
+          added: 2
+          removed: 2
+        - path: plugin/commands/partition.md
+          added: 4
+          removed: 4
+        - path: plugin/commands/audit.md
+          added: 4
+          removed: 4
+        - path: plugin/commands/check-dev.md
+          added: 1
+          removed: 1
+        - path: plugin/commands/test-dev.md
+          added: 2
+          removed: 2
+        - path: plugin/commands/partition-dev.md
+          added: 4
+          removed: 4
+        - path: plugin/commands/audit-dev.md
+          added: 4
+          removed: 4
+        - path: src/punt_zspec/assets/enablement-guide.md
+          added: 1
+          removed: 1
+      evidence:
+        - name: grep -rln 'get_report|show_z_spec|save_partition_report|save_audit_report' plugin/commands/ src/punt_zspec/assets/
+          status: pass
+        - name: make check-dev-commands (21 twins in sync)
+          status: pass
+        - name: make check-coupling
+          status: pass
+        - name: make check-suppressions
+          status: pass
+        - name: make lint / make type / make test (499 passed, all examples/*.tex fuzz+probcli clean)
+          status: pass
+      open_questions:
+        - make check-oo currently fails at HEAD, but on server.py/registry.py — files outside this mission's write-set, being edited concurrently by the sibling rename mission. My write-set touches zero Python files, so it cannot affect OO scoring; confirmed by reading tools/oo_ratchet/gitio.py (diff is against the work tree, so any agent's uncommitted .py edits register as 'touched' regardless of which mission made them). Not fixed here — out of scope for a docs-only write-set and not mine to fix.
+        - plugin/hooks/suppress-output.sh (not in this mission's write-set) still maps the 4 old tool names for its display-dispatch logic (lines ~88, 123, 137, 140, 166, 171 at mission start). It appeared to be under concurrent edit by another process during this session (I observed a partial, in-progress diff to it that I did not make). Flagging in case it isn't covered by the sibling rename mission -- it will silently stop recognizing report/show/partition/audit tool names once the rename lands.
+      prose: |
+        Updated the 4 prod skill-prompt files (check.md, test.md, partition.md,
+        audit.md) to reference the new MCP tool names (report, show, partition,
+        audit) in both `allowed-tools:` frontmatter and prose -- replacing
+        get_report, show_z_spec, save_partition_report, save_audit_report.
+        Regenerated the -dev twins with `make gen-dev-commands` and confirmed
+        zero drift with `make check-dev-commands`. Fixed the one stale
+        `show_z_spec` reference in src/punt_zspec/assets/enablement-guide.md.
+        enablement/enable/disable were untouched, per scope.
+
+        Final grep across the write-set (plugin/commands/, src/punt_zspec/assets/)
+        for all 4 old names returns zero hits. Committed in two steps: prod
+        command edits, then the generated -dev twins, both passing
+        check-dev-commands, check-coupling, and check-suppressions. Full
+        `make check` currently cannot go green repo-wide because check-oo fails
+        on the sibling mission's uncommitted Python changes (see open_questions)
+        -- this is unrelated to and unaffected by my docs-only write-set.

@@ -1,0 +1,8 @@
+id: d-2026-08-31-040
+tier: B
+mission: m-2026-08-31-003
+parent_session: 4e20a618-366d-456d-9b0e-be2ba3bdbb60
+agent_type: edt
+created_at: "2026-08-31T12:57:17Z"
+closed_at: "2026-08-31T13:01:49Z"
+verdict: pass

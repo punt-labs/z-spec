@@ -1,0 +1,89 @@
+results:
+    - mission: m-2026-08-30-020
+      round: 1
+      created_at: "2026-08-30T11:59:22Z"
+      author: adb
+      verdict: pass
+      confidence: 0.9
+      files_changed:
+        - path: install.sh
+          added: 160
+          removed: 6
+      evidence:
+        - name: shellcheck -x install.sh
+          status: pass
+        - name: sh -n install.sh (POSIX syntax check)
+          status: pass
+        - name: make lint (markdownlint + ruff + shellcheck, byte-identical to lint.yml)
+          status: pass
+        - name: 'end-to-end: install_fuzz() not-found path, PATH scrubbed of /usr/local/bin, verbatim function extracted from install.sh'
+          status: pass
+        - name: kpsewhich fuzz.sty before texmf fix (expected miss against --prefix=$HOME/.local alone)
+          status: pass
+        - name: kpsewhich fuzz.sty after texmf fix (TEXMFHOME copy + mktexlsr, no sudo)
+          status: pass
+        - name: 'installed fuzz binary answers -bogusflag probe (Usage: fuzz banner, exit 2)'
+          status: pass
+        - name: scratch build dir removed by EXIT trap after verified-good install
+          status: pass
+        - name: 'end-to-end: install_fuzz() already-installed skip path, verbatim function extracted from install.sh post-fix'
+          status: pass
+      prose: |
+        z-spec-5te: install_fuzz() added to install.sh, mirroring install_probcli()'s
+        subshell-scoped, fail-closed shape. Skips if a working fuzz already resolves
+        (verified via the -bogusflag usage-banner probe, not a nonexistent -version
+        flag); otherwise clones a pinned commit of Spivoxity/fuzz into a mktemp
+        scratch dir, builds with gcc/bison/flex/gawk (checked explicitly for the
+        three the Makefile invokes by literal name with no autoconf detection: git,
+        gcc, bison, flex), and installs with `./configure --prefix="$HOME/.local"` +
+        `make install` -- zero sudo anywhere, confirmed by inspecting the generated
+        Makefile's resolved bindir/datadir before installing.
+
+        fuzz.sty and the Metafont sources land under
+        $HOME/.local/share/texmf/tex/latex (a --prefix-derived path) which is
+        NOT on kpsewhich's default search path -- verified empirically both ways:
+        `kpsewhich fuzz.sty` misses against that install alone, and succeeds once
+        the same two file groups are additionally copied into
+        `kpsewhich -var-value TEXMFHOME` and `mktexlsr` is run on that tree (also
+        no sudo). The scratch clone is removed via an EXIT trap on every path,
+        success or failure.
+
+        Found and fixed one real bug during verification, not by inspection: the
+        "already installed" skip-check used `EXISTING_OUT="$(cmd)" || EXISTING_OUT=""`,
+        which overwrites the just-captured usage banner with an empty string on
+        fuzz's expected nonzero exit -- so the skip path could never fire and every
+        run would have rebuilt from source even when fuzz already worked. Fixed to
+        the `|| true` idiom already used correctly a few lines further down in the
+        same function, for the post-install probe. Caught only because I extracted
+        the exact function text into a standalone harness and ran both branches
+        (not-found and already-installed) against a PATH scrubbed of the sandbox's
+        pre-baked /usr/local/bin/fuzz -- code inspection alone had missed it, and
+        my first full run never exercised the skip branch since it started from a
+        clean state.
+
+        Updated the HAVE_FUZZ/FUZZ_STATUS "absent" warning to point at the
+        automatic build having failed rather than the removed "fuzz must be built
+        from source" framing; the FUZZ_SETUP_HINT manual-fallback pointers are
+        unchanged since they remain the correct fallback for a genuine failure
+        (missing build tools, no network).
+
+        Verification is full end-to-end for the fuzz-specific logic (both branches
+        of install_fuzz() run for real against the real Spivoxity/fuzz repo, real
+        gcc/bison/flex/gawk toolchain, real kpsewhich/mktexlsr, zero sudo used or
+        available in this sandbox) but NOT a run of the complete install.sh top to
+        bottom (uv install, z-spec CLI install, probcli install, marketplace
+        registration, plugin install) -- those steps are unrelated to this
+        mission's write-set and were left untouched and unexercised here. Also
+        unverified: macOS/BSD behavior (this sandbox is Linux only; `mktemp -d`
+        with no template is POSIX-portable and should work identically on BSD
+        mktemp, but I did not test it) and a real curl-piped invocation of the
+        full script end to end.
+
+        One accepted design point worth flagging for the leader: `resolve_fuzz_path()`
+        has no conventional-path fallback (mirroring the actual
+        src/punt_zspec/fuzz.py resolve_fuzz(), per the mission's explicit
+        instruction), so a fresh, working fuzz install is findable by this script's
+        own later HAVE_FUZZ resolution and by the real z-spec CLI only because
+        $HOME/.local/bin is already guaranteed on PATH by the time install_fuzz()
+        runs -- verified by reading Step 4's existing defensive PATH export
+        (install.sh lines ~146-151), not duplicated.
