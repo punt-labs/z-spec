@@ -10,6 +10,7 @@
 .env*.local
 !.env.example
 .envrc.local
+.direnv
 .biff.local
 .claude/settings.local.json
 .claude/settings.local.*
@@ -25,8 +26,23 @@
 .punt-labs/**/local/**
 .punt-labs/**/*.local.*
 .punt-labs/quarry/captures/
+# Ethos mission lock files are per-run runtime churn, never committed.
+# missions/ is NOT blanket-ignored here -- vox's own .gitignore tracks
+# durable mission records (contract.yaml, results.yaml, reflections.yaml,
+# log.jsonl) under .punt-labs/ethos/missions/ by design. The mission-wide
+# .create.lock is covered by the global **/.create.lock below;
+# missions/**/.lock catches a per-mission lock at any nesting depth.
+# ethos owns its sessions/ entry: its storage upgrade removes that line
+# from every repo, so the template does not carry it.
+#
+# The rollout script's dedup exempts .punt-labs/ethos/ specifically
+# (ethos policy is per-repo, not universal -- see
+# gitignore-canonical-rollout.sh) so a repo's own .punt-labs/ethos/* rule
+# survives rollout untouched.
+.punt-labs/ethos/missions/**/.lock
 .punt-labs/vox/ephemeral/
 .punt-labs/vox/vox.local.md
+.punt-labs/lux.md
 
 # --- Claude Code runtime state ---
 .claude/*
@@ -50,9 +66,12 @@
 **/.create.lock
 
 # --- Scratch / temp ---
+# .tmp/ is the repo-local TMPDIR (set via .envrc). We keep the directory but
+# ignore its contents. Do NOT add a bare `*.tmp` pattern here — it would match
+# the `.tmp` directory itself, preventing git from descending, and then the
+# `!.tmp/.gitkeep` negation could not re-include the tracked marker.
 .tmp/*
 !.tmp/.gitkeep
-*.tmp
 CLAUDE.md.tmp
 
 # --- Worktrees ---
@@ -71,16 +90,7 @@ ehthumbs.db
 .idea/
 .vscode/
 .cursor/
-# Deviates from ../.bin/gitignore-canonical.template's bare `.codex/`: git
-# cannot re-include a path once its PARENT DIRECTORY is excluded (gitignore(5)
-# "It is not possible to re-include a file if a parent directory of that file
-# is excluded") — directories pruned by a trailing-slash pattern are never
-# even walked when later `!` patterns are evaluated. `.codex/*` excludes the
-# same runtime state (auth.json, session history, the tmp/ lockfile codex
-# holds while running) one level down instead, which lets the repo-specific
-# section below re-include the committed `.codex/config.toml`. Keep this as
-# `.codex/*`, not bare `.codex/`, or that re-include silently stops working.
-.codex/*
+.codex/
 .accio/
 .claude-flow/
 *.swp
@@ -105,7 +115,6 @@ build/
 .ruff_cache/
 .coverage
 .coverage.*
-/coverage.xml
 htmlcov/
 uv.toml
 
@@ -159,26 +168,19 @@ timeline.xctimeline
 *.toc
 
 # === Repo-specific ===
+# Kept from this repo's earlier canonical block (not in the template).
+*.tmp
+.codex/*
+/coverage.xml
+
 # macOS
-.DS_Store
-._*
 
 # Editor
-*.swp
-*.swo
-*~
 
 # LaTeX build artifacts (for testing)
-*.aux
-*.log
 *.fuzz
-*.synctex.gz
 
 # LaTeX build intermediates (biber, hyperref)
-*.bbl
-*.bcf
-*.blg
-*.run.xml
 
 # PDFs (except deliverables)
 *.pdf
@@ -193,7 +195,6 @@ timeline.xctimeline
 !.mcp.json
 
 # Node.js dependencies
-node_modules/
 
 # .codex/ (excluded one level down, `.codex/*`, in the Editors/IDEs block
 # above — see the comment there for why not a bare `.codex/`) holds codex
@@ -250,7 +251,6 @@ examples/fuzz.sty
 examples/*.mf
 examples/*.out
 examples/*.toc
-*.out
 
 # ...except the captured probcli transcripts. They are test fixtures — the
 # contract the output parser is written against — not build noise.
@@ -258,7 +258,6 @@ examples/*.toc
 
 
 # Temp/config files
-CLAUDE.md.tmp
 Lux_Display.ini
 
 # Z-spec reports (generated artifacts)
@@ -268,15 +267,9 @@ Lux_Display.ini
 *.audit.json
 
 # Python
-__pycache__/
 *.pyc
-.venv/
-*.egg-info/
-dist/
 
 # Coverage artifacts (make coverage)
-.coverage
-htmlcov/
 
 # Scratch/temp directory (TMPDIR set via .envrc)
 
@@ -313,11 +306,8 @@ htmlcov/
 # persists by design — unlinking a lock file races the next writer. The pattern
 # is broad because the lock's name is the host file's, and tools differ on the
 # suffix — .CLAUDE.md.lock and .CLAUDE.md.punt-import.lock both appear.
-.*.lock
 
-uv.toml
 
 # ethos: shared machine-local zone (never track)
 
 # beads runtime state (punt-labs/beads)
-.beads/
