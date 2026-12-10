@@ -135,3 +135,4 @@ change.
 @.punt-labs/ethos/CLAUDE.md
 @.punt-labs/punt/CLAUDE.md
 @.punt-labs/z-spec/CLAUDE.md
+@.punt-labs/vox/CLAUDE.md
