@@ -318,3 +318,6 @@ htmlcov/
 uv.toml
 
 # ethos: shared machine-local zone (never track)
+
+# beads runtime state (punt-labs/beads)
+.beads/
