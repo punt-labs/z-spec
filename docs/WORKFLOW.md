@@ -270,7 +270,7 @@ function pr_loop(unit):
 #   trigger(N)   = the PR open for N = 1; the leader's (N-1)th
 #                  "/agentic_review" comment for N > 1
 #   head(N)      = the PR head commit when trigger(N) happened
-#   qodo_in(N)   = `qodo read pr-review-session findings --pr-url <url>`
+#   qodo_in(N)   = `get-pr-review-findings` (Qodo MCP, the PR URL)
 #                  reports review_session.status "completed" with a
 #                  started_at at or after trigger(N) and a commit_sha that
 #                  is head(N) or a later commit on the branch; or the
@@ -314,9 +314,9 @@ function pr_loop(unit):
 #   answered(f)  = one path per source, never both:
 #                  - a finding with a Qodo id (from the CLI read): its
 #                    attribution_status is closed (implemented, dismissed,
-#                    outdated); close it with `qodo pr-review-session
-#                    mark-implemented` (the explanation names the fix sha)
-#                    or `dismiss` plus the reason and file:line. A ledger
+#                    outdated); close it with the Qodo MCP tool
+#                    `pr-review-mark-implemented` (the explanation names the fix sha)
+#                    or `pr-review-dismiss` plus the reason and file:line. A ledger
 #                    line does not close it, except a reopened one (below).
 #                  - any other finding — Bugbot, a security automation,
 #                    Copilot, a human, the local outage fallback: fixed by a
@@ -546,9 +546,9 @@ function local_review(diff):
     # Local rounds are cheap and bugs die here; the PR gate is kept short.
     for round in 1..5:
         if this is the unit's first full diff or diff is 20 lines or more:
-            reviewers = code_reviewer + silent_failure_hunter + `qodo review`
+            reviewers = code_reviewer + silent_failure_hunter + `start-pre-pr-review`
         else:
-            reviewers = `qodo review`    # a small fix diff
+            reviewers = `start-pre-pr-review`    # a small fix diff
         if diff touches credentials, secrets, or caller text that reaches
                 a file, a log line, or a header:
             reviewers += djb             # whatever the diff's size
@@ -556,7 +556,7 @@ function local_review(diff):
             scope: regressions this diff introduces, and High findings
                 inside it — nothing outside the diff, no Medium or Low on
                 unchanged behaviour
-        run reviewers in parallel        # qodo review from the worktree,
+        run reviewers in parallel        # start-pre-pr-review: the diff inline,
                                          #   against the pushed base
         re-run once any reviewer that did not complete (error, outage)
         if a reviewer still has not completed:
@@ -569,8 +569,9 @@ function local_review(diff):
             return blocked               # the caller stops; see below
         answer each finding: fix it, or dismiss it with the exact finding,
             the specific reason, and file:line
-        close each local Qodo finding through the Qodo CLI
-            (mark-implemented or dismiss, with its local_review_id) —
+        close each local Qodo finding with the Qodo MCP tool
+            pr-review-mark-implemented or pr-review-dismiss (its id
+            and the review's local_review_id) —
             an unclosed one comes back as still_open in every later run
         if no finding was fixed:
             return clean                 # nothing found, or all dismissed
@@ -627,9 +628,9 @@ that has never run.
 
 Full-diff local review is where issues die cheaply. A local round costs
 seconds; a remote review cycle costs minutes to hours. `local_review` (above)
-runs `code-reviewer`, `silent-failure-hunter`, and `qodo review` on the unit's
+runs `code-reviewer`, `silent-failure-hunter`, and Qodo's `start-pre-pr-review` (Qodo MCP) on the unit's
 first full diff and on every fix diff of 20 lines or more; a fix diff under 20
-lines gets `qodo review` alone. `silent-failure-hunter` matters especially
+lines gets Qodo's `start-pre-pr-review` alone. `silent-failure-hunter` matters especially
 here, where a swallowed `fuzz` or `probcli` failure becomes a false
 "type-checked" the user cannot distinguish from a real one. `djb` joins any
 diff that touches credentials, secrets, or caller text that reaches a file, a
@@ -642,7 +643,7 @@ From the second round on, the review is scoped to what the diff changed:
 regressions it introduces and Highs inside it. Without that boundary a
 failure-focused reviewer walks outward into code the diff never touched and
 the rounds do not converge. The three reviewers are not substitutes — in the
-vox pilot each found defects the other two missed. `qodo review` is the
+vox pilot each found defects the other two missed. Qodo's local review is the
 engine that later reviews the PR, so what it finds locally does not come back
 as a PR round.
 
