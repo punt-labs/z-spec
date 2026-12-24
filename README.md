@@ -329,6 +329,23 @@ not of one user, so it should be reviewed in a pull request like other
 repository settings. The `z-spec` CLI works in every directory whether or not
 the repository is enabled.
 
+### Lux menu recovery
+
+In an enabled repository, `z-spec mcp` registers **Z-Spec Tutorial** and
+**Z-Spec Browser** with the Lux hub. If one registration fails temporarily,
+the other entry remains available. The server retries missing entries after
+1.5 seconds, then 3, 6, and so on, up to 60 seconds between attempts.
+
+If a checkout removes `.punt-labs/z-spec/enabled` during a retry, the server
+pauses registration and ignores clicks. An entry already registered with Lux
+can remain visible. Restoring the marker lets the next retry finish on the
+same connection. You don't need to restart MCP or repeat a click to restore
+the menu. Recovery never replays clicks.
+
+Using the MCP `enablement` tool with `action: "disable"` stops the listener
+and cancels pending retries. Use `action: "enable"` to start it again in
+that server. A server started without the marker leaves the listener off.
+
 ### Logs and Usage Data
 
 z-spec writes its diagnostics to `~/.punt-labs/z-spec/logs/z-spec.log`. The

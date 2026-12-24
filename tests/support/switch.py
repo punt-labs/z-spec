@@ -22,6 +22,10 @@ class Switch:
         """Report z-spec as disabled from now on."""
         self._on = False
 
+    def turn_on(self) -> None:
+        """Restore the marker without restarting the subscription."""
+        self._on = True
+
     def is_open(self) -> bool:
         """Return the current setting."""
         return self._on

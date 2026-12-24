@@ -28,7 +28,7 @@ from punt_lux import HubUnavailableError
 from punt_zspec.adapters.lux.outage import ZSpecLegOutage
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Callable, Mapping
 
     from punt_zspec.adapters.lux.click import ZSpecClickRunner
     from punt_zspec.adapters.lux.command_ports import MenuRegistrar
@@ -48,7 +48,7 @@ class ZSpecSubscription:
     """Own z-spec's one hub connection, its two menu entries, and click routing."""
 
     _entries: tuple[MenuEntry, ...]
-    _menu: MenuRegistrar
+    _menu: _MenuRegistration
     _listeners: ListenerSource
     _click: ZSpecClickRunner
     _gate: EnablementCheck
@@ -85,7 +85,7 @@ class ZSpecSubscription:
         """
         self = super().__new__(cls)
         self._entries = entries
-        self._menu = menu
+        self._menu = _MenuRegistration(menu, self._enabled)
         self._listeners = listeners
         self._click = click
         self._gate = gate
@@ -119,20 +119,33 @@ class ZSpecSubscription:
 
     async def _retry_until_stopped(self) -> None:
         """Connect and listen, backing off after each failure, until stopped."""
-        # ``_stopped`` flips via ``stop()`` from another thread mid-``listen``; a
-        # method guard keeps mypy from narrowing it to a constant across the await.
-        while not self._is_stopped():
+        while await self._wait_until_enabled():
             try:
                 await self._connect_and_listen()
             except HubUnavailableError:
-                self._outage.failed("luxd is down", _RETRY_SECONDS)
+                delay = self._outage.failed("luxd is down", _RETRY_SECONDS)
             except Exception:
-                self._outage.failed("the menu leg failed", _RETRY_SECONDS, fault=True)
+                delay = self._outage.failed(
+                    "the menu leg failed", _RETRY_SECONDS, fault=True
+                )
             else:
-                if self._is_stopped():
-                    return
-                self._outage.failed("the listener returned unstopped", _RETRY_SECONDS)
-            await asyncio.sleep(_RETRY_SECONDS)
+                if not self._enabled():
+                    continue
+                delay = self._outage.failed(
+                    "the listener returned unstopped", _RETRY_SECONDS
+                )
+            await asyncio.sleep(delay)
+
+    async def _wait_until_enabled(self) -> bool:
+        """Pause while a checkout hides the marker; only stop ends the run."""
+        delay = _RETRY_SECONDS
+        while not self._stopped:
+            if self._gate.is_open():
+                return True
+            self._outage.close("paused")
+            await asyncio.sleep(delay)
+            delay = min(delay * 2, 60.0)
+        return False
 
     async def _connect_and_listen(self) -> None:
         """Build one fresh listener off-thread and listen until stopped.
@@ -149,23 +162,23 @@ class ZSpecSubscription:
             )
 
         self._listener = await asyncio.to_thread(build_listener)
-        if not self._is_stopped():
-            await self._listener.listen()
+        if self._enabled():
+            try:
+                await self._listener.listen()
+            finally:
+                await self._menu.cancel()
 
     async def on_connect(self) -> None:
         """Re-register both menu entries after every handshake, where z-spec is on.
 
         The marker decides per handshake. A repo turned off while the server ran
         must not have its entries put back on the shared window by the next
-        reconnect, and one turned on gets them at the connect that follows.
+        reconnect. Pending entries resume when the marker returns, even on the
+        same connection.
         A handshake also ends any outage the leg was retrying through.
         """
         self._outage.close("recovered")
-        if not self._gate.is_open():
-            logger.info("z-spec is not enabled here — registering no menu entries")
-            return
-        for entry in self._entries:
-            await self._menu.register(entry.callback_id, entry.title, entry.scene_id)
+        await self._menu.start(self._entries)
 
     @staticmethod
     async def on_event(topic: str, payload: Mapping[str, object]) -> None:
@@ -182,7 +195,7 @@ class ZSpecSubscription:
         if (entry := self._entry_for(callback_id)) is None:
             logger.debug("ignoring Lux callback: reason=unknown_menu_entry")
             return
-        if not self._gate.is_open():
+        if not self._enabled():
             logger.info("ignoring Lux callback: reason=z_spec_disabled")
             return
         await self._click.run(entry)
@@ -196,17 +209,71 @@ class ZSpecSubscription:
         """
         return next((e for e in self._entries if e.callback_id == callback_id), None)
 
-    def _is_stopped(self) -> bool:
-        """Whether ``stop()`` was requested.
-
-        A method, not a bare ``self._stopped`` read, so the run-loop guard does
-        not let the type checker narrow ``_stopped`` to a constant across the
-        ``listen`` await that another thread's ``stop()`` can flip.
-        """
-        return self._stopped
+    def _enabled(self) -> bool:
+        """Recheck both the stop request and the repository marker."""
+        return not self._stopped and self._gate.is_open()
 
     def stop(self) -> None:
         """Ask the receive leg to finish after its current connection closes."""
         self._stopped = True
         if (listener := self._listener) is not None:
             listener.stop()
+
+
+@final
+class _MenuRegistration:
+    """Own one handshake's pending entries and their cancellable retry task."""
+
+    _menu: MenuRegistrar
+    _enabled: Callable[[], bool]
+    _task: asyncio.Task[None] | None
+    __slots__ = ("_enabled", "_menu", "_task")
+
+    def __new__(cls, menu: MenuRegistrar, enabled: Callable[[], bool]) -> Self:
+        self = super().__new__(cls)
+        self._menu = menu
+        self._enabled = enabled
+        self._task = None
+        return self
+
+    async def start(self, entries: tuple[MenuEntry, ...]) -> None:
+        """Attempt both entries before Lux starts lease renewal and dispatch."""
+        await self.cancel()
+        pending = await self._register(entries)
+        if pending:
+            self._task = asyncio.create_task(self._retry(pending))
+
+    async def _register(self, entries: tuple[MenuEntry, ...]) -> tuple[MenuEntry, ...]:
+        """Keep transient failures and entries deferred by a missing marker."""
+        pending: list[MenuEntry] = []
+        for index, entry in enumerate(entries):
+            if not self._enabled():
+                pending.extend(entries[index:])
+                break
+            result = await self._menu.register(
+                entry.callback_id, entry.title, entry.scene_id
+            )
+            if result == "retry":
+                pending.append(entry)
+        return tuple(pending)
+
+    async def _retry(self, pending: tuple[MenuEntry, ...]) -> None:
+        """Retry by callback id without repeating clicks or scene writes."""
+        delay = 1.5
+        # A missing marker pauses writes. Only cancellation by the listener or
+        # a replacement handshake discards the pending registrations.
+        while pending:
+            await asyncio.sleep(delay)
+            try:
+                if self._enabled():
+                    pending = await self._register(pending)
+            except Exception:
+                logger.exception("[lux] menu retry failed; checking enablement again")
+            delay = min(2 * delay, 60.0)
+
+    async def cancel(self) -> None:
+        """Drain this handshake's retries before replacing or leaving the listener."""
+        if (task := self._task) is not None:
+            self._task = None
+            task.cancel()
+            await asyncio.gather(task, return_exceptions=True)

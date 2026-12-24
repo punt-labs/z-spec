@@ -147,7 +147,7 @@
     "avg_params": 2.0,
     "max_complexity": 1.0,
     "avg_complexity": 1.0,
-    "module_size": 22.0,
+    "module_size": 24.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -174,10 +174,10 @@
   },
   "src/punt_zspec/adapters/lux/menu.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 2.0,
-    "max_complexity": 6.0,
-    "avg_complexity": 3.5,
-    "module_size": 41.0,
+    "avg_params": 1.75,
+    "max_complexity": 4.0,
+    "avg_complexity": 2.5,
+    "module_size": 93.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -197,7 +197,7 @@
     "avg_params": 1.33,
     "max_complexity": 6.0,
     "avg_complexity": 3.0,
-    "module_size": 45.0,
+    "module_size": 47.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -246,8 +246,8 @@
     "encapsulation_ratio": 1.0,
     "avg_params": 0.82,
     "max_complexity": 5.0,
-    "avg_complexity": 2.09,
-    "module_size": 110.0,
+    "avg_complexity": 2.24,
+    "module_size": 166.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0

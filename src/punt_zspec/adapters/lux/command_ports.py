@@ -10,7 +10,7 @@ drives from ``on_connect``. ``ClickCommand`` is the one method a menu click runs
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Protocol, runtime_checkable
+from typing import TYPE_CHECKING, Literal, Protocol, runtime_checkable
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -26,8 +26,10 @@ __all__ = ["ClickCommand", "ClickCommandFactory", "ClickOutcome", "MenuRegistrar
 class MenuRegistrar(Protocol):
     """The guarded registration of one menu callback the subscription drives."""
 
-    async def register(self, callback_id: str, label: str, frame_id: str) -> None:
-        """Register the callback — ``frame_id`` is luxd's raise-on-click scene."""
+    async def register(
+        self, callback_id: str, label: str, frame_id: str
+    ) -> Literal["registered", "retry", "refused"]:
+        """Attempt one registration and report whether the subscription should retry."""
         ...
 
 
