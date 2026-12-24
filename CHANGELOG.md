@@ -98,8 +98,9 @@ All notable changes to this project will be documented in this file.
   retrying transient failures. Delays double up to one minute. A failed
   registration leaves other entries usable, and disabling stops retries.
   If a checkout temporarily removes the enablement marker during backoff,
-  the listener waits for its return. Registration logs report each new
-  failure category and recovery once per entry.
+  the listener waits for its return. Pending menu entries resume even if
+  the connection stayed open. Registration logs report each new failure
+  category and recovery once per entry.
 - A saved ProB report with no checks no longer reads as a pass: a report
   file without a `checks` key loads as corrupt, and one with an empty list
   reports `ok: false`. A report file whose top-level JSON is not an object
