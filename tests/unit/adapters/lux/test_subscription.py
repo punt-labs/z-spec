@@ -476,6 +476,44 @@ def test_listener_backoff_caps_and_resets_on_handshake(
     assert delays == [5, 10, 20, 40, 60, 60, 60, 5]
 
 
+def test_marker_restored_during_listener_backoff(monkeypatch: MonkeyPatch) -> None:
+    made: list[_RecordingListener] = []
+    gate = Switch()
+    menu = _RecordingMenu()
+    sub = ZSpecSubscription(
+        _entries([], []),
+        menu,
+        _FailingThenListening(1, made, HubUnavailableError()),
+        _runner(),
+        gate,
+    )
+    delays: list[float] = []
+    sleep = asyncio.sleep
+
+    async def pause(seconds: float) -> None:
+        delays.append(seconds)
+        assert not made
+        if len(delays) == 1:
+            gate.turn_off()
+        if len(delays) == 4:
+            gate.turn_on()
+        await sleep(0)
+
+    async def scenario() -> None:
+        task = asyncio.create_task(sub.run())
+        async with asyncio.timeout(2):
+            while not task.done() and not menu.registered:
+                await sleep(0.001)
+            sub.stop()
+            await task
+
+    monkeypatch.setattr(asyncio, "sleep", pause)
+    asyncio.run(scenario())
+    assert len(made) == 1
+    assert len(menu.registered) == 2
+    assert delays == [5, 5, 10, 20]
+
+
 class _RecoveringMenu:
     def __init__(self) -> None:
         self.calls: list[str] = []

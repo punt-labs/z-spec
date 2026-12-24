@@ -119,9 +119,7 @@ class ZSpecSubscription:
 
     async def _retry_until_stopped(self) -> None:
         """Connect and listen, backing off after each failure, until stopped."""
-        # ``_stopped`` flips via ``stop()`` from another thread mid-``listen``; a
-        # method guard keeps mypy from narrowing it to a constant across the await.
-        while self._enabled():
+        while await self._wait_until_enabled():
             try:
                 await self._connect_and_listen()
             except HubUnavailableError:
@@ -132,11 +130,22 @@ class ZSpecSubscription:
                 )
             else:
                 if not self._enabled():
-                    return
+                    continue
                 delay = self._outage.failed(
                     "the listener returned unstopped", _RETRY_SECONDS
                 )
             await asyncio.sleep(delay)
+
+    async def _wait_until_enabled(self) -> bool:
+        """Pause while a checkout hides the marker; only stop ends the run."""
+        delay = _RETRY_SECONDS
+        while not self._stopped:
+            if self._gate.is_open():
+                return True
+            self._outage.close("paused")
+            await asyncio.sleep(delay)
+            delay = min(delay * 2, 60.0)
+        return False
 
     async def _connect_and_listen(self) -> None:
         """Build one fresh listener off-thread and listen until stopped.

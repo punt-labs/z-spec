@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 from typing import TYPE_CHECKING, Self, final
 
 from punt_lux import HubUnavailableError
@@ -120,3 +121,44 @@ def test_register_swallows_a_raising_client() -> None:
 
     menu = ZSpecMenuRegistrar(_Rest(_Boom))
     assert asyncio.run(menu.register("id", "Label", "scene")) == "retry"
+
+
+def test_registrar_logs_only_changes_and_recovery_per_callback(
+    caplog: LogCaptureFixture,
+) -> None:
+    caplog.set_level(logging.DEBUG, logger=ZSpecMenuRegistrar.__module__)
+    failures = iter(
+        [
+            HubUnavailableError(),
+            HubUnavailableError(),
+            HubUnavailableError(),
+            RuntimeError("fault"),
+            RuntimeError("fault"),
+            ValueError("fault"),
+        ]
+    )
+    client = _FlakyClient(fail_times=2)
+
+    def connect() -> MenuClient:
+        if (fault := next(failures, None)) is not None:
+            raise fault
+        return client
+
+    async def scenario() -> None:
+        menu = ZSpecMenuRegistrar(_Rest(connect))
+        for key in ["A", "A", "B"] + ["A"] * 7 + ["B"]:
+            await menu.register(key, key, "scene")
+
+    asyncio.run(scenario())
+    records = [r for r in caplog.records if r.name == ZSpecMenuRegistrar.__module__]
+    assert [r.levelname for r in records] == [
+        "WARNING",
+        "WARNING",
+        "ERROR",
+        "ERROR",
+        "WARNING",
+        "INFO",
+        "INFO",
+    ]
+    assert sum(r.exc_info is not None for r in records) == 2
+    assert all("recovered" in r.getMessage() for r in records[-2:])

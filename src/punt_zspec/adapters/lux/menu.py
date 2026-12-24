@@ -25,16 +25,43 @@ logger = logging.getLogger(__name__)
 
 
 @final
+class _RegistrationLog:
+    """Track the current failure of each callback across reconnects."""
+
+    _failures: dict[str, str | type[Exception]]
+    __slots__ = ("_failures",)
+
+    def __new__(cls) -> Self:
+        self = super().__new__(cls)
+        self._failures = {}
+        return self
+
+    def changed(self, callback_id: str, cause: str | type[Exception]) -> bool:
+        """Remember only the last failure category for each shipped entry."""
+        if self._failures.get(callback_id) == cause:
+            return False
+        self._failures[callback_id] = cause
+        return True
+
+    def recovered(self, callback_id: str, label: str) -> None:
+        """Report recovery only when a prior registration failed."""
+        if self._failures.pop(callback_id, None) is not None:
+            logger.info("[lux] %r menu registration recovered", label)
+
+
+@final
 class ZSpecMenuRegistrar:
     """Register one menu callback over the REST client, failure-tolerant."""
 
     _source: RestSource
-    __slots__ = ("_source",)
+    _log: _RegistrationLog
+    __slots__ = ("_log", "_source")
 
     def __new__(cls, source: RestSource) -> Self:
         """Inject the source that connects the REST client."""
         self = super().__new__(cls)
         self._source = source
+        self._log = _RegistrationLog()
         return self
 
     async def register(
@@ -52,16 +79,36 @@ class ZSpecMenuRegistrar:
             result = await asyncio.to_thread(
                 client.register_callback, callback_id, label, frame_id
             )
-        except HubUnavailableError:
+        except Exception as exc:
+            self._transport_failure(callback_id, label, exc)
+            return "retry"
+        if isinstance(result, OpError):
+            return self._rejected(callback_id, label, result)
+        self._log.recovered(callback_id, label)
+        return "registered"
+
+    def _transport_failure(self, callback_id: str, label: str, exc: Exception) -> None:
+        """Log a traceback on the first occurrence of each new transport fault."""
+        if not self._log.changed(callback_id, type(exc)):
+            return
+        if isinstance(exc, HubUnavailableError):
             logger.warning("luxd unavailable; retrying %r menu registration", label)
-            return "retry"
-        except Exception:
-            logger.exception("[lux] %r menu registration failed; retrying", label)
-            return "retry"
-        if not isinstance(result, OpError):
-            return "registered"
+        else:
+            logger.error(
+                "[lux] %r menu registration failed; retrying", label, exc_info=exc
+            )
+
+    def _rejected(
+        self, callback_id: str, label: str, result: OpError
+    ) -> Literal["retry", "refused"]:
+        """Report changes once, keeping recurring refusals distinct from recovery."""
+        changed = self._log.changed(callback_id, result.code)
         if result.code in {"invalid_request", "identification_required"}:
-            logger.error("luxd refused %r menu registration: %s", label, result.code)
+            if changed:
+                logger.error(
+                    "luxd refused %r menu registration: %s", label, result.code
+                )
             return "refused"
-        logger.warning("retrying %r menu registration: %s", label, result.code)
+        if changed:
+            logger.warning("retrying %r menu registration: %s", label, result.code)
         return "retry"
