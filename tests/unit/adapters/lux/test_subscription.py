@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import threading
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal, Self, final
 
@@ -19,6 +20,7 @@ from punt_lux import HubUnavailableError
 from punt_lux.operations import Ok, OpError
 from punt_observe.logging import configure_logging
 
+from punt_zspec.adapters.lux import menu as menu_mod
 from punt_zspec.adapters.lux import subscription as subscription_mod
 from punt_zspec.adapters.lux.click import ZSpecClickRunner
 from punt_zspec.adapters.lux.menu import ZSpecMenuRegistrar
@@ -628,6 +630,108 @@ def test_reconnect_and_shutdown_drain_pending_registration(
     monkeypatch.setattr(asyncio, "sleep", pause)
     asyncio.run(scenario())
     assert client.calls == ["z-spec-tutorial", "z-spec-browse"] * 2
+
+
+class _BlockedRegistration:
+    """Hold one Tutorial write inside a worker until after the next handshake."""
+
+    def __init__(self, *, retry: bool) -> None:
+        self.retry = retry
+        self.entered = threading.Event()
+        self.release = threading.Event()
+        self.completed: list[str] = []
+
+    def rest(self) -> Self:
+        return self
+
+    def register_callback(
+        self, callback_id: str, label: str, frame_id: str
+    ) -> Ok | OpError:
+        if callback_id == "z-spec-browse":
+            self.completed.append("browse")
+        elif self.retry:
+            self.retry = False
+            return OpError(code="push_required", reason="no listen leg")
+        elif not self.entered.is_set():
+            self.entered.set()
+            if not self.release.wait(timeout=5):
+                raise TimeoutError("test did not release the original writer")
+            self.completed.append("old")
+        else:
+            self.completed.append("new")
+        return Ok()
+
+
+def test_reconnect_during_inflight_retry(monkeypatch: MonkeyPatch) -> None:
+    _exercise_blocked_registration(monkeypatch, retry=True)
+
+
+def test_timeout_keeps_inflight_writer_exclusive(monkeypatch: MonkeyPatch) -> None:
+    client = _BlockedRegistration(retry=False)
+    registrar = ZSpecMenuRegistrar(client)
+    monkeypatch.setattr(menu_mod, "_REGISTRATION_TIMEOUT", 0.2)
+
+    async def scenario() -> None:
+        try:
+            async with asyncio.timeout(1):
+                assert await registrar.register("id", "old", "scene") == "retry"
+                assert client.entered.is_set()
+                assert await registrar.register("id", "new", "scene") == "retry"
+                assert not client.completed
+        finally:
+            client.release.set()
+        await _until(lambda: bool(client.completed), "original write")
+        assert await registrar.register("id", "new", "scene") == "registered"
+        assert client.completed == ["old", "new"]
+
+    asyncio.run(scenario())
+
+
+def test_stop_and_restart_during_inflight_handshake(monkeypatch: MonkeyPatch) -> None:
+    _exercise_blocked_registration(monkeypatch, retry=False)
+
+
+def _exercise_blocked_registration(monkeypatch: MonkeyPatch, *, retry: bool) -> None:
+    client = _BlockedRegistration(retry=retry)
+    sub = ZSpecSubscription(
+        _entries([], []),
+        ZSpecMenuRegistrar(client),
+        _RecordingListeners([]),
+        _runner(),
+        Switch(),
+    )
+    sleep = asyncio.sleep
+
+    async def pause(seconds: float) -> None:
+        await sleep(0.005)
+
+    async def scenario() -> None:
+        task = asyncio.create_task(sub.run())
+        try:
+            await _until(client.entered.is_set, "blocked registration")
+            if retry:
+                await asyncio.wait_for(sub.on_connect(), timeout=1)
+            else:
+                sub.stop()
+                task.cancel()
+                await asyncio.wait_for(asyncio.gather(task, return_exceptions=True), 1)
+                assert task.cancelled()
+                task = asyncio.create_task(sub.run())
+            await _until(
+                lambda: client.completed.count("browse") == 1 + int(retry),
+                "successor Browse registration",
+            )
+            assert "new" not in client.completed
+            client.release.set()
+            await _until(lambda: "new" in client.completed, "successor Tutorial")
+            assert client.completed[-2:] == ["old", "new"]
+        finally:
+            client.release.set()
+            sub.stop()
+            await asyncio.wait_for(task, timeout=1)
+
+    monkeypatch.setattr(asyncio, "sleep", pause)
+    asyncio.run(scenario())
 
 
 def test_an_outage_that_recovers_warns_once_and_summarizes_once(

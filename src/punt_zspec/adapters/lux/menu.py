@@ -11,17 +11,27 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import threading
 from typing import TYPE_CHECKING, Literal, Self, final
 
 from punt_lux import HubUnavailableError
 from punt_lux.operations import OpError
 
 if TYPE_CHECKING:
+    from punt_lux.operations import Ok
+
     from punt_zspec.adapters.lux.ports import RestSource
 
 __all__ = ["ZSpecMenuRegistrar"]
 
 logger = logging.getLogger(__name__)
+
+
+_REGISTRATION_TIMEOUT = 5.0
+
+
+class _RegistrationBusyError(Exception):
+    """A cancelled handshake still has a REST write in flight for this id."""
 
 
 @final
@@ -55,13 +65,15 @@ class ZSpecMenuRegistrar:
 
     _source: RestSource
     _log: _RegistrationLog
-    __slots__ = ("_log", "_source")
+    _writers: dict[str, threading.Lock]
+    __slots__ = ("_log", "_source", "_writers")
 
     def __new__(cls, source: RestSource) -> Self:
         """Inject the source that connects the REST client."""
         self = super().__new__(cls)
         self._source = source
         self._log = _RegistrationLog()
+        self._writers = {}
         return self
 
     async def register(
@@ -74,14 +86,29 @@ class ZSpecMenuRegistrar:
         The subscription schedules transient retries outside the handshake. An
         invalid request or identity challenge needs a change before trying again.
         """
+        writer = self._writers.setdefault(callback_id, threading.Lock())
+        cancelled = threading.Event()
+
+        def write() -> Ok | OpError:
+            # Only the worker knows when a cancelled await's REST call finishes.
+            if not writer.acquire(blocking=False):
+                raise _RegistrationBusyError
+            try:
+                if cancelled.is_set():
+                    raise asyncio.CancelledError
+                return client.register_callback(callback_id, label, frame_id)
+            finally:
+                writer.release()
+
         try:
-            client = await asyncio.to_thread(self._source.rest)
-            result = await asyncio.to_thread(
-                client.register_callback, callback_id, label, frame_id
-            )
+            async with asyncio.timeout(_REGISTRATION_TIMEOUT):
+                client = await asyncio.to_thread(self._source.rest)
+                result = await asyncio.to_thread(write)
         except Exception as exc:
             self._transport_failure(callback_id, label, exc)
             return "retry"
+        finally:
+            cancelled.set()
         if isinstance(result, OpError):
             return self._rejected(callback_id, label, result)
         self._log.recovered(callback_id, label)
@@ -91,7 +118,9 @@ class ZSpecMenuRegistrar:
         """Log a traceback on the first occurrence of each new transport fault."""
         if not self._log.changed(callback_id, type(exc)):
             return
-        if isinstance(exc, HubUnavailableError):
+        if isinstance(exc, _RegistrationBusyError):
+            logger.warning("prior %r menu registration still running; retrying", label)
+        elif isinstance(exc, HubUnavailableError):
             logger.warning("luxd unavailable; retrying %r menu registration", label)
         else:
             logger.error(
