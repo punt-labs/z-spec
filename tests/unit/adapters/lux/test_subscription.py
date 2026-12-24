@@ -13,13 +13,15 @@ from __future__ import annotations
 import asyncio
 import logging
 from pathlib import Path
-from typing import TYPE_CHECKING, Self, final
+from typing import TYPE_CHECKING, Literal, Self, final
 
 from punt_lux import HubUnavailableError
+from punt_lux.operations import Ok, OpError
 from punt_observe.logging import configure_logging
 
 from punt_zspec.adapters.lux import subscription as subscription_mod
 from punt_zspec.adapters.lux.click import ZSpecClickRunner
+from punt_zspec.adapters.lux.menu import ZSpecMenuRegistrar
 from punt_zspec.adapters.lux.subscription import ZSpecSubscription
 from punt_zspec.commands.picker import PickerResult
 from punt_zspec.commands.result import CommandResult
@@ -58,8 +60,11 @@ class _RecordingMenu:
     def __init__(self) -> None:
         self.registered: list[tuple[str, str, str]] = []
 
-    async def register(self, callback_id: str, label: str, frame_id: str) -> None:
+    async def register(
+        self, callback_id: str, label: str, frame_id: str
+    ) -> Literal["registered"]:
         self.registered.append((callback_id, label, frame_id))
+        return "registered"
 
 
 class _UnusedListeners:
@@ -453,6 +458,140 @@ def _leg_records(caplog: LogCaptureFixture) -> list[tuple[int, str]]:
     return [(r.levelno, r.getMessage()) for r in caplog.records if r.name == _LOGGER]
 
 
+def test_listener_backoff_caps_and_resets_on_handshake(
+    monkeypatch: MonkeyPatch,
+) -> None:
+    delays: list[float] = []
+    sub = _outage_subscription(_FailingThenListening(20, [], HubUnavailableError()))
+
+    async def pause(seconds: float) -> None:
+        delays.append(seconds)
+        if len(delays) == 7:
+            await sub.on_connect()
+        if len(delays) == 8:
+            sub.stop()
+
+    monkeypatch.setattr(asyncio, "sleep", pause)
+    asyncio.run(sub.run())
+    assert delays == [5, 10, 20, 40, 60, 60, 60, 5]
+
+
+class _RecoveringMenu:
+    def __init__(self) -> None:
+        self.calls: list[str] = []
+
+    def rest(self) -> Self:
+        return self
+
+    def register_callback(
+        self, callback_id: str, label: str, frame_id: str
+    ) -> Ok | OpError:
+        self.calls.append(callback_id)
+        if callback_id == "z-spec-tutorial" and self.calls.count(callback_id) <= 9:
+            return OpError(code="push_required", reason="no listen leg")
+        return Ok()
+
+
+def test_menu_recovers_without_blocking_other_entries_or_clicks(
+    monkeypatch: MonkeyPatch, caplog: LogCaptureFixture
+) -> None:
+    client = _RecoveringMenu()
+    delays: list[float] = []
+    clicks: list[tuple[Path, str]] = []
+    sub = ZSpecSubscription(
+        _entries([], clicks),
+        ZSpecMenuRegistrar(client),
+        _UnusedListeners(),
+        _runner(),
+        Switch(),
+    )
+    sleep = asyncio.sleep
+
+    async def pause(seconds: float) -> None:
+        delays.append(seconds)
+        await sleep(0)
+
+    async def scenario() -> None:
+        await sub.on_connect()
+        await sub.on_callback("z-spec-browse")
+        async with asyncio.timeout(1):
+            while len(client.calls) < 11:
+                await sleep(0.001)
+
+    monkeypatch.setattr(asyncio, "sleep", pause)
+    asyncio.run(scenario())
+    assert (
+        client.calls == ["z-spec-tutorial", "z-spec-browse"] + ["z-spec-tutorial"] * 9
+    )
+    assert delays == [1.5, 3, 6, 12, 24, 48, 60, 60, 60]
+    assert clicks == [(_PROJECT, "z-spec-browse")]
+    assert "push_required" in caplog.text
+
+
+def test_disable_during_menu_backoff_prevents_retry(monkeypatch: MonkeyPatch) -> None:
+    client = _RecoveringMenu()
+    switch = Switch()
+    sub = ZSpecSubscription(
+        _entries([], []),
+        ZSpecMenuRegistrar(client),
+        _UnusedListeners(),
+        _runner(),
+        switch,
+    )
+    paused = asyncio.Event()
+
+    async def disable(seconds: float) -> None:
+        switch.turn_off()
+        paused.set()
+
+    async def scenario() -> None:
+        await sub.on_connect()
+        await asyncio.wait_for(paused.wait(), timeout=2)
+        await sub.on_connect()
+
+    monkeypatch.setattr(asyncio, "sleep", disable)
+    asyncio.run(scenario())
+    assert client.calls == ["z-spec-tutorial", "z-spec-browse"]
+
+
+def test_reconnect_and_shutdown_drain_pending_registration(
+    monkeypatch: MonkeyPatch,
+) -> None:
+    client = _RecoveringMenu()
+    sub = ZSpecSubscription(
+        _entries([], []),
+        ZSpecMenuRegistrar(client),
+        _RecordingListeners([]),
+        _runner(),
+        Switch(),
+    )
+    paused = asyncio.Event()
+    cancelled: list[float] = []
+
+    async def pause(seconds: float) -> None:
+        paused.set()
+        try:
+            await asyncio.Event().wait()
+        finally:
+            cancelled.append(seconds)
+
+    async def scenario() -> None:
+        task = asyncio.create_task(sub.run())
+        await asyncio.wait_for(paused.wait(), timeout=2)
+        paused.clear()
+        await sub.on_connect()
+        await asyncio.wait_for(paused.wait(), timeout=2)
+        assert cancelled == [1.5]
+        task.cancel()
+        await asyncio.gather(task, return_exceptions=True)
+        assert task.cancelled()
+        assert cancelled == [1.5, 1.5]
+
+    monkeypatch.setattr(asyncio, "sleep", pause)
+    asyncio.run(scenario())
+    assert client.calls == ["z-spec-tutorial", "z-spec-browse"] * 2
+
+
 def test_an_outage_that_recovers_warns_once_and_summarizes_once(
     monkeypatch: MonkeyPatch, caplog: LogCaptureFixture
 ) -> None:
@@ -478,7 +617,7 @@ def test_an_outage_that_recovers_warns_once_and_summarizes_once(
 
     records = _leg_records(caplog)
     assert [m for lvl, m in records if lvl >= logging.WARNING] == [
-        "[lux] luxd is down; retrying the z-spec menu leg every 0.0s "
+        "[lux] luxd is down; retrying the z-spec menu leg in 0.0s "
         "(repeats logged at DEBUG)"
     ]
     assert sum(1 for lvl, _ in records if lvl == logging.DEBUG) == 3

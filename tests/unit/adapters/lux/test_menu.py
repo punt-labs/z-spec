@@ -8,17 +8,14 @@ from typing import TYPE_CHECKING, Self, final
 from punt_lux import HubUnavailableError
 from punt_lux.operations import Ok, OpError
 
-import punt_zspec.adapters.lux.menu as menu
 from punt_zspec.adapters.lux.menu import ZSpecMenuRegistrar
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from pytest import MonkeyPatch
+    from pytest import LogCaptureFixture
 
     from punt_zspec.adapters.lux.ports import MenuClient
-
-_TEST_CAP = 3
 
 
 @final
@@ -81,36 +78,28 @@ def test_register_calls_register_callback_with_the_id_label_and_frame_id() -> No
     assert client.calls == [("z-spec-tutorial", "Label", "z-spec-tutorial")]
 
 
-def test_register_retries_a_transient_rejection_then_succeeds(
-    monkeypatch: MonkeyPatch,
-) -> None:
-    # Collapse the backoff so the retry runs instantly (setattr by string name keeps
-    # the module constant private to production code).
-    monkeypatch.setattr(menu, "_RETRY_BACKOFF_SECONDS", 0.0)
+def test_register_reports_transient_rejections_then_success() -> None:
     client = _FlakyClient(fail_times=2)
-
-    asyncio.run(
-        ZSpecMenuRegistrar(_Rest(lambda: client)).register("id", "Label", "scene")
-    )
+    menu = ZSpecMenuRegistrar(_Rest(lambda: client))
+    outcomes = [asyncio.run(menu.register("id", "Label", "scene")) for _ in range(3)]
+    assert outcomes == ["retry", "retry", "registered"]
 
     # Two refusals, then Ok — three calls total, then it stops (idempotent by id).
     assert client.calls == [("id", "Label", "scene")] * 3
 
 
-def test_register_gives_up_after_the_cap_without_raising(
-    monkeypatch: MonkeyPatch,
+def test_register_reports_identity_challenge_without_retry(
+    caplog: LogCaptureFixture,
 ) -> None:
-    monkeypatch.setattr(menu, "_RETRY_BACKOFF_SECONDS", 0.0)
-    monkeypatch.setattr(menu, "_MAX_ATTEMPTS", _TEST_CAP)
-    client = _RecordingClient(OpError(code="rejected", reason="no listen leg"))
+    client = _RecordingClient(OpError.identification_required("identify first"))
 
-    # Every attempt is refused: it retries to the cap, logs, and returns — never
-    # raising, so the receive leg survives a persistent rejection.
-    asyncio.run(
+    outcome = asyncio.run(
         ZSpecMenuRegistrar(_Rest(lambda: client)).register("id", "Label", "scene")
     )
 
-    assert client.calls == [("id", "Label", "scene")] * _TEST_CAP
+    assert outcome == "refused"
+    assert "identification_required" in caplog.text
+    assert client.calls == [("id", "Label", "scene")]
 
 
 def test_register_swallows_a_down_luxd() -> None:
@@ -118,7 +107,8 @@ def test_register_swallows_a_down_luxd() -> None:
         raise HubUnavailableError("luxd down")
 
     # Must return cleanly — a missing menu never crashes the daemon.
-    asyncio.run(ZSpecMenuRegistrar(_Rest(connect)).register("id", "Label", "scene"))
+    menu = ZSpecMenuRegistrar(_Rest(connect))
+    assert asyncio.run(menu.register("id", "Label", "scene")) == "retry"
 
 
 def test_register_swallows_a_raising_client() -> None:
@@ -128,4 +118,5 @@ def test_register_swallows_a_raising_client() -> None:
         ) -> Ok | OpError:
             raise RuntimeError("transport blew up")
 
-    asyncio.run(ZSpecMenuRegistrar(_Rest(_Boom)).register("id", "Label", "scene"))
+    menu = ZSpecMenuRegistrar(_Rest(_Boom))
+    assert asyncio.run(menu.register("id", "Label", "scene")) == "retry"

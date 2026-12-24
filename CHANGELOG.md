@@ -94,6 +94,9 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- While z-spec is enabled, the Lux listener and missing menu entries keep
+  retrying transient failures. Delays double up to one minute. A failed
+  registration leaves other entries usable, and disabling stops retries.
 - A saved ProB report with no checks no longer reads as a pass: a report
   file without a `checks` key loads as corrupt, and one with an empty list
   reports `ok: false`. A report file whose top-level JSON is not an object

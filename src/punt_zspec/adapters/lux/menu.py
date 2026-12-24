@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from typing import TYPE_CHECKING, Self, final
+from typing import TYPE_CHECKING, Literal, Self, final
 
 from punt_lux import HubUnavailableError
 from punt_lux.operations import OpError
@@ -22,13 +22,6 @@ if TYPE_CHECKING:
 __all__ = ["ZSpecMenuRegistrar"]
 
 logger = logging.getLogger(__name__)
-
-# on_connect registers when the listen leg is live and linkable, so the happy path
-# succeeds on the first attempt. The bounded retry is best-effort defense-in-depth
-# against a transient registration refusal — NOT the contract. register_callback is
-# idempotent by callback_id, so a retry never double-registers.
-_MAX_ATTEMPTS = 4
-_RETRY_BACKOFF_SECONDS = 1.5
 
 
 @final
@@ -44,35 +37,31 @@ class ZSpecMenuRegistrar:
         self._source = source
         return self
 
-    async def register(self, callback_id: str, label: str, frame_id: str) -> None:
-        """Register the ``label`` menu entry off-thread, dropping any lux failure.
+    async def register(
+        self, callback_id: str, label: str, frame_id: str
+    ) -> Literal["registered", "retry", "refused"]:
+        """Attempt one idempotent registration off-thread under the session identity.
 
         ``frame_id`` is the entry's scene, which luxd raises on click (DES-088).
 
-        A best-effort REST I/O boundary (PY-EH-6): a down luxd logs a warning; any
-        other transport fault is logged with its traceback and swallowed. An
-        ``OpError`` refusal is retried a bounded number of times with a short backoff
-        — defense-in-depth against a transient failure — then logged and dropped.
-        Nothing is raised, so a failed registration can never escape into the receive
-        leg's guarded restart and turn a missing menu into a dropped connection.
+        The subscription schedules transient retries outside the handshake. An
+        invalid request or identity challenge needs a change before trying again.
         """
-        for attempt in range(1, _MAX_ATTEMPTS + 1):
-            try:
-                client = await asyncio.to_thread(self._source.rest)
-                result = await asyncio.to_thread(
-                    client.register_callback, callback_id, label, frame_id
-                )
-            except HubUnavailableError:
-                logger.warning("luxd unavailable; %r menu entry not registered", label)
-                return
-            except Exception:
-                logger.exception("[lux] %r menu registration failed", label)
-                return
-            if not isinstance(result, OpError):
-                return
-            if attempt < _MAX_ATTEMPTS:
-                await asyncio.sleep(_RETRY_BACKOFF_SECONDS)
-                continue
-            logger.error(
-                "luxd rejected the %r menu registration: %s", label, result.reason
+        try:
+            client = await asyncio.to_thread(self._source.rest)
+            result = await asyncio.to_thread(
+                client.register_callback, callback_id, label, frame_id
             )
+        except HubUnavailableError:
+            logger.warning("luxd unavailable; retrying %r menu registration", label)
+            return "retry"
+        except Exception:
+            logger.exception("[lux] %r menu registration failed; retrying", label)
+            return "retry"
+        if not isinstance(result, OpError):
+            return "registered"
+        if result.code in {"invalid_request", "identification_required"}:
+            logger.error("luxd refused %r menu registration: %s", label, result.code)
+            return "refused"
+        logger.warning("retrying %r menu registration: %s", label, result.code)
+        return "retry"

@@ -1,6 +1,6 @@
 """``ZSpecLegOutage`` — one Lux receive-leg outage, logged once, not per retry.
 
-A luxd that stays down makes the receive leg retry every few seconds for as long
+A luxd that stays down makes the receive leg retry with capped backoff for as long
 as the outage lasts. Logging each attempt at WARNING buries the one actionable
 fact under noise, so the outage opens with one WARNING, repeats go to DEBUG,
 and its end is one INFO summary naming the outcome and how many attempts
@@ -33,29 +33,30 @@ class ZSpecLegOutage:
         self._faulted = False
         return self
 
-    def failed(self, why: str, retry_seconds: float, *, fault: bool = False) -> None:
+    def failed(self, why: str, initial: float, *, fault: bool = False) -> float:
         """Report one failed attempt: loudly if it opens the outage, else at DEBUG.
 
         Args:
             why: What went wrong, in fixed words safe to log.
-            retry_seconds: How long the leg waits before its next attempt.
+            initial: First wait in seconds; double until the one-minute cap.
             fault: The failure is an unexpected exception, logged at ERROR with
                 its traceback the first time one occurs in this outage, even
                 when a WARNING already opened it.
         """
+        retry_seconds = min(initial * (1 << min(self._failures, 6)), 60.0)
         self._failures += 1
         first_fault = fault and not self._faulted
         self._faulted = self._faulted or fault
         if self._failures == 1 or first_fault:
             logger.log(
                 logging.ERROR if fault else logging.WARNING,
-                "[lux] %s; retrying the z-spec menu leg every %.1fs "
+                "[lux] %s; retrying the z-spec menu leg in %.1fs "
                 "(repeats logged at DEBUG)",
                 why,
                 retry_seconds,
                 exc_info=fault,
             )
-            return
+            return retry_seconds
         logger.debug(
             "[lux] %s (attempt %d); reconnecting the z-spec menu leg in %.1fs",
             why,
@@ -63,6 +64,7 @@ class ZSpecLegOutage:
             retry_seconds,
             exc_info=fault,
         )
+        return retry_seconds
 
     def close(self, outcome: str) -> None:
         """Summarize an open outage once with its ``outcome``, then forget it."""
