@@ -20,8 +20,7 @@ from punt_lux import HubUnavailableError
 from punt_lux.operations import Ok, OpError
 from punt_observe.logging import configure_logging
 
-from punt_zspec.adapters.lux import menu as menu_mod
-from punt_zspec.adapters.lux import subscription as subscription_mod
+from punt_zspec.adapters.lux import menu as menu_mod, subscription as subscription_mod
 from punt_zspec.adapters.lux.click import ZSpecClickRunner
 from punt_zspec.adapters.lux.menu import ZSpecMenuRegistrar
 from punt_zspec.adapters.lux.subscription import ZSpecSubscription
