@@ -173,7 +173,8 @@ class ZSpecSubscription:
 
         The marker decides per handshake. A repo turned off while the server ran
         must not have its entries put back on the shared window by the next
-        reconnect, and one turned on gets them at the connect that follows.
+        reconnect. Pending entries resume when the marker returns, even on the
+        same connection.
         A handshake also ends any outage the leg was retrying through.
         """
         self._outage.close("recovered")
@@ -243,11 +244,12 @@ class _MenuRegistration:
             self._task = asyncio.create_task(self._retry(pending))
 
     async def _register(self, entries: tuple[MenuEntry, ...]) -> tuple[MenuEntry, ...]:
-        """Try each authorized entry once; keep only transient failures."""
+        """Keep transient failures and entries deferred by a missing marker."""
         pending: list[MenuEntry] = []
-        for entry in entries:
+        for index, entry in enumerate(entries):
             if not self._enabled():
-                return ()
+                pending.extend(entries[index:])
+                break
             result = await self._menu.register(
                 entry.callback_id, entry.title, entry.scene_id
             )
@@ -258,10 +260,13 @@ class _MenuRegistration:
     async def _retry(self, pending: tuple[MenuEntry, ...]) -> None:
         """Retry by callback id without repeating clicks or scene writes."""
         delay = 1.5
-        while pending and self._enabled():
+        # A missing marker pauses writes. Only cancellation by the listener or
+        # a replacement handshake discards the pending registrations.
+        while pending:
             await asyncio.sleep(delay)
             try:
-                pending = await self._register(pending)
+                if self._enabled():
+                    pending = await self._register(pending)
             except Exception:
                 logger.exception("[lux] menu retry failed; checking enablement again")
             delay = min(2 * delay, 60.0)

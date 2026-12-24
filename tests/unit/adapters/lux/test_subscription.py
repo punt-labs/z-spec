@@ -582,6 +582,7 @@ def test_disable_during_menu_backoff_prevents_retry(monkeypatch: MonkeyPatch) ->
     async def disable(seconds: float) -> None:
         switch.turn_off()
         paused.set()
+        await asyncio.Event().wait()
 
     async def scenario() -> None:
         await sub.on_connect()
@@ -591,6 +592,57 @@ def test_disable_during_menu_backoff_prevents_retry(monkeypatch: MonkeyPatch) ->
     monkeypatch.setattr(asyncio, "sleep", disable)
     asyncio.run(scenario())
     assert client.calls == ["z-spec-tutorial", "z-spec-browse"]
+
+
+def test_marker_restored_during_menu_retry(monkeypatch: MonkeyPatch) -> None:
+    _restore_menu(monkeypatch, between_entries=False)
+
+
+def test_marker_restored_between_menu_entries(monkeypatch: MonkeyPatch) -> None:
+    _restore_menu(monkeypatch, between_entries=True)
+
+
+def _restore_menu(monkeypatch: MonkeyPatch, *, between_entries: bool) -> None:
+    switch = Switch()
+    calls: list[str] = []
+    delays: list[float] = []
+    recovered = asyncio.Event()
+    sleep = asyncio.sleep
+
+    class _Menu:
+        async def register(
+            self, callback_id: str, label: str, frame_id: str
+        ) -> Literal["retry", "registered"]:
+            assert switch.is_open()
+            calls.append(callback_id)
+            if len(calls) == 1:
+                if between_entries:
+                    switch.turn_off()
+                return "retry"
+            if len(calls) == 3:
+                recovered.set()
+            return "registered"
+
+    async def pause(seconds: float) -> None:
+        delays.append(seconds)
+        if len(delays) == 1:
+            switch.turn_off()
+        if len(delays) == 3:
+            switch.turn_on()
+        await sleep(0)
+
+    async def scenario() -> None:
+        sub = ZSpecSubscription(
+            _entries([], []), _Menu(), _UnusedListeners(), _runner(), switch
+        )
+        await sub.on_connect()
+        await asyncio.wait_for(recovered.wait(), timeout=1)
+
+    monkeypatch.setattr(asyncio, "sleep", pause)
+    asyncio.run(scenario())
+    assert delays == [1.5, 3, 6]
+    assert calls.count("z-spec-tutorial") == 2
+    assert calls.count("z-spec-browse") == 1
 
 
 def test_reconnect_and_shutdown_drain_pending_registration(
