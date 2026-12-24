@@ -147,7 +147,7 @@
     "avg_params": 2.0,
     "max_complexity": 1.0,
     "avg_complexity": 1.0,
-    "module_size": 22.0,
+    "module_size": 24.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -175,9 +175,9 @@
   "src/punt_zspec/adapters/lux/menu.py": {
     "encapsulation_ratio": 1.0,
     "avg_params": 2.0,
-    "max_complexity": 6.0,
-    "avg_complexity": 3.5,
-    "module_size": 41.0,
+    "max_complexity": 5.0,
+    "avg_complexity": 3.0,
+    "module_size": 39.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -197,7 +197,7 @@
     "avg_params": 1.33,
     "max_complexity": 6.0,
     "avg_complexity": 3.0,
-    "module_size": 45.0,
+    "module_size": 47.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -244,10 +244,10 @@
   },
   "src/punt_zspec/adapters/lux/subscription.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 0.82,
+    "avg_params": 0.88,
     "max_complexity": 5.0,
-    "avg_complexity": 2.09,
-    "module_size": 110.0,
+    "avg_complexity": 2.19,
+    "module_size": 155.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
