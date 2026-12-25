@@ -30,8 +30,8 @@ probcli (the ProB command-line tool), and fuzz (built from source), then the
 Claude Code plugin, and finally runs `z-spec doctor`. If `claude` or `git` is
 not installed, the plugin step is skipped and the CLI is still installed.
 
-To install the CLI only — for agents other than Claude Code (Codex, Cursor, a
-plain terminal) or where policy blocks plugin installation — pass
+To install the CLI without the Claude Code plugin — for a plain terminal,
+Cursor, or environments where policy blocks plugin installation — pass
 `--no-plugin` through the pipe with `sh -s --`:
 
 ```bash
@@ -398,8 +398,8 @@ commands. Claude does the writing — generating a spec from a codebase
 counter-example — and calls the MCP tools to type-check, model-check, and show
 results in Lux. See [Quick Start](#quick-start).
 
-**2. CLI and MCP server without the plugin.** For other agents — Codex, Cursor,
-or Claude Code where policy blocks plugins — install with `--no-plugin`. The
+**2. CLI and MCP server without the plugin.** For Cursor, other agents, or
+Claude Code where policy blocks plugins, install with `--no-plugin`. The
 `z-spec` CLI and its MCP server (`z-spec mcp`) provide every check and report.
 The CLI does not include an LLM: the agent writes the partition or audit report
 itself and passes it to the CLI, which validates and saves it:
