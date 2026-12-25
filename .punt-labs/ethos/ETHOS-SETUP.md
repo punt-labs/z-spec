@@ -14,7 +14,9 @@ on demand, close it when done.
    - **"No global content"**: run `ethos seed` first (below).
    - **"No identity resolved"**: run `ethos setup` (below).
 
-Seed, enable and setup below can be re-run to refresh integration/content.
+Run `ethos enable --refresh` to update the personal guide, or
+`ethos enable --scope project --refresh` for shared guides and Claude agent
+definitions. Plain enable leaves existing guides unchanged.
 Older storage layouts need no step here: ethos upgrades them itself.
 
 ## `ethos seed` — populate global starter content (once per machine)
@@ -33,21 +35,26 @@ versions may ship additional starter content.
 
 ## `ethos enable` — turn ethos on in the current repo
 
-Deposits the vendored agent guide and its manifest, writes the enabled
-marker, adds `@.punt-labs/ethos/CLAUDE.md` to the repo's top-level
-`CLAUDE.md` (so agent sessions in this repo auto-load daily-use ethos
-guidance), and chains the audit-seal and trailer git hooks.
+By default, deposits an ignored personal guide and marker, adds its
+import to `CLAUDE.local.md`, and grants Ethos permissions in
+`.claude/settings.local.json`. Use project scope to share enablement and
+chain the audit-seal and trailer Git hooks.
 
 ```bash
 ethos enable
+# Or, for shared integration:
+ethos enable --scope project
 ```
 
 After enable, restart Claude Code once so SessionStart fires with the new
-hook configuration. `ethos disable` reverses this: it removes the import
-line, deletes the marker, and unchains the git hooks. It is non-destructive:
-the guide, config and audit data stay on disk. It refuses while a sibling
-worktree is still enabled, because the git hooks are shared; `ethos disable
---force` unchains anyway.
+hook configuration. Disable with the same scope, or use plain
+`ethos disable` to turn Ethos off personally without changing a shared
+configuration. Guides, config, and audit data stay on disk. Project
+disable protects Git hooks used by another enabled worktree unless
+`--force` is supplied. Use `ethos status` to check the effective state.
+Personal disable writes the local `disabled` marker even where no shared
+marker exists, so an older repo's legacy `.gitignore` block is not converted;
+a later project enable leaves this checkout off until a personal `ethos enable`.
 
 ## `ethos setup` — populate this repo's identities + team
 
@@ -125,12 +132,15 @@ when something changed:
 
 `ethos: upgraded storage (N items; see ~/.punt-labs/ethos/logs/ethos.log)`
 
-No command is needed, and none exists. A busy lock defers the upgrade to the
+No command is needed; `ethos doctor` finishes a large conversion in one run.
+A busy lock defers the upgrade to the
 next run. Losses are logged, never fatal.
 
 Shared identities, contracts, results, corrections, provenance and ADRs,
 private credentials, configuration, global data and agent-owned files are never
-moved or deleted. Ethos performs no Git staging or commit; review tracked
+moved or deleted. Ethos makes no commit. It stages one thing: it removes
+tracked machine-local files (the local zone, obsolete trace) from the index and
+leaves them on disk. Review tracked
 changes and commit normally. Reconnect long-lived MCP servers after installing
 a new binary so they run it.
 
@@ -170,8 +180,19 @@ DOES add the `@`-import so daily-use guidance auto-injects.
 
 ## Troubleshooting for the agent
 
-- **`ethos doctor` reports "hook missing"** → the storage upgrade
-  reinstalls the audit-seal and trailer git hooks on the next ethos run.
+- **`ethos doctor` FAILs or WARNs "Audit seal hook", "Audit trailer
+  hook", "Seal hook currency" or "Trailer hook currency"** → run
+  `ethos enable --scope project` in the affected checkout to install or
+  refresh the shared audit-seal and trailer hook sections, then rerun
+  `ethos doctor` to confirm all four checks PASS. Do not wait for an
+  automatic repair: SessionStart and the automatic storage upgrade fix a
+  stale or missing section only in a project-enabled repo whose hooks sit
+  in its private hooks directory. They leave alone a hook in a shared or
+  tracked `core.hooksPath` and a hook symlinked into the work tree; only
+  `ethos enable --scope project` rewrites those. Nothing rewrites a
+  malformed or non-shell hook: a person must repair the hook file (or
+  convert it to shell), then run `ethos enable --scope project` and
+  rerun `ethos doctor`. Personal `ethos enable` installs no Git hooks.
 - **`ethos doctor` reports "stale binary version"** → the binary on PATH
   is older than the plugin. Ask the human to run `make install` from a
   shell (agent sessions cannot overwrite their own running binary on
@@ -187,5 +208,8 @@ DOES add the `@`-import so daily-use guidance auto-injects.
 - **Regen removes files** → it doesn't. Ethos generation adds/updates but
   never deletes. To remove a stale `.claude/agents/*.md`, first remove
   the identity from every team's roster, then `git rm` the file.
-- **Uninstall** → `ethos disable` in each repo, then `ethos uninstall`
-  (or `ethos uninstall --purge` to also remove `~/.punt-labs/ethos/`).
+- **Uninstall** → to remove shared Git hook sections, run
+  `ethos disable --scope project` in the affected repos before running
+  `ethos uninstall` (or `ethos uninstall --purge` to also remove
+  `~/.punt-labs/ethos/`). Updated hooks warn but do not block Git when
+  the Ethos binary is missing.
