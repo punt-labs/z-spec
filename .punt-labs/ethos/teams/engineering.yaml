@@ -1,0 +1,55 @@
+name: engineering
+members:
+  - identity: jfreeman
+    role: ceo
+  - identity: claude
+    role: coo
+  - identity: adb
+    role: infra-engineer
+  - identity: adt
+    role: pm-grounding
+  - identity: dna
+    role: ux-cognitive
+  - identity: edt
+    role: ux-designer
+  - identity: gvr
+    role: python-language-design
+  - identity: jms
+    role: z-specialist
+  - identity: jra
+    role: b-specialist
+  - identity: mdm
+    role: cli-specialist
+  - identity: rmh
+    role: python-specialist
+collaborations:
+  - from: coo
+    to: ceo
+    type: reports_to
+  - from: infra-engineer
+    to: coo
+    type: reports_to
+  - from: pm-grounding
+    to: coo
+    type: reports_to
+  - from: ux-cognitive
+    to: coo
+    type: reports_to
+  - from: ux-designer
+    to: coo
+    type: reports_to
+  - from: python-language-design
+    to: coo
+    type: reports_to
+  - from: z-specialist
+    to: coo
+    type: reports_to
+  - from: b-specialist
+    to: coo
+    type: reports_to
+  - from: cli-specialist
+    to: coo
+    type: reports_to
+  - from: python-specialist
+    to: coo
+    type: reports_to
