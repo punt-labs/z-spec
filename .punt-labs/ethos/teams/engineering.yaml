@@ -1,4 +1,6 @@
 name: engineering
+repositories:
+  - punt-labs/z-spec
 members:
   - identity: jfreeman
     role: ceo
