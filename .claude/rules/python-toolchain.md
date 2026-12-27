@@ -7,8 +7,6 @@ paths:
 
 # Toolchain Standards
 
-**Updated:** 2026-12-01
-
 ## PL-TC-1: Package Manager
 
 **Statement**: Use `uv` for all package management — virtual environments, dependency
@@ -80,8 +78,8 @@ typeCheckingMode = "strict"
 ## PL-TC-4: Test Framework
 
 **Statement**: Use `pytest` for all testing. Configuration in `pyproject.toml`
-under `[tool.pytest.ini_options]`. Tests live in `tests/`; see
-[PL-TT-8](python-testing.md#pl-tt-8-lay-out-tests-by-kind) for layout by kind.
+under `[tool.pytest.ini_options]`. Tests live in `tests/` mirroring source
+structure.
 
 **Criterion**:
 
