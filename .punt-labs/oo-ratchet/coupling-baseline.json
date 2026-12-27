@@ -7,7 +7,7 @@
     "avg_lcom": 0.0
   },
   "src/punt_zspec/__main__.py": {
-    "efferent_coupling": 3.0,
+    "efferent_coupling": 4.0,
     "public_names": 16.0,
     "circular_imports": 0.0,
     "max_lcom": 0.0,
@@ -45,15 +45,15 @@
     "efferent_coupling": 2.0,
     "public_names": 2.0,
     "circular_imports": 0.0,
-    "max_lcom": 0.381,
-    "avg_lcom": 0.191
+    "max_lcom": 0.048,
+    "avg_lcom": 0.024
   },
   "src/punt_zspec/adapters/host/claude_settings.py": {
     "efferent_coupling": 1.0,
     "public_names": 3.0,
     "circular_imports": 0.0,
-    "max_lcom": 0.464,
-    "avg_lcom": 0.464
+    "max_lcom": 0.0,
+    "avg_lcom": 0.0
   },
   "src/punt_zspec/adapters/lux/__init__.py": {
     "efferent_coupling": 1.0,
@@ -164,15 +164,15 @@
     "efferent_coupling": 5.0,
     "public_names": 1.0,
     "circular_imports": 0.0,
-    "max_lcom": 0.533,
-    "avg_lcom": 0.267
+    "max_lcom": 0.267,
+    "avg_lcom": 0.134
   },
   "src/punt_zspec/adapters/lux/subscription.py": {
     "efferent_coupling": 1.0,
     "public_names": 1.0,
     "circular_imports": 0.0,
-    "max_lcom": 0.467,
-    "avg_lcom": 0.433
+    "max_lcom": 0.2,
+    "avg_lcom": 0.155
   },
   "src/punt_zspec/adapters/lux/tutorial.py": {
     "efferent_coupling": 0.0,
@@ -199,8 +199,8 @@
     "efferent_coupling": 2.0,
     "public_names": 6.0,
     "circular_imports": 0.0,
-    "max_lcom": 0.467,
-    "avg_lcom": 0.433
+    "max_lcom": 0.133,
+    "avg_lcom": 0.067
   },
   "src/punt_zspec/adapters/tools/__init__.py": {
     "efferent_coupling": 0.0,
@@ -234,8 +234,8 @@
     "efferent_coupling": 3.0,
     "public_names": 1.0,
     "circular_imports": 0.0,
-    "max_lcom": 0.324,
-    "avg_lcom": 0.324
+    "max_lcom": 0.0,
+    "avg_lcom": 0.0
   },
   "src/punt_zspec/adapters/tools/report.py": {
     "efferent_coupling": 6.0,
@@ -318,8 +318,8 @@
     "efferent_coupling": 2.0,
     "public_names": 3.0,
     "circular_imports": 0.0,
-    "max_lcom": 0.444,
-    "avg_lcom": 0.148
+    "max_lcom": 0.222,
+    "avg_lcom": 0.074
   },
   "src/punt_zspec/commands/enablement_check.py": {
     "efferent_coupling": 0.0,
@@ -553,7 +553,7 @@
     "avg_lcom": 0.0
   },
   "src/punt_zspec/server.py": {
-    "efferent_coupling": 6.0,
+    "efferent_coupling": 7.0,
     "public_names": 2.0,
     "circular_imports": 0.0,
     "max_lcom": 0.0,
