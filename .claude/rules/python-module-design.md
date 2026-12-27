@@ -102,6 +102,6 @@ exists in a package but is never imported by any sibling or the
 
 **Tooling**:
 
-- LLM review: cross-reference `oo_coupling.py --threshold` output with
+- LLM review: cross-reference `oo-ratchet coupling show --per-file` output with
   the package module list
-- Future: orphan detection in `oo_coupling.py`
+- Future: orphan detection in `oo-ratchet coupling`
