@@ -268,31 +268,42 @@ exporter belong to `punt-observe`; switching to OTLP export is
 
 `../punt-kit/standards/python.md` states the OO/coupling/suppression ratchet's
 staging discipline: `make check-oo` passes only if no metric regressed on a
-touched file and at least one metric improved, and `.punt-labs/oo-ratchet/oo-baseline.json` is
-never hand-edited; a structural refactor uses `oo-ratchet oo rebaseline --file FILE --reason TEXT`. This
+touched file and, when a touched file misses a target, at least one metric
+improved, and `.punt-labs/oo-ratchet/oo-baseline.json` is never hand-edited; a structural refactor uses `oo-ratchet oo rebaseline --file FILE --reason TEXT`. This
 section adds the operational nuance the standard states tersely and this repo
 has needed spelled out in practice.
 
-**"No metric improved" means do a good deed, not a rebaseline.** When
-`check-oo` reports that a change grew or churned code without paying anything
-down — an unavoidable regression from, say, a genuine one-line feature
-addition — the correct response is a **genuine improvement** elsewhere:
-extract a god-method, split an oversized module, collapse a conditional
-forest, in a touched file or in unrelated nearby debt. Find the nearest
-candidate with `radon cc -s -n C -o SCORE src/punt_zspec/`. **Never** reach
-for a blanket `oo rebaseline` to escape the gate — a scoped `oo rebaseline --file` for a
-structural refactor is not a substitute for the paydown; even a large
-feature commit must leave at least one metric genuinely better.
+**"No metric improved" means do a good deed, not a rebaseline.** `check-oo`
+asks for an improvement only when a touched file misses one of the eight
+targets; a change whose touched files all meet them passes without one. When
+it does report that nothing improved, the correct response is a **genuine
+improvement**: move a decision out of a branch-heavy function, give a long
+signature a value object, or delete code nothing uses, in a touched file or
+in nearby debt. `oo-ratchet goal show src/punt_zspec/` lists the nearest
+candidates, largest first. **Never** reach for a blanket `oo rebaseline` to
+escape the gate — a scoped `oo rebaseline --file` for a structural refactor is
+not a substitute for the paydown; even a large feature commit must leave at
+least one metric genuinely better when a touched file misses a target.
 
 **Scoped rebaseline, not blanket rebaseline.** When a rebaseline is
 genuinely warranted (a structural refactor that must grow some metric to
-carry real feature substance), scope it: touch only the specific
-`file`+`metric` entries in `.punt-labs/oo-ratchet/oo-baseline.json` that must grow, each with a
-one-line comment justifying why the growth is unavoidable, and leave every
-metric that *did* improve at its old baseline value so it still registers as
-an improvement. A rebaseline that records all growth — improvements
-included — and retires no debt is a blanket rebaseline, and it is the exact
-negotiation this section forbids. When in doubt, ask before rebaselining.
+carry real feature substance), scope it to the files that must grow:
+`oo-ratchet oo rebaseline --file FILE --reason TEXT`, once for each file, with
+a reason that says why the growth is unavoidable. The reason goes into the
+audit file; the baseline is never edited by hand. A rebaseline without
+`--file` that records the growth of a code change and retires no debt is a
+blanket rebaseline, and it is the exact negotiation this section forbids.
+When in doubt, ask before rebaselining.
+
+**An upgrade of the ratchet is the one full reset.** A new `punt-oo-ratchet`
+release can score the same source differently: a metric added, removed or
+counted another way. The baselines then no longer describe the code, and the
+gate reports unchanged files as regressed. The upgrade commit pins the new
+version and runs `oo-ratchet oo rebaseline --reason TEXT` and
+`oo-ratchet coupling rebaseline --reason TEXT` over the whole package, with
+the version in the reason. That commit changes no source file under `src/`,
+so there is no code change for the reset to excuse. A reset in a commit that
+also changes source is a blanket rebaseline.
 
 **Never game the metric.** Do not "improve" a size or complexity score by
 stripping comments, docstrings, or blank lines — that satisfies the number
