@@ -31,7 +31,7 @@ budget:
     reflection_after_each: true
 current_round: 2
 context: |-
-    Work in the worktree /home/jfreeman/Coding/punt-labs/z-spec/.worktrees/cache-probcli
+    Work in the worktree <repo>/.worktrees/cache-probcli
     on branch ci/cache-probcli (already fast-forwarded to origin/main c094e2f).
 
     Bead z-spec-v1g: every CI leg downloads ProB.{linux64.tar.gz,macos.zip}

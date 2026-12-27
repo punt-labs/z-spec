@@ -17,8 +17,8 @@ write_set:
     - install.sh
     - tests/
 success_criteria:
-    - Every pin mutant in rmh's harness /home/jfreeman/Coding/punt-labs/z-spec/.tmp/rmh-eval-v1g-r2/mutate_pin.py is KILLED (wf-a, wf-b, wf-c, wf-e1, wf-e2, wf self-compare, sh-a, sh-c2, sh placeholder-keeps-archive), the control passes, and every mutant killed in round 2 stays killed. Report the per-mutant result table
-    - 'Every mutant in pr-test-analyzer''s harness /home/jfreeman/Coding/punt-labs/z-spec/.tmp/mutscripts/mutate.py is KILLED: workflow slip-guard deleted, install.sh reject_unsafe_archive_paths neutered, shasum fallback switched to SHA-1, missing-hasher branch continuing, swapped flag values between workflow curl flags, PROB_VERSION moved from job env into a step env, install.sh exact-version check deleted, placeholder-path rm -f deleted, cache-hit missing-file check deleted. Report the per-mutant result table'
+    - Every pin mutant in rmh's harness <repo>/.tmp/rmh-eval-v1g-r2/mutate_pin.py is KILLED (wf-a, wf-b, wf-c, wf-e1, wf-e2, wf self-compare, sh-a, sh-c2, sh placeholder-keeps-archive), the control passes, and every mutant killed in round 2 stays killed. Report the per-mutant result table
+    - 'Every mutant in pr-test-analyzer''s harness <repo>/.tmp/mutscripts/mutate.py is KILLED: workflow slip-guard deleted, install.sh reject_unsafe_archive_paths neutered, shasum fallback switched to SHA-1, missing-hasher branch continuing, swapped flag values between workflow curl flags, PROB_VERSION moved from job env into a step env, install.sh exact-version check deleted, placeholder-path rm -f deleted, cache-hit missing-file check deleted. Report the per-mutant result table'
     - 'Behavioural workflow test: the specs ''Install probcli'' run: block is extracted from test.yml and executed under bash -e offline with RUNNER_TEMP, CACHE_HIT, GITHUB_ENV and logging stubs for curl/tar/unzip/file/shasum as needed. Cases: cache hit with tampered archive (exit!=0, FATAL names cache key and gh cache delete, tar/unzip never called); cache miss serving tampered archive (same); shipped placeholder pin (exit!=0, ''no verified SHA-256 pin''); cache hit with missing file (exit!=0); matching pin + safe archive (exit 0, PROBCLI= written to GITHUB_ENV); archive containing a ../ member with a matching pin (exit!=0, refusing message, nothing written outside the extract dir)'
     - 'Structural: specs job has no continue-on-error anywhere; PROB_VERSION and both pins are defined at job-env indentation before steps:, exactly once; workflow/install.sh curl flags compared as flag->value pairs, not a sorted token bag'
     - 'install.sh tests: logging tar/unzip stubs prove zero listing/extraction calls on mismatch and placeholder runs; the shipped placeholder value itself is run against a served archive (exit!=0, no probcli, archive removed), accepting either ''no verified SHA-256 pin'' or ''SHA-256 mismatch'' so it stays valid once real pins land; placeholder branch asserts archive removed; slip guard test with a correctly pinned archive containing a ../ member; restricted-PATH tests for sha256sum-absent (shasum fallback installs on a matching pin) and both-absent (nonzero, ''neither sha256sum nor shasum'' message, no curl fetch); a probcli fixture reporting the wrong version fails and the success line names the pinned version; per-parameter expected message in test_non_hash_pin_fails_closed'
@@ -40,16 +40,16 @@ context: |-
     code-reviewer) and make check passes on 574409b; the gap is test coverage
     plus a short list of diagnostics/security refinements.
 
-    Work in the worktree /home/jfreeman/Coding/punt-labs/z-spec/.worktrees/cache-probcli
+    Work in the worktree <repo>/.worktrees/cache-probcli
     on branch ci/cache-probcli (HEAD 574409b).
 
     Mutation harnesses written by the reviewers (use them; do not edit them,
     copy and port if their anchors no longer match after your changes, and
     say so):
-      - rmh: /home/jfreeman/Coding/punt-labs/z-spec/.tmp/rmh-eval-v1g-r2/
+      - rmh: <repo>/.tmp/rmh-eval-v1g-r2/
         (mutate_pin.py, run_step.py, shipped_placeholder.py)
-      - pr-test-analyzer: /home/jfreeman/Coding/punt-labs/z-spec/.tmp/mutscripts/mutate.py
-      - round-1 port: /home/jfreeman/Coding/punt-labs/z-spec/.tmp/v1g-r2/mutate_r2.py
+      - pr-test-analyzer: <repo>/.tmp/mutscripts/mutate.py
+      - round-1 port: <repo>/.tmp/v1g-r2/mutate_r2.py
 
     The ProB host stups.hhu-hosting.de remains down; pins stay
     PLACEHOLDER-unverified-awaiting-download-from-prob-host. The PR will not

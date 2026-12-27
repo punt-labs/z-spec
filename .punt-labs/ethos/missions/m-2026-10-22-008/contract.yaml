@@ -47,7 +47,7 @@ round_decisions:
     entries: []
 context: |-
     Final local-review fix round for bead z-spec-v1g, after m-2026-10-22-006
-    (closed failed: budget exhausted) and m-2026-10-22-007 (closed pass: all
+    (closed failed: budget exhausted) and m-2026-10-22-007 (closed pass: [redacted-secret]
     contract criteria met per evaluator rmh). Production code is correct and
     fails closed everywhere; djb has signed off on the integrity design.
 
