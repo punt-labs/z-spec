@@ -78,4 +78,4 @@ legitimately have high fan-in; implementation modules should not.
 **Tooling**:
 
 - LLM review: check import graph for high fan-in implementation modules
-- Future: afferent coupling metric in `oo_coupling.py`
+- Future: afferent coupling metric in `oo-ratchet coupling`

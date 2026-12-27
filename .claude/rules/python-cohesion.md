@@ -50,7 +50,7 @@ class has multiple responsibilities and should be decomposed.
 **Tooling**:
 
 - LLM review: examine LCOM > 0.5 classes and identify disjoint clusters
-- Future: automated cluster detection in `oo_coupling.py`
+- Future: automated cluster detection in `oo-ratchet coupling`
 
 ## PL-CO-3: Module Cohesion
 
