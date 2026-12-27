@@ -5,9 +5,12 @@ paths:
 
 # Object-Oriented Design Requirements
 
+**Updated:** 2026-12-25
+
 These rules close the gap between "code that passes style checks" and "code
-that is actually object-oriented." They prevent procedural codebases that
-technically satisfy all other rules.
+that is actually object-oriented." They work in both directions: state with
+behavior belongs in a class (PY-OO-1, PY-OO-5), and code without state does
+not need one (PY-OO-7).
 
 ## PY-OO-1: Domain Entities Must Be Classes
 
@@ -29,39 +32,45 @@ a class together.
 
 **Tooling**:
 
-- Heuristic: `grep -c "^def " module.py` vs `grep -c "class " module.py` —
-  ratio > 5:1 in a domain module is a red flag
+- `oo-ratchet design list <src>` — `feature-envy` and `data-clump` name the
+  functions and the shared data
 - AST check: functions with 4+ parameters of the same TypedDict type → flag
 - LLM review: "Could these functions be methods on a class?"
 
 ## PY-OO-2: Module Size and Cohesion Limits
 
-**Statement**: A single module should contain at most 2-3 closely related
-classes (e.g., a class and its iterator, or a base class and its immediate
-subclasses). A module exceeding 300 lines likely violates SRP and should be
-split.
+**Statement**: A module holds one concept: the classes and functions that change
+together. Cohesion decides what goes in it, not a count of classes. A module
+over 400 code lines probably holds more than one concept and should be reviewed for
+a split.
+
+**A class with one user belongs in its user's module.** When a class is alone in
+its module and only one other module uses it, move it there, unless the merged
+module would exceed the size or complexity limit or the class crosses a layer.
+Splitting it out costs every reader a second file and every change a second
+edit.
+
+**There is no limit on classes per module.** A closed family (a set of related
+errors, message types, or states) reads best in one file. Never create a module
+to stay under a class count.
 
 **Exception**: Standalone scripts with `if __name__ == "__main__":` (CLI tools,
-one-off utilities) may exceed 300 lines if all classes in the module collaborate
-directly and the module has no external consumers. The threshold targets library
-modules where SRP and importability matter, not self-contained programs.
+one-off utilities) may exceed 400 code lines if everything in the module
+collaborates directly and the module has no external consumers.
 
 **Criterion**:
 
-- Pass: each module has 1-3 classes; module < 300 lines; all classes in the
-  module collaborate directly
-- Pass (exception): standalone script > 300 lines with `__main__` guard, ≤ 3
-  collaborating classes, no external importers
-- Fail: module has 5+ unrelated classes; module > 500 lines; classes in the
-  module don't reference each other
+- Pass: one concept per module; module <= 400 code lines; its classes and functions
+  collaborate or form one family
+- Fail: a module over 500 lines; unrelated classes in one module; a module that
+  exists only to hold one class for one user
 
 **Tooling**:
 
-- `wc -l module.py` — flag if > 300
-- AST check: count `ClassDef` nodes per module — flag if > 3
-- Grep: classes in module that don't reference each other → split candidates
-- Exception check: `grep -l "if __name__" module.py` — standalone scripts get
-  relaxed threshold of 500 lines
+- `oo-ratchet oo show --per-file <src>` — `module_size`
+- `oo-ratchet design list <src>` — `misplaced-class`, `split-cohesion`
+- `git log --oneline -- a.py b.py` — two files that nearly always change in the
+  same commit are one module
 
 ## PY-OO-3: Function Parameter Count Limit
 
@@ -163,124 +172,131 @@ must actively identify these conditions:
 - LLM review with explicit checklist: "For each class, does any trigger apply?"
 - This cannot be automated — it requires domain understanding
 
-## PY-OO-7: No Fake OO — Helpers in the Same Module as a Class Are Missing Methods
+## PY-OO-7: A Class Earns Its Place; So Does a Function
 
-**Statement**: A module that defines a class AND a cluster of module-level
-helper functions is procedural code wearing OO clothing. If a helper function
-shares vocabulary or parameters with the class — operates on its types, builds
-its instances, formats its errors — it is almost certainly a missing method on
-the class.
+**Statement**: Use a class when there is state to keep together with its
+behavior. Use a module function when there is not. Both mistakes are fake OO: a
+method left outside its class, and a function wrapped in one.
 
-**The smell**: `oo_score.py` flags it numerically as `method_ratio < 0.8` and
-`class_to_func_ratio < 0.5`. This rule names the design pattern those metrics
-detect so an author can recognize and prevent it instead of catching it after
-the fact.
+**A class earns its place** when at least one of these is true:
 
-**Trigger conditions** — any one of these is the smell:
+1. A caller keeps the instance and calls it more than once.
+2. Its methods change its fields, or a class attribute it owns.
+3. It validates a value once so that no other code has to. An identifier or an
+   amount that cannot be constructed wrong is a class, however small.
+4. It is one of several implementations of an interface a caller depends on, or
+   it is passed as a value.
+5. It is a value type: a frozen dataclass, an enum, an exception.
 
-1. **The helper takes the class as a parameter.** `def _build_circle(d:
-   Mapping[str, object]) -> CircleCmd: ...` should be `CircleCmd.from_wire`.
-2. **The helper takes the same context tuple the class takes.** Five free
-   functions that all start with `(kind: str, field: str, index: int)` →
-   bundle into a `Context` value class with those as methods (PY-OO-3 +
-   PY-OO-5).
-3. **The helper returns the class.** Anything producing instances of `X` is
-   either a constructor (move into `X.__new__` or a classmethod), a factory
-   pattern (PY-DP-2), or a parser (`X.from_wire`).
-4. **The helper operates on the class's fields.** `def merge_colors(a: Color,
-   b: Color) -> Color: ...` should be `Color.merged_with(self, other) -> Color`.
+**Otherwise write a function.** These are functions written as classes:
 
-**Rationale**: Default Python — what an agent or first-draft author produces —
-emits free functions next to dataclasses because the LLM training corpus has
-seen procedural Python ten times more than OO Python. The fact that a class
-exists in the module is not enough; the methods of the class have to actually
-own the operations. Otherwise the class is a glorified C struct and the module
-is a pile of functions that happen to share a file.
+- `Name(a, b).run(c)` at every call site, with no instance kept. Write
+  `run_name(a, b, c)`.
+- A class of static methods with no state. Write module functions; the module is
+  already the namespace.
+- A class that wraps one value and only forwards to it. Use the value.
 
-**The legitimate exceptions** — module-level helpers ARE appropriate when:
+**A function belongs on a class** when at least one of these is true:
 
-- The function is genuinely standalone — same input/output, no shared vocabulary
-  with any class in the module. Example: a `hash_bytes(b: bytes) -> str` utility
-  in a crypto module.
-- The function predates any class it touches in the import order (a class can't
-  call a method on itself before its body executes; some module-init helpers
-  qualify).
-- The module is explicitly a "primitives" module — a small toolkit of stateless
-  utilities used across many classes elsewhere (e.g., `text_utils.py` with
-  `slugify`, `truncate_middle`). The Single Responsibility Principle (PY-IC-6)
-  is satisfied because there are no classes in the module that the functions
-  *should* belong to.
+1. It reads three or more fields of an instance it is given. Move it to that
+   class (`Color.merged_with`, not `merge_colors(a, b)`).
+2. It is an alternative constructor for a class in the same module. Make it a
+   `@classmethod` (PY-CC-5).
+3. It is one of several functions that all take the same group of values. Give
+   the group a class and make them methods (PY-OO-3).
 
-**Examples — bad**:
+A function that does none of these is fine beside a class. Sharing a file, a
+word in its name, or one primitive argument with a class is not a reason to
+move it.
+
+**Examples**:
 
 ```python
-# draw_wire.py — fake OO
-def coerce_number(raw: object) -> float | None:    # ← orbits Thickness/Radius/Rounding
-    ...
+# Bad: a function written as a class. No state survives the call.
+class SessionIdGuard:
+    __slots__ = ("_where",)
 
-def object_sequence(raw: object) -> tuple[object, ...] | None:   # ← orbits Point2/PolylineCmd
-    ...
+    def __new__(cls, where: str) -> Self: ...
+    def require(self, value: object) -> str: ...
 
-@dataclass(frozen=True, slots=True)
-class WireContext:                                  # ← real class, only 4 methods
-    kind: str
-    index: int | None
-    def field_error(self, ...): ...
-    def require_field(self, ...): ...
-    ...
+
+session = SessionIdGuard("stop").require(raw)
+
+
+# Good
+def require_session_id(value: object, where: str) -> str: ...
+
+
+session = require_session_id(raw, "stop")
 ```
 
-The two free functions take the same kinds of values WireContext operates on.
-They should be methods.
-
-**Examples — good**:
-
 ```python
-# draw_wire.py — methods on the class that owns the vocabulary
-@dataclass(frozen=True, slots=True)
-class WireContext:
-    _prefix: str
-
-    @classmethod
-    def for_indexed(cls, kind: str, index: int) -> Self: ...
-    def require_number(self, raw: object, field: str) -> float: ...
-    def require_sequence(self, raw: object, field: str) -> tuple[object, ...]: ...
-    def require_string(self, raw: object, field: str) -> str: ...
-    def require_field(self, d: Mapping[str, object], field: str) -> object: ...
-    def field_error(self, field: str, expected: str, value: object) -> ValueError: ...
+# Bad: behavior outside the class whose fields it reads
+def heeds_reminders(view: SessionView) -> bool:
+    return view.enabled and view.vibe_mode == "auto" and view.notify != "n"
 
 
-# Zero free functions in the module. Every operation lives on the class.
+# Good
+class SessionView:
+    @property
+    def heeds_reminders(self) -> bool: ...
 ```
 
 **Criterion**:
 
-- Pass: every module that defines a class has zero free functions OR every
-  free function passes the "legitimate exception" test above.
-- Fail: a module has a class + ≥ 2 free functions that share parameters or
-  return types with the class.
+- Pass: every class meets one of the five conditions; no function meets one of
+  the three
+- Fail: a class added to raise a score, to satisfy a one-class-per-module
+  habit, or to hold functions; a function that takes apart another class's
+  fields
 
 **Tooling**:
 
-- Primary numeric: `oo_score.py` — `method_ratio >= 0.8` and
-  `class_to_func_ratio >= 0.5` per file.
-- AST recipe: in any module where `count(ClassDef) >= 1`, list every
-  `FunctionDef` at module scope; for each, check whether its parameter or
-  return types reference any class defined in the same module. Each hit is a
-  candidate violation.
-- LLM review: for each free function in a class-defining module, ask "is this
-  a method of the class in disguise?" If the function takes the class as a
-  parameter, takes the class's context tuple, returns the class, or operates
-  on the class's fields, the answer is yes.
+- `oo-ratchet design list <src>` — `hollow-class`, `stateless-function-bag`,
+  `thin-wrapper` and `misplaced-class` find the first mistake; `feature-envy`,
+  `envied-data` and `misplaced-function` find the second
+- LLM review: "If this class were a function, what would be lost?" If the answer
+  is nothing, it is a function
 
 **Relation to other rules**:
 
-- PY-OO-1 ("Domain entities must be classes") forbids representing a domain
-  entity as a dict + functions. PY-OO-7 forbids the next-level mistake: a
-  class + functions, where the functions should be the class's methods.
-- PY-OO-5 ("State + Behavior = Class") tells you which functions should
-  become methods (those that operate on a data structure's fields). PY-OO-7
-  generalises: any helper near a class is suspect until proven independent.
-- PY-IC-1 (composition over inheritance) is what helps you keep the class's
-  surface small even as you absorb the helpers as methods — helpers that
-  share state become a composed value class, not a base class.
+- PY-OO-1 and PY-OO-5 say when data and functions must become a class. This rule
+  adds the limit: no state, no class.
+- PY-DP-11 covers interfaces with one abstract method. They are values with
+  several implementations, so condition 4 covers them.
+
+## PY-OO-8: A Finding Is Evidence, Not an Order
+
+**Statement**: A design finding from a tool points at a possible code smell. A
+smell does not always mean there is a problem. Decide what the reader gains
+before changing the code, and never change it only to clear the finding.
+
+**Before applying a finding**, name the smell it points at and check that the
+change removes it:
+
+| Finding | Smell | Act when | Leave it when |
+|---------|-------|----------|---------------|
+| `hollow-class` | Lazy element | No instance is kept | It validates a value or is one of several implementations |
+| `stateless-function-bag` | Lazy element | It is only a namespace | It holds class-level state or is passed as a value |
+| `misplaced-class` | Shotgun surgery | The two files change together | The merged file would hold two concepts |
+| `feature-envy` | Feature envy | The logic is about the other object | It combines several objects, or crosses a layer |
+| `data-clump` | Data clumps | The values are passed on together | The names only coincide, as in fields of separate wire messages |
+| `primitive-params` | Primitive obsession | A primitive carries a rule checked in several places | The arguments are a key and a value, or a name and a flag |
+| `envied-data` | Data class | A reader computes something the data could answer | The data is a message built on one side and read on the other |
+| High LCOM | Divergent change | The method groups change for different reasons | The class is an enum or a value type with independent lookups |
+
+**When you leave a finding**, count it in the goal allowance and say why in the
+change that decided it. Do not suppress it, and do not raise the allowance to
+make room for new code.
+
+**Criterion**:
+
+- Pass: each cleared finding leaves less code or a clearer owner; each one left
+  has a stated reason
+- Fail: a change that clears a finding and adds a class, a module or a
+  parameter object with no behavior of its own
+
+**Tooling**:
+
+- `oo-ratchet goal show <src>` — the counts against the allowance
+- LLM review: "Would I make this change if no tool had asked for it?"

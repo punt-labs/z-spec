@@ -30,6 +30,15 @@ __Criterion__:
 - Pass: classes use `__new__` with `super().__new__(cls)`, return `self`
 - Fail: class defines `__init__` (exception: `@dataclass` which generates it)
 
+__Exceptions with fields__: write an exception that carries data as
+`@dataclass(eq=False, repr=False)` with a `__str__` that builds the message.
+`BaseException.__new__` and `__init__` both receive the arguments, so a custom
+`__new__` with a different signature needs a type-checker suppression. `eq=False`
+keeps exceptions hashable. This is the one mutable dataclass PY-CC-6 allows:
+`contextlib` assigns `__traceback__` when one passes through a
+`@contextmanager` block, and `frozen=True` turns that into a
+`FrozenInstanceError` that hides the real error.
+
 __Tooling__:
 
 - AST check: `grep -rn "def __init__" --include="*.py"` should return zero hits
@@ -131,7 +140,8 @@ and `slots` flags.
 __Criterion__:
 
 - Pass: dataclasses are `frozen=True, slots=True`; no complex methods
-- Fail: mutable dataclass, or dataclass used for class with significant behavior
+- Fail: mutable dataclass (exception: an exception class, PY-CC-1), or dataclass
+  used for class with significant behavior
 
 __Tooling__:
 
