@@ -6,10 +6,13 @@ paths:
 
 # Project Layout Standards
 
+**Updated:** 2026-12-01
+
 ## PL-PL-1: Source Layout
 
 **Statement**: Use the `src/` layout. All package code lives under `src/<package>/`.
-Tests live in `tests/` at the project root, mirroring source structure.
+Tests live in `tests/` at the project root. See
+[PL-TT-8](python-testing.md#pl-tt-8-lay-out-tests-by-kind) for layout by kind.
 
 **Layout**:
 
@@ -28,8 +31,8 @@ Tests live in `tests/` at the project root, mirroring source structure.
     types.py            # Protocols, dataclasses, type aliases
     commands/           # (optional) Command functions
   tests/
-    conftest.py
-    test_*.py           # Mirror source modules
+    unit/<package>/
+      test_core.py
   CLAUDE.md
   CHANGELOG.md
   README.md
@@ -70,16 +73,15 @@ short name. Python import uses underscores.
 
 ## PL-PL-3: Test Structure
 
-**Statement**: Tests mirror source structure. `src/<package>/core.py` has
-`tests/test_core.py`. Shared fixtures in `tests/conftest.py`. Every source
-module must have a corresponding test file.
+**Statement**: Follow [PL-TT-8](python-testing.md#pl-tt-8-lay-out-tests-by-kind).
+For example, unit tests for `src/<package>/core.py` live in
+`tests/unit/<package>/test_core.py`.
 
 **Criterion**:
 
-- Pass: every `src/**/*.py` has a `tests/test_*.py` counterpart
-- Fail: source module with no test file
+- Pass: unit and component tests have a directory matching their source package
+- Fail: unit and component tests are grouped by entry point rather than source package
 
 **Tooling**:
 
-- Shell: for each `src/**/*.py`, verify `tests/test_*.py` exists
 - `uv run pytest --co -q` — zero collected = fail

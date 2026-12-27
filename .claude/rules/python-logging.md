@@ -217,9 +217,9 @@ subclasses and `dictConfig` strings; allow handlers only with reviewed proof
 of single ownership. Ruff cannot enforce these bans. The source check is
 planned; until provided, review is the gate.
 
-**Gate:** Ruff codes plus review. `make check-standards`, included
-in `make lint` and `make check`, checks policy citation coverage, dangling
-citations and duplicate definitions, not implementation correctness.
+**Gate:** Ruff codes plus review. In punt-kit only, `make check-standards`,
+included in its `make lint` and `make check`, checks policy citation coverage,
+dangling citations and duplicate definitions, not implementation correctness.
 
 ## Policy Traceability
 

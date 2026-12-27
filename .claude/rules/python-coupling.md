@@ -5,6 +5,8 @@ paths:
 
 # Module Coupling Standards
 
+**Updated:** 2026-11-19
+
 ## PL-CU-1: Efferent Coupling (Fan-Out)
 
 **Statement**: A module should not import from too many other internal
@@ -19,7 +21,7 @@ the rest of the system — a change in any dependency can break it.
 
 **Tooling**:
 
-- `uv run oo-ratchet coupling` — `efferent_coupling` metric
+- `tools/oo_coupling.py` — `efferent_coupling` metric
 - Fix: extract a facade or mediator that the module imports instead of
   importing each dependency directly
 
@@ -37,7 +39,7 @@ runtime `ImportError` when import order is wrong.
 
 **Tooling**:
 
-- `uv run oo-ratchet coupling` — `circular_imports` metric (1 if in cycle, 0 if not)
+- `tools/oo_coupling.py` — `circular_imports` metric (1 if in cycle, 0 if not)
 - Fix: break the cycle by extracting shared types into a separate module
   that both sides import, or use `TYPE_CHECKING` guards for annotation-only
   imports
@@ -58,7 +60,7 @@ maintain module.
 
 **Tooling**:
 
-- `uv run oo-ratchet coupling` — `public_names` metric
+- `tools/oo_coupling.py` — `public_names` metric
 - Fix: make internal helpers private (prefix with `_`), use `__all__` to
   control exports explicitly, extract internal utilities into separate modules
 

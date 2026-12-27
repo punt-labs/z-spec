@@ -5,7 +5,7 @@ paths:
 
 # Tooling Enforcement Matrix
 
-**Updated:** 2026-11-18
+**Updated:** 2026-12-08
 
 Every standard must be checkable. This file maps each rule to the tool(s) that
 can deterministically judge compliance. Rules without deterministic tooling are
@@ -32,6 +32,8 @@ An agent MUST run these before reporting compliance.
 | PY-DOC-2 | Tokenizer + AST | `make check-comments` (known tracker references in comments and docstrings) | exit 0 |
 | PY-DOC-3 | ruff | `uv run ruff check --select D,D401 --ignore D105,D107,D417 src/` (Google convention) | exit 0 |
 | PY-DOC-3 | pydoclint | `make check-docstrings` (gate for documented argument names) | exit 0 |
+| PY-LOG-2, PY-LOG-9 | Ruff | `uv run ruff check --select LOG,G,T20 src/` (select in consumer config) | exit 0; not semantic coverage |
+| PY-LOG-9 | Policy citation checker | punt-kit only: `make check-standards`. The target exists in no other repository; skip this row there | exit 0; coverage, dangling IDs, duplicates |
 | Public Python API reference | MkDocs + mkdocstrings | `uv run mkdocs build --strict` (projects with a public Python API) | exit 0 |
 
 See [Docstrings and API Reference](https://github.com/punt-labs/punt-kit/blob/main/standards/python.md#docstrings-and-api-reference)
@@ -54,24 +56,29 @@ committed baseline's must-improve contract on touched files.
 
 | Metric | Threshold | What It Catches |
 |--------|-----------|----------------|
-| method_ratio | >= 0.80 | Procedural modules (functions not in classes) |
 | encapsulation_ratio | == 1.0 | Public attributes (missing _ prefix) |
 | avg_params | <= 4.0 | Parameter bloat (should be an object) |
 | max_complexity | <= 10 | God functions (worst single function) |
-| avg_complexity | <= 5.0 | Sustained complexity (many moderately-complex functions) |
-| module_size | <= 300 | God modules |
-| classes_per_module | <= 3 | Unfocused modules |
-| class_to_func_ratio | >= 0.5 | Procedural code disguised as a module |
+| complexity_excess | <= 5 | Sustained complexity (the sum, over a module's functions, of complexity above 5) |
+| module_size | <= 400 | God modules (code lines) |
 | init_violations | == 0 | **init** used instead of **new** |
 | public_attr_violations | == 0 | self.name without underscore |
 | future_annotations | == 1 | Missing from **future** import annotations |
 
+`oo show --json` also reports `method_ratio`, `class_to_func_ratio` and
+`classes_per_module`. They describe a module's shape and have no target: a
+target on them pays for wrapping functions in classes (PY-OO-7).
+
+`avg_params`, `max_complexity`, `complexity_excess` and `module_size` are
+ceilings: a value at or under its target is neither a regression nor an
+improvement. Never split a cohesive module to make a file smaller.
+
 **Usage**:
 
 ```bash
-uv run oo-ratchet oo path/to/module.py             # human-readable
-uv run oo-ratchet oo path/to/package/ --json        # machine-readable
-uv run oo-ratchet oo path/to/package/ --threshold   # per-file breakdown
+uv run oo-ratchet oo show path/to/module.py        # human-readable
+uv run oo-ratchet --json oo show path/to/package/  # machine-readable
+uv run oo-ratchet oo show --per-file path/to/package/  # per-file breakdown
 make report                                      # project diagnostics
 ```
 
@@ -99,9 +106,6 @@ Key thresholds:
 
 - CC per function: A (1-5) good, B (6-10) moderate, C+ = flag for refactoring
 - MI per file: >= 20 maintainable, < 10 unmaintainable
-
-radon CC JSON includes `"type": "method"` vs `"type": "function"` — agent can
-independently verify method_ratio.
 
 ### ruff PLR6301 — Methods That Don't Use self
 
@@ -202,6 +206,7 @@ An agent SHOULD run these or implement them as pre-commit hooks.
 
 | Rule | Check | Command |
 |------|-------|---------|
+| PY-LOG-4, PY-LOG-9 | Ban `basicConfig` and unsafe rotating handlers, including aliases/subclasses/config strings | Planned source check; review until supplied |
 | PY-TS-1 | `from __future__ import annotations` present | `ruff check --select FA100` (exit 0) |
 | PY-CC-1 | No `__init__` in non-dataclass classes | `grep -rn "def __init__" --include="*.py"` (zero hits) |
 | PY-EN-1 | No public attributes | `grep -Pn "self\.[a-z][a-zA-Z_0-9]*\s*=" --include="*.py"` (zero hits) |
@@ -257,9 +262,8 @@ These checks produce warnings, not hard failures. They flag code smell.
 
 | Rule | Check | Command |
 |------|-------|---------|
-| PY-OO-1 | Function:class ratio | `grep -c "^def " mod.py` vs `grep -c "^class " mod.py` — flag ratio > 5:1 |
-| PY-OO-2 | Module size | `wc -l mod.py` — flag if > 300 |
-| PY-OO-2 | Classes per module | AST: count `ClassDef` nodes — flag if > 3 |
+| PY-OO-1, PY-OO-7 | Class and function placement | `oo-ratchet design list <src>` — judge each finding by PY-OO-8 |
+| PY-OO-2 | Module size | `oo-ratchet oo show --per-file <src>` — flag `module_size` > 400 |
 | PY-OO-3 | Parameter count | `ruff check --select PLR0913` (set max-args=4) |
 
 ## Tier 4: LLM Review Required
@@ -269,6 +273,15 @@ An agent must reason about the code to check these.
 
 | Rule | What to Check |
 |------|--------------|
+| PY-LOG-1 | Shared package, `dictConfig`, entry-point setup, separate pipelines and exporter independence; require consumer migration tests. |
+| PY-LOG-2 | Module loggers and escaped lazy arguments; Ruff alone cannot establish injection safety. |
+| PY-LOG-3 | Private log/SQLite/salt paths, atomic creation, existing/backup permissions; require consumer permission tests. |
+| PY-LOG-4 | Single owner or multi-process-safe rotation; require consumer concurrent-rollover tests. |
+| PY-LOG-5 | Final-record redaction, no content, security decisions, control escaping; require consumer adversarial tests. |
+| PY-LOG-6 | Levels, coverage, durable sinks and detached entry points; inspect running sinks. |
+| PY-LOG-7 | Versioned typed telemetry schemas, content rejection and salted identifiers; require consumer boundary tests. |
+| PY-LOG-8 | Retention, consent, off switches and failure isolation; require consumer exporter/control tests. |
+| PY-LOG-9 | Review source bans until the planned alias-aware check exists; citation coverage is not runtime correctness. |
 | PY-DOC-1, PY-DOC-2 | Remove non-compliant comments on sight. Reject redundant, stale, and historical prose and tracker references; preserve useful current rationale. |
 | PY-DOC-3 | Public contracts, selective sections, accurate caller-facing exceptions, and a complete runtime description for MCP tools. |
 | PY-OO-1 | Domain nouns with data + behavior are classes, not dicts + functions |
