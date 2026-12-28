@@ -109,7 +109,7 @@ functions to methods. Update all call sites. Delete the old functions.
 **Do not apply** when the shared parameter is one primitive with no rule of its
 own, or when the class would be built and called once per use (PY-OO-7).
 **Completion test**: grep for the old function names — zero hits outside tests.
-**Metric improved**: `data-clump` and `feature-envy` findings, avg_params
+**Metric improved**: `data-clump` and `feature-envy` findings, max_params
 
 ### Inline Class (class → function)
 
@@ -153,7 +153,7 @@ limit, or the class sits in another layer.
 
 **Trigger**: Function takes 5+ parameters.
 **Action**: Group related parameters into a class or dataclass.
-**Metric improved**: avg_params
+**Metric improved**: max_params
 
 ### Replace Dict with Class
 
