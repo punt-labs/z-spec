@@ -57,9 +57,9 @@ committed baseline's must-improve contract on touched files.
 | Metric | Threshold | What It Catches |
 |--------|-----------|----------------|
 | encapsulation_ratio | == 1.0 | Public attributes (missing _ prefix) |
-| avg_params | <= 4.0 | Parameter bloat (should be an object) |
+| max_params | <= 5 | Parameter bloat: the longest signature, `self`/`cls` left out (should be an object) |
 | max_complexity | <= 10 | God functions (worst single function) |
-| complexity_excess | <= 5 | Sustained complexity (the sum, over a module's functions, of complexity above 5) |
+| complexity_excess | <= 5 | Sustained complexity (the sum, over a module's functions, of complexity above 5, for each 100 code lines; a module of 100 lines or fewer counts as 100) |
 | module_size | <= 400 | God modules (code lines) |
 | init_violations | == 0 | **init** used instead of **new** |
 | public_attr_violations | == 0 | self.name without underscore |
@@ -69,7 +69,7 @@ committed baseline's must-improve contract on touched files.
 `classes_per_module`. They describe a module's shape and have no target: a
 target on them pays for wrapping functions in classes (PY-OO-7).
 
-`avg_params`, `max_complexity`, `complexity_excess` and `module_size` are
+`max_params`, `max_complexity`, `complexity_excess` and `module_size` are
 ceilings: a value at or under its target is neither a regression nor an
 improvement. Never split a cohesive module to make a file smaller.
 

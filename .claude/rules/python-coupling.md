@@ -14,8 +14,12 @@ the rest of the system — a change in any dependency can break it.
 **Criterion**:
 
 - Pass: module imports from <= 10 internal modules
-- Pass (`__main__.py`): <= 15 (CLI entry points legitimately wire many modules)
-- Fail: module imports from > 10 internal modules (> 15 for `__main__.py`)
+- Pass (`__main__.py`, and a module in the `entry` ring of
+  `[tool.oo-ratchet.layers]`): <= 20 (entry points legitimately wire many
+  modules)
+- Pass (a package `__init__.py` that only lists names: a docstring, imports,
+  `__all__` and `if TYPE_CHECKING:` imports): <= 100
+- Fail: module imports from more than its limit
 
 **Tooling**:
 
@@ -53,8 +57,10 @@ maintain module.
 
 - Pass: module exposes <= 15 public names (via `__all__` if present,
   otherwise counted as public classes, functions, and constants)
-- Pass (`__main__.py`): <= 100 (CLI modules expose many commands by design)
-- Fail: module exposes > 15 public names (> 100 for `__main__.py`)
+- Pass (`__main__.py`, and a package `__init__.py` that only lists names):
+  <= 100 (CLI modules expose many commands by design; a listing exists to
+  expose names)
+- Fail: module exposes more public names than its limit
 
 **Tooling**:
 
