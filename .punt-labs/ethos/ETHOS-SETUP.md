@@ -66,7 +66,6 @@ wizard installs.
 ```bash
 ethos setup                        # interactive, default bundle: foundation
 ethos setup --solo                 # identity only, no team
-ethos setup --bundle gstack        # use gstack starter bundle
 ethos setup --file config.yaml     # non-interactive, from a config file
 ```
 
@@ -74,8 +73,7 @@ ethos setup --file config.yaml     # non-interactive, from a config file
 
 | Bundle | What it is | When to pick |
 |---|---|---|
-| `foundation` (default) | The general sidecar content seeded by `ethos seed` (all roles, all talents, all personalities available globally). No bundle-scoped subset — just uses everything already global. | Most repos. Default. |
-| `gstack` | Small pre-composed starter team: `ceo`, `coo`, `architect`, `product-lead`, `implementer`, `reviewer`, `qa-engineer`, `security-reviewer`. Ships two pipelines: `gstack-plan` (design) and `gstack-ship` (implement). Tagline: "Boil the Lake, Search Before Building, User Sovereignty." | Repos starting greenfield with a small team and want a curated starter roster instead of building one from scratch. |
+| `foundation` (default) | General-purpose starter team for any codebase: `ceo`, `coo`, `product`, `designer`, `architect`, `implementer`, `reviewer`, `security-reviewer`. | Most repos. Default. |
 
 The wizard's identity graph and configuration are intended for Git — stage
 and commit them explicitly so they are shared with the rest of the team.
