@@ -13,6 +13,8 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- Upgrade the quality-gate dev dependency to `punt-oo-ratchet==0.19.0`. No
+  baseline changes.
 - The package is laid out by ring: `domain/` (spec, report and enablement
   types, the parser, coverage), `commands/` (one command per verb and the
   Protocols they depend on), and `adapters/` (`tools/` for fuzz, probcli and
