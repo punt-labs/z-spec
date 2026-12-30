@@ -31,7 +31,7 @@ plugin, and both write the same records.
 
 | Need | MCP tool and method | Command-line fallback |
 |------|---------------------|-----------------------|
-| Start multi-stage work | `pipeline` list, show, instantiate | `ethos mission pipeline list\|show\|instantiate` |
+| Start multi-stage work | `pipeline` list, show, start | `ethos pipeline list\|pick\|show\|start` |
 | One delegated task | `mission` dispatch | `ethos mission dispatch` |
 | Run a mission | `mission` show, list, result, reflect, advance, close, log | `ethos mission <verb>` |
 | See what others hold | `mission` list, then show for write sets | `ethos mission list`, `show` |
@@ -39,42 +39,68 @@ plugin, and both write the same records.
 | Architecture decisions | `adr` | `ethos adr` |
 | Health | `doctor`, `status` | `ethos doctor` |
 
+## Issue tracker
+
+The `tracker` line in `.punt-labs/ethos.yaml` is free text saying where this
+repo tracks work. Ethos stores it and never interprets it. Read it before you
+pick up or record work. When it is absent, work out the tracker from the repo
+(its instructions, an issue-tracker MCP server, a `.beads` directory, the git
+remote) and record it as one double-quoted line:
+`tracker: "<system, project or label>"`. Keep the quotes: without them a
+colon breaks the file and a `#` cuts the line short. The file is tracked:
+commit the line with your change, so every checkout gets it.
+Then use that tracker's own tools.
+
 ## Start work from a pipeline
 
-A pipeline is a template of stages. Instantiating it makes one mission per
+A pipeline is a template of stages. Starting it makes one mission per
 stage; every mission carries the run's id in `pipeline` and its
 `depends_on` from the stage it takes input from. Pick the template by the
-nature of the change, not its size:
+situation you are in, not by the size of the change. This table lists the
+built-in templates and those of this repository and its active bundle that
+state their situation (their `when` line); a repository template replaces the
+built-in one of the same name. Run the `pipeline` tool's list for any others
+installed on this machine. In a linked worktree the table is built from the
+main checkout's templates. A plain
+`ethos enable` keeps the table as it is; `ethos enable --refresh`, with the
+scope this checkout was enabled with, rebuilds it.
 
-- `quick` — implement, review: a bug fix, or a change whose design is
-  already settled (an accepted ADR).
-- `standard` — design, implement, test, review, document: feature work whose
-  design is still open.
-- `product` — prfaq, design, implement, test, review, document: a new
-  user-facing feature with product uncertainty.
-- `formal` — spec, design, implement, test, coverage, review, document:
-  state machines, protocols, anything model-checked.
-- `coe` — investigate, root-cause, test, fix, document: a recurring bug; the
-  failing test comes before the fix.
-- `docs` — design, review: documentation only.
-- `coverage` — measure, test, verify: a targeted test gap.
-- `full` — prfaq, spec, design, implement, test, coverage, review, document,
-  retro: an epic.
+<!-- pipeline-table:begin -->
+| Situation | Pipeline |
+|-----------|----------|
+| A story split into several tasks, all of them merged | `accept` |
+| What to change is known: a ready task, or a bug whose cause is known | `build` |
+| A new product or feature idea that nobody has decided to pursue | `conceive` |
+| How it should work inside is undecided: architecture, a protocol or a state machine | `design` |
+| A bug whose cause is unknown | `diagnose` |
+| Documentation of what already exists; no behaviour changes and nothing is being decided | `document` |
+| The whole backlog is stale or unranked, at any time | `groom` |
+| One iteration is ending and the next must be chosen | `iterate` |
+| How it should look or behave is undecided, and a person must see it to rule | `prototype` |
+| Merged work is ready to publish as a version | `release` |
+| One issue is wanted but lacks acceptance criteria or an estimate, and no open question blocks writing them | `shape` |
+| One factual question blocks an estimate or a decision, and evidence can answer it | `spike` |
+| A typo or a one-line fix | none: commit it without a pipeline |
+<!-- pipeline-table:end -->
+
+If no row fits, or the table holds only the typo row, run the `pipeline`
+tool's list and compare the `when` lines. One-step work is a single `mission`
+dispatch.
 
 Every worker writes its failing test first; a `test` stage after
-`implement` adds coverage beyond that. `ethos mission lint <contract.yaml>`
-suggests a template for a drafted contract.
+`implement` adds coverage beyond that.
 
 To start a run:
 
-1. Instantiate with `dry_run` and read the contracts. The dry run also
-   reports write-set overlaps with open missions; a real instantiate creates
+1. Start with `dry_run` and read the contracts. The dry run also
+   reports write-set overlaps with open missions; a real start creates
    no mission at all if any stage would overlap.
 2. Set what the template cannot know: a worker and evaluator per stage
    (`stage_workers`, `stage_evaluators`), the shared `context` (files to read
    first, rules), the `ticket`, and the time box (`budget_minutes`).
 3. Spawn a stage's worker when every stage it depends on has passed (closed
-   with a pass) and that work is merged into the unit's branch. Instantiate
+   with a pass, or was replaced by a mission that did) and that work is
+   merged into the unit's branch. Start
    does not bind a spawn to a mission (`mission` dispatch does), so run
    `ethos mission claim <stage-mission-id>` just before each stage's spawn;
    the next agent spawn is then recorded under that mission.
@@ -86,9 +112,10 @@ whose `document` stages both claim `CHANGELOG.md` overlap, and the second is
 refused: give each run's document stage its own files, or run them in turn.
 
 To change one stage's contract before its worker starts, abandon that
-stage's mission and dispatch a replacement with the run's `pipeline` id and
-the same `depends_on`. Dispatch a mission outside a pipeline only for
-one-step work.
+stage's mission and dispatch a replacement with the run's `pipeline` id,
+the same `depends_on`, and `replaces` set to the abandoned mission. Without
+`replaces` the later stages stay blocked. Dispatch a mission outside a
+pipeline only for one-step work.
 
 ## Delegation (missions)
 
@@ -108,7 +135,7 @@ one-step work.
   `--disclaim <delegation-id>` to unblock just that one. Neither is a
   bypass of `close`'s result gate, which has no override; see
   `docs/mission-abandon.md`.
-- `pipeline` (MCP), or `ethos mission pipeline list|show|instantiate <name>`
+- `pipeline` (MCP), or `ethos pipeline list`, `pick`, `show <name>`, `start <name>`
   — start multi-stage work from a template; see above.
 
 Commit one logical step at a time. The write set is a contract term: Ethos
@@ -168,8 +195,10 @@ backstop: contracts and commands must not contain credentials.
   ordinary writes remain base-only. Overlays are not a vault and may reach
   model context. Global overlay layout is unchanged.
   An old repository sibling is moved into the local destination by ethos
-  itself, preserving all credentials; when both exist the new one is kept and
-  the old one deleted.
+  itself, keeping every key. When both exist, keys only the old copy holds
+  are copied into the new one, the new value wins every shared key, and the
+  old copy is deleted. If the two together exceed the namespace key limit,
+  both stay and the namespace cannot be read until keys are removed from one.
   Never serialize the merged identity into the base or print credentials.
 - Worker files, including `MISSION_ARTIFACTS_DIR`, target local scratch, not
   the tracked delegation directory. Ethos does not automatically move, export
