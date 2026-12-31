@@ -34,6 +34,14 @@ def _allow(root: Path) -> list[str]:
 _ALLOW = ZSPEC_RULES["allow"]
 _ASK = ZSPEC_RULES["ask"]
 _ALL = (*_ALLOW, *_ASK)
+_RETIRED = (
+    "Bash(z-spec -*)",
+    "Bash(z-spec enable:*)",
+    "Bash(z-spec disable:*)",
+    "mcp__plugin_z-spec_zspec__enablement",
+    "Skill(z-spec:enable)",
+    "Skill(z-spec:disable)",
+)
 
 
 def _tier(root: Path, tier: str) -> list[str]:
@@ -42,30 +50,39 @@ def _tier(root: Path, tier: str) -> list[str]:
 
 
 def test_each_surface_is_allowed_broadly_with_exact_ask_carve_outs() -> None:
-    gated = ("enable", "disable", "setup")
     assert _ALLOW == (
         "Bash(z-spec:*)",
         "mcp__plugin_z-spec_zspec__*",
         "Skill(z-spec:*)",
     )
-    assert "mcp__plugin_z-spec_zspec__enablement" in _ASK
-    cli = {f"Bash(z-spec {verb}:*)" for verb in ("enable", "disable", "mcp")}
-    assert cli <= set(_ASK)
-    assert "Bash(z-spec -*)" not in _ASK
-    skills = {rule for rule in _ASK if rule.startswith("Skill(")}
-    assert skills == {f"Skill(z-spec:{cmd})" for cmd in gated}
-    assert all((_COMMANDS_DIR / f"{cmd}.md").is_file() for cmd in gated)
-    assert len(_ALL) == len(set(_ALL))
+    assert _ASK == ("Bash(z-spec mcp:*)", "Skill(z-spec:setup)")
+    assert (_COMMANDS_DIR / "setup.md").is_file()
     assert not any("-dev" in rule for rule in _ALL)
 
 
 @pytest.mark.parametrize("verb", ["register", "prune"])
-def test_both_verbs_strip_the_legacy_flag_rule(tmp_path: Path, verb: str) -> None:
-    _write(tmp_path, {"permissions": {"ask": ["Bash(ls:*)", "Bash(z-spec -*)"]}})
+@pytest.mark.parametrize("retired", _RETIRED)
+def test_both_verbs_strip_a_retired_rule(
+    tmp_path: Path, verb: str, retired: str
+) -> None:
+    others = ["Bash(ls:*)", "Bash(z-spec enable --mine:*)"]
+    _write(tmp_path, {"permissions": {"ask": [*others, retired]}})
+
     changed = getattr(SettingsRules(tmp_path), verb)()
-    assert ("Bash(z-spec -*)" in changed) == (verb == "prune")
-    assert "Bash(z-spec -*)" not in _tier(tmp_path, "ask")
-    assert "Bash(ls:*)" in _tier(tmp_path, "ask")
+
+    assert (retired in changed) == (verb == "prune")
+    assert retired not in _tier(tmp_path, "ask")
+    assert _tier(tmp_path, "ask")[:2] == others
+
+
+def test_prune_with_nothing_to_remove_leaves_the_file_as_it_was(
+    tmp_path: Path,
+) -> None:
+    _write(tmp_path, {"permissions": {"ask": ["Bash(ls:*)"]}})
+    before = _settings(tmp_path).read_bytes()
+
+    assert SettingsRules(tmp_path).prune() == ()
+    assert _settings(tmp_path).read_bytes() == before
 
 
 def test_register_creates_the_file_with_every_rule(tmp_path: Path) -> None:

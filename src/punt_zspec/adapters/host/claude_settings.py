@@ -17,25 +17,23 @@ from punt_zspec.adapters.host.atomic_file import AtomicFile
 __all__ = ["ZSPEC_RULES", "SettingsRefusedError", "SettingsRules"]
 
 # Broad allow per surface, exact ask carve-outs (permissions.md § 6): ask beats
-# allow, so the carve-outs prompt while new safe commands work unprompted. The
-# carve-outs change enablement or permissions (enable, disable, the enablement
-# MCP tool and its skills) or install software (``z-spec mcp``, /z-spec:setup,
-# whose allowed-tools run brew, curl, make). A global option before the verb
-# runs under the broad allow: the ask tier is a safety net, not a boundary
-# (punt-kit DES-039). No ``z-spec-dev`` rule: the dev plugin only exists in a
-# maintainer's checkout.
-# Disable removes these exact values from both lists.
+# allow. Only installing software asks (``z-spec mcp``, /z-spec:setup, which runs
+# brew, curl, make); turning z-spec on or off never does. The ask tier is a safety
+# net, not a boundary (punt-kit DES-039). No ``z-spec-dev`` rule: the dev plugin
+# only exists in a maintainer's checkout. Disable removes these exact values.
 ZSPEC_RULES: Final[dict[str, tuple[str, ...]]] = {
     "allow": ("Bash(z-spec:*)", "mcp__plugin_z-spec_zspec__*", "Skill(z-spec:*)"),
-    "ask": (
-        *(f"Bash(z-spec {verb}:*)" for verb in ("enable", "disable", "mcp")),
-        "mcp__plugin_z-spec_zspec__enablement",
-        *(f"Skill(z-spec:{cmd})" for cmd in ("enable", "disable", "setup")),
-    ),
+    "ask": ("Bash(z-spec mcp:*)", "Skill(z-spec:setup)"),
 }
 # Retired rules that register and prune both strip from the settings file.
-# ``Bash(z-spec -*)`` would make ``z-spec --version`` prompt.
-_LEGACY_RULES: Final[dict[str, tuple[str, ...]]] = {"ask": ("Bash(z-spec -*)",)}
+_LEGACY_RULES: Final[dict[str, tuple[str, ...]]] = {
+    "ask": (
+        "Bash(z-spec -*)",
+        "mcp__plugin_z-spec_zspec__enablement",
+        *(f"Bash(z-spec {verb}:*)" for verb in ("enable", "disable")),
+        *(f"Skill(z-spec:{verb})" for verb in ("enable", "disable")),
+    ),
+}
 
 
 class SettingsRefusedError(OSError):
