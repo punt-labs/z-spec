@@ -1,3 +1,4 @@
 agent: claude
 team: engineering
 resolution: repo-only
+tracker: "Linear: team Punt Labs (PL), label repo:z-spec"
