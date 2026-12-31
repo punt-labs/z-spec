@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- Turning z-spec on or off no longer asks for permission. `z-spec enable` stops
+  adding the rules that made Claude Code ask before `enable`, `disable`, the
+  `enablement` tool, `/z-spec:enable` and `/z-spec:disable`. In a repository
+  that already has those rules, run `z-spec enable` once to remove them;
+  `z-spec disable` removes them too. `z-spec mcp` and `/z-spec:setup` still ask.
+
 ### Added
 
 - oo-ratchet goal tables in `pyproject.toml` for the layers, design,

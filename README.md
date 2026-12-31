@@ -318,10 +318,11 @@ terminal. Enabling:
 - writes the z-spec guide for Claude to `.punt-labs/z-spec/CLAUDE.md`
 - writes the marker file `.punt-labs/z-spec/enabled`
 - adds the line `@.punt-labs/z-spec/CLAUDE.md` to the repository's `CLAUDE.md`
-- adds permission rules to `.claude/settings.json` in the repository: it allows `Bash(z-spec:*)`, `mcp__plugin_z-spec_zspec__*`, and `Skill(z-spec:*)`, and adds `ask` rules so Claude Code still asks before running `z-spec enable`, `z-spec disable`, `z-spec mcp`, the `enablement` tool, `/z-spec:enable`, `/z-spec:disable`, and `/z-spec:setup`
+- adds permission rules to `.claude/settings.json` in the repository: it allows `Bash(z-spec:*)`, `mcp__plugin_z-spec_zspec__*`, and `Skill(z-spec:*)`, and adds `ask` rules so Claude Code asks before running `z-spec mcp` and `/z-spec:setup`. Turning z-spec on or off adds no `ask` rule: `z-spec enable`, `z-spec disable`, the `enablement` tool, `/z-spec:enable`, and `/z-spec:disable` run without a permission prompt in an enabled repository
 
 `disable` removes the `@`-import line, the marker, and exactly the permission
-rules that `enable` added; the guide stays in place, unused. Neither command
+rules that `enable` added; the guide stays in place, unused. Both commands
+also remove any `ask` rule for enabling or disabling that the file holds. Neither command
 runs git or edits `~/.claude/settings.json`.
 
 Commit the marker. Whether z-spec is enabled is a setting of the repository,
