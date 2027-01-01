@@ -200,7 +200,7 @@ def test_cli_says_why_a_symlinked_punt_labs_home_is_refused(
 
     assert proc.returncode == 1
     assert "'.punt-labs'" in proc.stderr
-    assert "real directories, not symlinks" in proc.stderr
+    assert "If ~/.punt-labs or a directory under it is a symlink" in proc.stderr
     assert "Traceback" not in proc.stderr
     assert list(elsewhere.iterdir()) == []
 

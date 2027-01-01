@@ -65,6 +65,6 @@ class DiagnosticLog:
         cause = f" ({error.__cause__})" if error.__cause__ else ""
         return (
             f"error: cannot open the z-spec log: {error}{cause}\n"
-            "~/.punt-labs and the directories under it must be real directories, "
-            "not symlinks."
+            "If ~/.punt-labs or a directory under it is a symlink, "
+            "make it a real directory."
         )
