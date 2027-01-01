@@ -180,6 +180,15 @@ def test_cli_entry_point_writes_private_durable_log(
     assert "[INFO]" not in proc.stdout + proc.stderr
 
 
+def test_cli_log_names_each_process_that_starts(
+    private_home: Path, not_a_repo: Path
+) -> None:
+    _cli(private_home, "disable", str(not_a_repo))
+
+    text = _log(private_home).read_text("utf-8")
+    assert re.search(r"\[INFO\] .*: Configured cli diagnostics \(pid=\d+\)", text)
+
+
 def test_cli_usage_event_carries_only_typed_attributes(
     private_home: Path, not_a_repo: Path
 ) -> None:
@@ -623,7 +632,9 @@ def test_log_records_are_redacted_and_single_line(private_home: Path) -> None:
 
     text = path.read_text("utf-8")
     assert "SECRET" not in text
-    assert text.count("\n") == 1
+    startup, record = text.splitlines()
+    assert "Configured cli diagnostics" in startup
+    assert "fetch failed" in record
 
 
 def test_cli_exits_cleanly_when_home_cannot_be_found(

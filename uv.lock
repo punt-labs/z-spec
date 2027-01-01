@@ -10,6 +10,9 @@ resolution-markers = [
     "python_full_version < '3.14' and sys_platform != 'win32'",
 ]
 
+[manifest]
+overrides = [{ name = "punt-observe", specifier = "==0.2.0" }]
+
 [[package]]
 name = "aiofile"
 version = "3.9.0"
@@ -1396,15 +1399,15 @@ wheels = [
 
 [[package]]
 name = "punt-observe"
-version = "0.1.1"
+version = "0.2.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "opentelemetry-api" },
     { name = "opentelemetry-sdk" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/b8/2c/d583ccbf26072533d1ab3105f1b22cb42c4abd688cc057f91acf3d253068/punt_observe-0.1.1.tar.gz", hash = "sha256:48db7f6f9072531b77636e698ed9e21f89743a2eaede2c74a5de7e62a7fe8acf", size = 38295, upload-time = "2026-11-22T15:57:05.997Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/d1/c2/b2a3f53704ce7353ee5d1abeef112bac3257c667eb15ec525aa0242eb086/punt_observe-0.2.0.tar.gz", hash = "sha256:dd1caeee22e046da987bef83c3f1debe9c9deca4e17098b9bc26470944274ca7", size = 47186, upload-time = "2027-01-01T15:36:43.565Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/62/c2/1ad4e79c38ecf4d04140814cce259574d8049ec4ef00b084656b5f821954/punt_observe-0.1.1-py3-none-any.whl", hash = "sha256:602dac07e0214e0879e858069becb69003480dd9a17d73175fd4b743ec83d0c0", size = 47980, upload-time = "2026-11-22T15:57:04.57Z" },
+    { url = "https://files.pythonhosted.org/packages/e5/ad/abdda343fad68bab1259fa264778880b74cb46c70c44197f387a3db46977/punt_observe-0.2.0-py3-none-any.whl", hash = "sha256:f59845c1250e812ca6bb994ba4be2394d87995fadef27cbe7aa08cd3f7e32f35", size = 58569, upload-time = "2027-01-01T15:36:42.612Z" },
 ]
 
 [[package]]
@@ -1460,7 +1463,7 @@ requires-dist = [
     { name = "mcp", specifier = ">=1.0.0" },
     { name = "mypy", marker = "extra == 'dev'", specifier = ">=1.14.0" },
     { name = "punt-lux", specifier = ">=0.33,<0.34" },
-    { name = "punt-observe", specifier = "==0.1.1" },
+    { name = "punt-observe", specifier = "==0.2.0" },
     { name = "pyright", marker = "extra == 'dev'", specifier = ">=1.1.390" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8.3.0" },
     { name = "pytest-cov", marker = "extra == 'dev'", specifier = ">=6.0.0" },
