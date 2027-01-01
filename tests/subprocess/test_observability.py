@@ -189,6 +189,22 @@ def test_cli_log_names_each_process_that_starts(
     assert re.search(r"\[INFO\] .*: Configured cli diagnostics \(pid=\d+\)", text)
 
 
+def test_cli_says_why_a_symlinked_punt_labs_home_is_refused(
+    private_home: Path, tmp_path: Path, not_a_repo: Path
+) -> None:
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    (private_home / ".punt-labs").symlink_to(elsewhere, target_is_directory=True)
+
+    proc = _cli(private_home, "disable", str(not_a_repo))
+
+    assert proc.returncode == 1
+    assert "'.punt-labs'" in proc.stderr
+    assert "real directories, not symlinks" in proc.stderr
+    assert "Traceback" not in proc.stderr
+    assert list(elsewhere.iterdir()) == []
+
+
 def test_cli_usage_event_carries_only_typed_attributes(
     private_home: Path, not_a_repo: Path
 ) -> None:

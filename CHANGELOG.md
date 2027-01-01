@@ -4,13 +4,6 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
-### Changed
-
-- Upgrade `punt-observe` to 0.2.0. The z-spec log now records each process
-  start (`Configured <role> diagnostics (pid=N)`), and processes that start
-  together wait for each other to set up the local telemetry store instead of
-  turning telemetry off.
-
 ### Fixed
 
 - Turning z-spec on or off no longer asks for permission. `z-spec enable` stops
@@ -28,6 +21,12 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- Upgrade `punt-observe` to 0.2.0. The z-spec log now records each process
+  start (`Configured <role> diagnostics (pid=N)`), and processes that start
+  together wait up to 8 seconds for each other to set up the local telemetry
+  store before turning telemetry off.
+- When z-spec cannot open its log, the CLI and `z-spec mcp` now name the cause.
+  `~/.punt-labs` and the directories under it must not be symlinks.
 - Upgrade the quality-gate dev dependency to `punt-oo-ratchet==0.19.0`. No
   baseline changes.
 - The package is laid out by ring: `domain/` (spec, report and enablement

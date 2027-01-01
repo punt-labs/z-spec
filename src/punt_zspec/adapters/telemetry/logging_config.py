@@ -51,3 +51,20 @@ class DiagnosticLog:
         except RuntimeError as exc:  # Path.home(): no HOME and no passwd entry
             msg = "cannot locate the home directory"
             raise LoggingSetupError(msg) from exc
+
+    @staticmethod
+    def refusal(error: LoggingSetupError) -> str:
+        """Say why :meth:`configure` failed and what to check.
+
+        Args:
+            error: The failure :meth:`configure` raised.
+
+        Returns:
+            The message to print on stderr.
+        """
+        cause = f" ({error.__cause__})" if error.__cause__ else ""
+        return (
+            f"error: cannot open the z-spec log: {error}{cause}\n"
+            "~/.punt-labs and the directories under it must be real directories, "
+            "not symlinks."
+        )

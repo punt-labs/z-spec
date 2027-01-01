@@ -54,7 +54,7 @@ def main(
     try:
         DiagnosticLog.configure(role)
     except LoggingSetupError as exc:
-        typer.echo(f"error: cannot open the z-spec log: {exc}", err=True)
+        typer.echo(DiagnosticLog.refusal(exc), err=True)
         raise typer.Exit(1) from exc
     if role == "cli":
         _USAGE.start()
