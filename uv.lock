@@ -1396,20 +1396,20 @@ wheels = [
 
 [[package]]
 name = "punt-observe"
-version = "0.1.1"
+version = "0.2.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "opentelemetry-api" },
     { name = "opentelemetry-sdk" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/b8/2c/d583ccbf26072533d1ab3105f1b22cb42c4abd688cc057f91acf3d253068/punt_observe-0.1.1.tar.gz", hash = "sha256:48db7f6f9072531b77636e698ed9e21f89743a2eaede2c74a5de7e62a7fe8acf", size = 38295, upload-time = "2026-11-22T15:57:05.997Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/d1/c2/b2a3f53704ce7353ee5d1abeef112bac3257c667eb15ec525aa0242eb086/punt_observe-0.2.0.tar.gz", hash = "sha256:dd1caeee22e046da987bef83c3f1debe9c9deca4e17098b9bc26470944274ca7", size = 47186, upload-time = "2027-01-01T15:36:43.565Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/62/c2/1ad4e79c38ecf4d04140814cce259574d8049ec4ef00b084656b5f821954/punt_observe-0.1.1-py3-none-any.whl", hash = "sha256:602dac07e0214e0879e858069becb69003480dd9a17d73175fd4b743ec83d0c0", size = 47980, upload-time = "2026-11-22T15:57:04.57Z" },
+    { url = "https://files.pythonhosted.org/packages/e5/ad/abdda343fad68bab1259fa264778880b74cb46c70c44197f387a3db46977/punt_observe-0.2.0-py3-none-any.whl", hash = "sha256:f59845c1250e812ca6bb994ba4be2394d87995fadef27cbe7aa08cd3f7e32f35", size = 58569, upload-time = "2027-01-01T15:36:42.612Z" },
 ]
 
 [[package]]
 name = "punt-oo-ratchet"
-version = "0.19.0"
+version = "0.20.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "anyio" },
@@ -1418,9 +1418,9 @@ dependencies = [
     { name = "punt-observe" },
     { name = "typer" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/b6/e3/37f1e1fdd41f9c91f0576d5cac8f1e1d6aaaf5bf6e3141f9aca8774385fd/punt_oo_ratchet-0.19.0.tar.gz", hash = "sha256:80e6fcf5ca60e7eb4e728db3a72a59a0662c91e61712b36a8a830a045b71be9c", size = 495843, upload-time = "2026-12-30T19:41:34.601Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/02/a2/005e96d3588c518f93038c5961762ed9858df28cc8e61158e320d6f50a14/punt_oo_ratchet-0.20.0.tar.gz", hash = "sha256:afdfded9f62e8cbf809795411c349d162463d53ba6dc30d6409edee0e9ea1d11", size = 497437, upload-time = "2027-01-01T23:18:30.727Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/d0/5e/35291d60c9d351eb81fa6c1fb406342c4d04b279afc2a5cf7e36faf7f801/punt_oo_ratchet-0.19.0-py3-none-any.whl", hash = "sha256:4b5ca9fb5ba8cbf9422f92b087fcfc18d33288504ac3e98db2d1a11df1a1fb70", size = 656229, upload-time = "2026-12-30T19:41:33.239Z" },
+    { url = "https://files.pythonhosted.org/packages/9a/dc/8c1e8053e105d692bb10155a0032458bf1404158cb4c805eb167ffc43904/punt_oo_ratchet-0.20.0-py3-none-any.whl", hash = "sha256:aeef723837fa53b46c04d943d53f5b556bceb8d3e9e6fdb969a5dc0f72baa8ba", size = 657934, upload-time = "2027-01-01T23:18:29.056Z" },
 ]
 
 [[package]]
@@ -1460,7 +1460,7 @@ requires-dist = [
     { name = "mcp", specifier = ">=1.0.0" },
     { name = "mypy", marker = "extra == 'dev'", specifier = ">=1.14.0" },
     { name = "punt-lux", specifier = ">=0.33,<0.34" },
-    { name = "punt-observe", specifier = "==0.1.1" },
+    { name = "punt-observe", specifier = "==0.2.0" },
     { name = "pyright", marker = "extra == 'dev'", specifier = ">=1.1.390" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8.3.0" },
     { name = "pytest-cov", marker = "extra == 'dev'", specifier = ">=6.0.0" },
@@ -1473,7 +1473,7 @@ provides-extras = ["dev"]
 dev = [
     { name = "docstring-parser", specifier = ">=0.17,<1" },
     { name = "markdown", specifier = "==3.11.4" },
-    { name = "punt-oo-ratchet", specifier = "==0.19.0" },
+    { name = "punt-oo-ratchet", specifier = "==0.20.0" },
     { name = "types-markdown", specifier = ">=3.10,<4" },
 ]
 docs = [
